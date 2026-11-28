@@ -4,6 +4,7 @@ using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Hooking;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
+using FFXIVClientStructs.FFXIV.Client.Sound;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 using Hypostasis.Game;
@@ -22,12 +23,18 @@ internal sealed unsafe class ShoulderView : IDisposable
     private const InputCode TogglePerspective = (InputCode)0x2e;
     private const string GateSignature = "40 53 48 83 EC 20 48 8B D9 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 75 ?? 38 83 ?? ?? ?? ?? 75 ?? B0 01";
     private const string MovementYawSignature = "48 63 81 84 01 00 00 83 F8 06 77 ?? 4C 8D 05 ?? ?? ?? ?? 41 8B 94 80 ?? ?? ?? ?? 49 03 D0 FF E2 F3 0F 10 81 40 01 00 00";
+    private const string FinishPerspectiveSignature = "4C 8B DC 49 89 5B ?? 49 89 73 ?? 55 57 41 56 49 8D 6B ?? 48 81 EC ?? ?? ?? ?? 45 0F 29 4B ?? 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 ?? F3 0F 10 81 A0 01 00 00";
+    private const string PerspectiveSoundSignature = "E8 ?? ?? ?? ?? C7 87 A0 01 00 00 00 00 00 3F 85 DB";
+    private const int PerspectiveSoundId = 30;
     private delegate byte CanChangePerspective(GameCamera* camera);
     private delegate float ReadMovementYaw(GameCamera* camera);
+    private delegate void FinishPerspective(GameCamera* camera, Vector3* lookAt, Vector3* eye, byte changed);
     private readonly Hook<CanChangePerspective> gate;
     private readonly Hook<Camera.Delegates.UpdateState> inputUpdate;
     private readonly Hook<Camera.Delegates.Update> cameraUpdate;
     private readonly Hook<ReadMovementYaw>? movementYaw;
+    private readonly Hook<FinishPerspective>? finishPerspective;
+    private readonly delegate* unmanaged<SoundManager*, int, byte, nint> playPerspectiveSound;
     private readonly GameCamera* owner;
     private readonly nint table;
     private readonly ShoulderCycle cycle;
@@ -39,6 +46,9 @@ internal sealed unsafe class ShoulderView : IDisposable
     private uint? glideFrame;
     private readonly ShoulderMountAnchor mountAnchor = new();
     private readonly ShoulderWalkingHeight walkingHeight = new();
+    private readonly ShoulderPerspectiveBlend perspective = new();
+    private uint? perspectiveRequestFrame;
+    private nint perspectiveActor;
     private ShoulderFreeLook freeLook;
     private uint? freeLookReturnFrame;
     private CameraValueOverride orbitFloor;
@@ -89,6 +99,22 @@ internal sealed unsafe class ShoulderView : IDisposable
             movementYaw = null;
             Service.Log.Warning(ex, "POV+ shoulder free-look movement reference unavailable.");
         }
+
+        try
+        {
+            finishPerspective = Service.GameInteropProvider.HookFromAddress<FinishPerspective>(
+                Service.SigScanner.ScanText(FinishPerspectiveSignature), FinishPerspectiveBlend);
+            finishPerspective.Enable();
+        }
+        catch (Exception ex)
+        {
+            finishPerspective?.Dispose();
+            finishPerspective = null;
+            Service.Log.Warning(ex, "POV+ shoulder perspective blending unavailable.");
+        }
+
+        if (Service.SigScanner.TryScanText(PerspectiveSoundSignature, out var sound))
+            playPerspectiveSound = (delegate* unmanaged<SoundManager*, int, byte, nint>)sound;
     }
 
     private bool SameCamera() => Common.CameraManager != null && Common.CameraManager->worldCamera == owner &&
@@ -174,6 +200,8 @@ internal sealed unsafe class ShoulderView : IDisposable
     private void UpdateCamera(Camera* camera)
     {
         var fov = default(CameraValueOverride);
+        if ((GameCamera*)camera == owner && perspective.Active && !perspective.ActiveFor(owner->mode))
+            perspective.Reset();
         if ((GameCamera*)camera == owner && Active && owner->mode == 1)
         {
             try
@@ -256,7 +284,14 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (framework == null || !ValidZoomBounds()) return native;
             var wasActive = cycle.Active;
             var allow = cycle.AllowToggle(framework->FrameCounter, camera->mode == 1);
-            if (!wasActive && cycle.Active) Attach();
+            if (allow && (camera->mode == 0 || wasActive && actor != 0) && perspectiveRequestFrame != framework->FrameCounter)
+                BeginPerspective(camera, framework->FrameCounter);
+            if (!wasActive && cycle.Active)
+            {
+                Attach();
+                if (playPerspectiveSound != null && framework->SoundManager != null)
+                    playPerspectiveSound(framework->SoundManager, PerspectiveSoundId, 1);
+            }
             else if (wasActive && !cycle.Active && actor != 0)
             {
                 RestoreZoom();
@@ -264,6 +299,62 @@ internal sealed unsafe class ShoulderView : IDisposable
             return allow ? native : (byte)0;
         }
         catch (Exception ex) { Stop(ex); return native; }
+    }
+
+    private void BeginPerspective(GameCamera* camera, uint frame)
+    {
+        perspectiveRequestFrame = frame;
+        if (finishPerspective == null) return;
+        var player = Service.ObjectTable.LocalPlayer!;
+        perspectiveActor = player.Address;
+        var scene = &((CameraBase*)camera)->SceneCamera;
+        perspective.Start(camera->mode == 0 ? 1 : 0, player.Position, scene->Position, scene->LookAtVector);
+    }
+
+    private bool HasPerspectiveBlend(GameCamera* camera) =>
+        camera == owner && !Failed && perspective.ActiveFor(camera->mode) && InWorld() &&
+        Service.ObjectTable.LocalPlayer!.Address == perspectiveActor;
+
+    internal void PreparePerspectiveBlend(GameCamera* camera)
+    {
+        if (!perspective.Active) return;
+        // Keep the native mode change, including saved zoom and the sound. Only
+        // replace the animation after the native destination has been selected.
+        try { if (HasPerspectiveBlend(camera)) camera->transition = 0; }
+        catch (Exception ex) { Stop(ex); }
+    }
+
+    private void FinishPerspectiveBlend(GameCamera* camera, Vector3* lookAt, Vector3* eye, byte changed)
+    {
+        var applies = false;
+        try
+        {
+            applies = HasPerspectiveBlend(camera);
+            if (applies) camera->transition = 0; // The native solver may arm its rotation blend again.
+        }
+        catch (Exception ex) { Stop(ex); }
+        finishPerspective!.Original(camera, lookAt, eye, changed);
+        if (!applies || eye == null || lookAt == null) return;
+        try
+        {
+            var framework = Framework.Instance();
+            if (framework == null) { perspective.Reset(); return; }
+            var destinationEye = *eye;
+            if (!perspective.Apply(framework->FrameCounter, framework->FrameDeltaTime,
+                Service.ObjectTable.LocalPlayer!.Position, ref *eye, ref *lookAt)) return;
+            // The native endpoint is already collision-resolved. Check the
+            // intermediate path too, since the old camera can be around a corner.
+            var delta = *eye - destinationEye;
+            var length = delta.Length();
+            if (length <= 0.08f) return;
+            var direction = delta / length;
+            if (!BGCollisionModule.RaycastMaterialFilter(destinationEye, direction, out var hit, length)) return;
+            var distance = Math.Clamp(Vector3.Dot((Vector3)hit.Point - destinationEye, direction) - 0.08f, 0, length);
+            var correction = direction * (distance - length);
+            *eye += correction;
+            *lookAt += correction;
+        }
+        catch (Exception ex) { Stop(ex); }
     }
 
     private bool ValidZoomBounds() => float.IsFinite(owner->currentZoom) && float.IsFinite(owner->minZoom) &&
@@ -498,11 +589,13 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void Suspend()
     {
+        perspective.Reset();
         if (actor != 0) RestoreZoom(preserveExternal: true);
     }
 
     internal void Reset()
     {
+        perspective.Reset();
         RestoreZoom();
         cycle.Reset();
     }
@@ -516,6 +609,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     public void Dispose()
     {
+        finishPerspective?.Dispose();
         movementYaw?.Dispose();
         cameraUpdate.Dispose();
         inputUpdate.Dispose();

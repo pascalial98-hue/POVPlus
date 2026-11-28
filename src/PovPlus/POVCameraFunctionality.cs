@@ -109,6 +109,7 @@ public static class POVCameraFunctionality
 	private unsafe static void GetCameraPositionDetour(GameCamera* HypostasisCamera, GameObject* target, System.Numerics.Vector3* position, Bool swapPerson)
 	{
         var shoulder = Plugin.P.Shoulder;
+        shoulder?.PreparePerspectiveBlend(HypostasisCamera);
         var world = (nint)HypostasisCamera == boundCamera;
         var gpose = Service.ClientState.IsGPosing;
         if ((!world && !gpose) || !POVEnabled || !Plugin.P.Configuration.Setting_ModEnabled ||

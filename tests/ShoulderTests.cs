@@ -10,6 +10,7 @@ internal static partial class Program
         TestShoulderSpeedZoom();
         TestSpeedZoomTransitions();
         TestShoulderFreeLook();
+        TestShoulderPerspectiveBlend();
         TestCameraLensOwnership();
         TestGlideLens();
         TestGlideTiming();
@@ -362,6 +363,56 @@ internal static partial class Program
         look.UpdateInput(right, true, halfway, halfway.X);
         Check(!look.Active && look.RotationMode(1) == 1 && Near(look.MovementYaw(halfway.X), halfway.X),
             "Right drag can take over immediately");
+    }
+
+    private static void TestShoulderPerspectiveBlend()
+    {
+        Vector3 Forward(float yaw) => new(MathF.Sin(yaw), 0, MathF.Cos(yaw));
+        float Yaw(Vector3 direction) => MathF.Atan2(direction.X, direction.Z);
+        var blend = new ShoulderPerspectiveBlend();
+        var oldEye = new Vector3(0.55f, 2.1f, -3);
+        var oldAim = Forward(3.02f);
+        var targetEye = new Vector3(0, 1.5f, 0);
+        var targetAim = Forward(-3.00f);
+        var root = Vector3.Zero;
+        blend.Start(0, root, oldEye, oldEye + oldAim);
+        Check(blend.ActiveFor(0) && !blend.ActiveFor(1), "Shoulder entry blend waits for the first-person destination");
+        var eye = targetEye;
+        var lookAt = eye + targetAim;
+        Check(blend.Apply(1, 0.016f, root, ref eye, ref lookAt) && eye == oldEye &&
+            Vector3.Distance(Vector3.Normalize(lookAt - eye), oldAim) < 0.001f,
+            "Entry starts from the last visible shoulder pose");
+        root += Vector3.UnitX;
+        eye = targetEye + root;
+        lookAt = eye + targetAim;
+        Check(blend.Apply(2, ShoulderPerspectiveBlend.Duration / 2, root, ref eye, ref lookAt) &&
+            Vector3.Distance(eye, root + (oldEye + targetEye) / 2) < 0.001f &&
+            MathF.Abs(FirstPersonMath.Wrap(Yaw(lookAt - eye) - 3.02f)) < 0.25f,
+            "Moving entry follows the player and takes the short arc across the yaw seam");
+        eye = targetEye + root;
+        lookAt = eye + targetAim;
+        Check(!blend.Apply(3, ShoulderPerspectiveBlend.Duration / 2, root, ref eye, ref lookAt) &&
+            eye == targetEye + root && !blend.Active, "The final frame returns exactly to native first person");
+
+        // Exit while looking almost backwards. Crossing the 180 degree
+        // boundary on the live destination must not reverse the visible spin.
+        blend.Start(1, root, targetEye + root, targetEye + root + Vector3.UnitZ);
+        eye = oldEye + root;
+        lookAt = eye + Forward(MathF.PI - 0.025f);
+        blend.Apply(4, 0.016f, root, ref eye, ref lookAt);
+        eye = oldEye + root;
+        lookAt = eye + Forward(MathF.PI - 0.01f);
+        blend.Apply(5, 0.17f, root, ref eye, ref lookAt);
+        var firstYaw = Yaw(lookAt - eye);
+        eye = oldEye + root;
+        lookAt = eye + Forward(-MathF.PI + 0.01f);
+        blend.Apply(6, 0.016f, root, ref eye, ref lookAt);
+        Check(MathF.Abs(FirstPersonMath.Wrap(Yaw(lookAt - eye) - firstYaw)) < 0.4f,
+            "Exit does not reverse direction when the destination crosses the half-turn boundary");
+        eye = oldEye;
+        lookAt = eye + oldAim;
+        Check(!blend.Apply(7, 0.016f, root + Vector3.UnitY * 30, ref eye, ref lookAt) && eye == oldEye,
+            "A teleport discards the pending blend");
     }
 
     private static unsafe void TestCameraLensOwnership()
