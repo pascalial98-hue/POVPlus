@@ -383,15 +383,17 @@ internal static partial class Program
             Vector3.Distance(Vector3.Normalize(lookAt - eye), oldAim) < 0.001f,
             "Entry starts from the last visible shoulder pose");
         root += Vector3.UnitX;
-        eye = targetEye + root;
-        lookAt = eye + targetAim;
-        Check(blend.Apply(2, ShoulderPerspectiveBlend.Duration / 2, root, ref eye, ref lookAt) &&
+        bool AdvanceEntry(uint frame)
+        {
+            eye = targetEye + root;
+            lookAt = eye + targetAim;
+            return blend.Apply(frame, ShoulderPerspectiveBlend.Duration / 4, root, ref eye, ref lookAt);
+        }
+        Check(AdvanceEntry(2) && AdvanceEntry(3) &&
             Vector3.Distance(eye, root + (oldEye + targetEye) / 2) < 0.001f &&
             MathF.Abs(FirstPersonMath.Wrap(Yaw(lookAt - eye) - 3.02f)) < 0.25f,
             "Moving entry follows the player and takes the short arc across the yaw seam");
-        eye = targetEye + root;
-        lookAt = eye + targetAim;
-        Check(!blend.Apply(3, ShoulderPerspectiveBlend.Duration / 2, root, ref eye, ref lookAt) &&
+        Check(AdvanceEntry(4) && !AdvanceEntry(5) &&
             eye == targetEye + root && !blend.Active, "The final frame returns exactly to native first person");
 
         // Exit while looking almost backwards. Crossing the 180 degree
@@ -399,19 +401,19 @@ internal static partial class Program
         blend.Start(1, root, targetEye + root, targetEye + root + Vector3.UnitZ);
         eye = oldEye + root;
         lookAt = eye + Forward(MathF.PI - 0.025f);
-        blend.Apply(4, 0.016f, root, ref eye, ref lookAt);
+        blend.Apply(6, 0.016f, root, ref eye, ref lookAt);
         eye = oldEye + root;
         lookAt = eye + Forward(MathF.PI - 0.01f);
-        blend.Apply(5, 0.17f, root, ref eye, ref lookAt);
+        blend.Apply(7, 0.17f, root, ref eye, ref lookAt);
         var firstYaw = Yaw(lookAt - eye);
         eye = oldEye + root;
         lookAt = eye + Forward(-MathF.PI + 0.01f);
-        blend.Apply(6, 0.016f, root, ref eye, ref lookAt);
+        blend.Apply(8, 0.016f, root, ref eye, ref lookAt);
         Check(MathF.Abs(FirstPersonMath.Wrap(Yaw(lookAt - eye) - firstYaw)) < 0.4f,
             "Exit does not reverse direction when the destination crosses the half-turn boundary");
         eye = oldEye;
         lookAt = eye + oldAim;
-        Check(!blend.Apply(7, 0.016f, root + Vector3.UnitY * 30, ref eye, ref lookAt) && eye == oldEye,
+        Check(!blend.Apply(9, 0.016f, root + Vector3.UnitY * 30, ref eye, ref lookAt) && eye == oldEye,
             "A teleport discards the pending blend");
     }
 

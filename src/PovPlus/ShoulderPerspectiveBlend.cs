@@ -5,7 +5,7 @@ namespace PovPlus;
 
 internal sealed class ShoulderPerspectiveBlend
 {
-    internal const float Duration = 0.38f;
+    internal const float Duration = 0.6f;
     private Vector3 initialEye, initialRoot, previousRoot;
     private Vector2 initialAim;
     private float? yawDelta;
