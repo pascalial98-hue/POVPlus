@@ -119,7 +119,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         UpdateCalibration();
         UpdateShoulder();
 		tickManager.TickUpdate();
-        POVCameraFunctionality.RestoreNearPlaneIfInactive();
+        POVCameraFunctionality.RestoreFirstPersonEffectsIfInactive();
         POVCameraFunctionality.ResetLookDownLeanIfInactive();
         headVisibility?.UpdateState();
         if (Configuration.FirstPersonReduceSelfVfx && selfVfx == null && !vfxUnavailable)
@@ -296,7 +296,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 
     private unsafe void UpdateShoulder()
     {
-        if (!Configuration.Setting_ModEnabled || !Configuration.ShoulderCycleEnabled)
+        if (!Configuration.Setting_ModEnabled)
         {
             Shoulder?.Dispose();
             Shoulder = null;

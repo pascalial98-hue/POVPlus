@@ -1,11 +1,13 @@
 using System;
 using System.Numerics;
+using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Hooking;
 using Dalamud.Game.ClientState.Objects.Types;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Client.Graphics.Render;
 using FFXIVClientStructs.FFXIV.Client.Graphics.Scene;
+using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using FFXIVClientStructs.Havok.Animation.Rig;
 using FFXIVClientStructs.Havok.Common.Base.Math.QsTransform;
@@ -33,6 +35,9 @@ public static class POVCameraFunctionality
     private static Hook<GameCamera.GameCameraVTable.GetCameraPositionDelegate>? positionHook;
     private static nint boundCamera, boundVTable;
     private static CameraSettingOverrides worldOverrides;
+    private static FirstPersonSpeedFov speedFov = new();
+    private static uint? speedFovFrame;
+    private static nint speedFovActor;
     internal static bool IsEnabled => POVEnabled;
 
 	private static float PreviousBoneYaw;
@@ -112,6 +117,9 @@ public static class POVCameraFunctionality
         shoulder?.PreparePerspectiveBlend(HypostasisCamera);
         var world = (nint)HypostasisCamera == boundCamera;
         var gpose = Service.ClientState.IsGPosing;
+        var speedFovLimit = FirstPersonSpeedFov.Sanitize(Plugin.P.Configuration.FirstPersonSpeedFovDegrees);
+        var speedFovActive = world && speedFovLimit > 0 && SpeedFovViewActive(HypostasisCamera);
+        if (world && !speedFovActive) RestoreSpeedFov(HypostasisCamera);
         if ((!world && !gpose) || !POVEnabled || !Plugin.P.Configuration.Setting_ModEnabled ||
             (!gpose && HypostasisCamera->mode != 0 &&
              (HypostasisCamera->mode != 1 || !Plugin.P.Configuration.Setting_FirstPersonOnly || shoulder?.Active == true)))
@@ -129,12 +137,14 @@ public static class POVCameraFunctionality
 		IPlayerCharacter localPlayer = Service.ObjectTable.LocalPlayer;
 		if (localPlayer == null || target == null)
 		{
+            if (speedFovActive) RestoreSpeedFov(HypostasisCamera);
             positionHook!.Original(HypostasisCamera, target, position, swapPerson);
 			return;
 		}
 		CharacterBase* characterBase = localPlayer.GetCharacterBase();
 		if (characterBase == null || characterBase->Skeleton == null)
 		{
+            if (speedFovActive) RestoreSpeedFov(HypostasisCamera);
             positionHook!.Original(HypostasisCamera, target, position, swapPerson);
 			return;
 		}
@@ -142,12 +152,14 @@ public static class POVCameraFunctionality
 		PartialSkeleton* partialSkeletons = skeleton->PartialSkeletons;
 		if (skeleton->PartialSkeletonCount == 0 || partialSkeletons == null || partialSkeletons->GetHavokPose(0) == null)
 		{
+            if (speedFovActive) RestoreSpeedFov(HypostasisCamera);
             positionHook!.Original(HypostasisCamera, target, position, swapPerson);
 			return;
 		}
 		hkaPose* havokPose = partialSkeletons->GetHavokPose(0);
         if (!TryFindHead(havokPose, out var boneIndex))
         {
+            if (speedFovActive) RestoreSpeedFov(HypostasisCamera);
             positionHook!.Original(HypostasisCamera, target, position, swapPerson);
             return;
         }
@@ -163,8 +175,11 @@ public static class POVCameraFunctionality
 		num2 = MathF.Atan2(relForward.Z, relForward.X);
         UpdateNearPlane();
         if (world)
+        {
             settings.Fov.Apply(ref HypostasisCamera->currentFoV, ref HypostasisCamera->minFoV, ref HypostasisCamera->maxFoV,
                 Plugin.P.Configuration.Setting_FOV);
+            if (speedFovActive) ApplySpeedFov(HypostasisCamera, localPlayer, speedFovLimit);
+        }
         else HypostasisCamera->minFoV = Plugin.P.Configuration.Setting_FOV;
 		System.Numerics.Quaternion quaternion2 = System.Numerics.Quaternion.Normalize(System.Numerics.Quaternion.Normalize(rotation) * quaternion);
 		System.Numerics.Vector3 position2 = new System.Numerics.Vector3(ptr->Translation.X, ptr->Translation.Y, ptr->Translation.Z);
@@ -185,8 +200,7 @@ public static class POVCameraFunctionality
 		GlobalVars.BoneLocation = FirstPersonMath.HeadCameraPosition(position2, quaternion, matrix, vector5);
         var bodyFrame = BodyRelativeLook.Sample(HypostasisCamera, localPlayer.Address, (nint)characterBase,
             havokPose, rotation, localPlayer.Rotation, localPlayer.Position, quaternion, out var headForFollow);
-        // Position still follows the original head transform. Only animation
-        // orientation is made relative to the torso, avoiding double-counting.
+        // Keep the original head-bound viewpoint and follow relative head motion.
         if (bodyFrame) quaternion = headForFollow;
         var rebaseHeadFollow = headFollowBodyFrame != bodyFrame ||
             (bodyFrame && headBodyGeneration != BodyRelativeLook.Generation);
@@ -330,6 +344,7 @@ public static class POVCameraFunctionality
         positionHook = null;
         BodyRelativeLook.Dispose();
         worldOverrides = default;
+        speedFov = new();
         boundCamera = boundVTable = 0;
         headSkeleton = 0;
         headIndex = -1;
@@ -365,6 +380,13 @@ public static class POVCameraFunctionality
         var wasEnabled = POVEnabled;
         POVEnabled = false;
         RestoreNearPlane();
+        if (speedFovActor != 0 && RuntimeCameraMatches()) RestoreSpeedFov(Common.CameraManager->worldCamera);
+        else if (speedFovActor != 0)
+        {
+            speedFov = new();
+            speedFovActor = 0;
+            speedFovFrame = null;
+        }
         BodyRelativeLook.Reset();
         ResetLookDownLean();
         FirstPersonLimits.ResetLean();
@@ -416,12 +438,57 @@ public static class POVCameraFunctionality
     }
 
     // Restore even when third-person POV stays enabled and the position hook does not run.
-    internal static unsafe void RestoreNearPlaneIfInactive()
+    internal static unsafe void RestoreFirstPersonEffectsIfInactive()
     {
         if (!FirstPersonViewActive()) RestoreNearPlane();
+        if (speedFovActor != 0 && RuntimeCameraMatches())
+        {
+            var camera = Common.CameraManager->worldCamera;
+            if (!SpeedFovViewActive(camera)) RestoreSpeedFov(camera);
+        }
     }
 
     private static unsafe void RestoreNearPlane() => nearPlanePatch.Restore(WorldRenderCamera());
+
+    private static unsafe bool SpeedFovViewActive(GameCamera* camera) => FirstPersonViewActive() &&
+        !((FFXIVClientStructs.FFXIV.Client.Game.Camera*)camera)->IsEventCameraAutoControl &&
+        !Service.Condition[ConditionFlag.BetweenAreas] && !Service.Condition[ConditionFlag.BetweenAreas51];
+
+    private static unsafe void ApplySpeedFov(GameCamera* camera, IPlayerCharacter player, float limit)
+    {
+        var framework = Framework.Instance();
+        if (framework == null) { RestoreSpeedFov(camera); return; }
+        if (speedFovActor != player.Address)
+        {
+            RestoreSpeedFov(camera);
+            speedFovActor = player.Address;
+        }
+        if (speedFovFrame != framework->FrameCounter)
+        {
+            speedFovFrame = framework->FrameCounter;
+            var riding = Service.Condition[ConditionFlag.Mounted] || Service.Condition[ConditionFlag.RidingPillion];
+            var boosted = false;
+            if (!riding)
+            {
+                foreach (var status in player.StatusList)
+                {
+                    if (!FirstPersonSpeedFov.IsFootSpeedBoost(status.StatusId)) continue;
+                    boosted = true;
+                    break;
+                }
+            }
+            speedFov.Update(player.Position, framework->FrameDeltaTime, riding, boosted, limit);
+        }
+        speedFov.Apply(ref camera->addedFoV, camera->currentFoV);
+    }
+
+    private static unsafe void RestoreSpeedFov(GameCamera* camera)
+    {
+        if (speedFovActor == 0) return;
+        speedFov.Restore(ref camera->addedFoV);
+        speedFovActor = 0;
+        speedFovFrame = null;
+    }
 
     private static void ResetLookDownLean()
     {

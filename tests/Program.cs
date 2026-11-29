@@ -326,6 +326,7 @@ internal static partial class Program
         TestHeadRotationWeights();
         TestBodyRelativeLook();
         TestBodyPoseMotionFilter();
+        TestFirstPersonSpeedFov();
         TestLocalization();
         TestCalibration();
         TestShoulder();

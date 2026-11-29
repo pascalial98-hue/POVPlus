@@ -7,6 +7,9 @@ namespace PovPlus;
 // body's frame, so native recentering never mistakes a bow for mouse input.
 internal static class BodyPoseMath
 {
+    private const float BowFadeStart = 45 * MathF.PI / 180;
+    private const float BowFadeEnd = 75 * MathF.PI / 180;
+
     internal static bool TryNormalize(Quaternion value, out Quaternion result)
     {
         var length = value.LengthSquared();
@@ -22,9 +25,32 @@ internal static class BodyPoseMath
     internal static Quaternion ModelDelta(Quaternion current, Quaternion reference) =>
         Quaternion.Normalize(current * Quaternion.Conjugate(reference));
 
-    internal static Quaternion WorldDelta(Quaternion modelDelta, Quaternion modelWorld, float playerYaw) =>
-        Quaternion.Normalize(modelWorld * modelDelta *
-            Quaternion.Conjugate(Quaternion.CreateFromAxisAngle(Vector3.UnitY, playerYaw)));
+    internal static Quaternion WorldDelta(Quaternion modelDelta, Quaternion modelWorld, float playerYaw, float pitchCorrection = 0)
+    {
+        var body = modelWorld * modelDelta;
+        if (pitchCorrection > 0)
+        {
+            var forward = Vector3.Transform(Vector3.UnitZ, body);
+            var pitch = DownwardPitch(forward);
+            // Leave deep bows intact. Limit the correction to the current down
+            // angle so a lingering bias cannot tilt the camera above level.
+            var fade = Math.Clamp((BowFadeEnd - pitch) / (BowFadeEnd - BowFadeStart), 0, 1);
+            var correction = Math.Clamp(pitch, 0, pitchCorrection) * fade;
+            if (correction > 0)
+            {
+                // A horizontal right axis changes elevation while preserving the
+                // torso's heading and its bank around the view direction.
+                var right = Vector3.Normalize(new Vector3(forward.Z, 0, -forward.X));
+                body = Quaternion.CreateFromAxisAngle(right, -correction) * body;
+            }
+        }
+        return Quaternion.Normalize(body * Quaternion.Conjugate(Quaternion.CreateFromAxisAngle(Vector3.UnitY, playerYaw)));
+    }
+
+    internal static float DownwardPitch(Quaternion body) => DownwardPitch(Vector3.Transform(Vector3.UnitZ, body));
+
+    private static float DownwardPitch(Vector3 forward) =>
+        MathF.Atan2(-forward.Y, new Vector2(forward.X, forward.Z).Length());
 
     internal static Quaternion HeadRelativeToBody(Quaternion head, Quaternion bodyDelta) =>
         Quaternion.Normalize(Quaternion.Conjugate(bodyDelta) * head);

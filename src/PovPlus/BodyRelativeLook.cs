@@ -22,12 +22,14 @@ internal static unsafe class BodyRelativeLook
     internal static bool Active { get; private set; }
     internal static int Generation { get; private set; }
     internal static Quaternion WorldRotation { get; private set; } = Quaternion.Identity;
+    internal static Quaternion RenderedRotation { get; private set; } = Quaternion.Identity;
     internal static string Status => renderHook == null
         ? L.T("身体姿态视角不可用；其他第一人称功能仍可使用，请查看 Dalamud 日志。") : "";
 
     internal static void Initialize(GameCamera* camera)
     {
         Reset();
+        RenderedRotation = Quaternion.Identity;
         try
         {
             var scene = &((NativeCamera*)camera)->SceneCamera;
@@ -64,6 +66,7 @@ internal static unsafe class BodyRelativeLook
         renderHook?.Dispose();
         renderHook = null;
         Reset();
+        RenderedRotation = Quaternion.Identity;
     }
 
     internal static bool Sample(GameCamera* camera, nint actorAddress, nint modelAddress,
@@ -100,9 +103,9 @@ internal static unsafe class BodyRelativeLook
         // Strip the RAW torso motion before filtering relative head motion;
         // otherwise the removed stride leaks back through head-follow deltas.
         var frame = motionFilter.Update(modelDelta, BodyPoseMath.HeadRelativeToBody(head, modelDelta),
-            playerPosition, seconds);
+            playerPosition, seconds, BodyPoseMath.DownwardPitch(modelWorld * modelDelta));
         headForFollow = frame.Head;
-        WorldRotation = BodyPoseMath.WorldDelta(frame.Body, modelWorld, playerYaw);
+        WorldRotation = BodyPoseMath.WorldDelta(frame.Body, modelWorld, playerYaw, frame.PitchCorrection);
         lastSample = now;
         sampled = Active = true;
         return true;
@@ -113,13 +116,25 @@ internal static unsafe class BodyRelativeLook
         var manager = Common.CameraManager;
         var camera = manager == null ? null : manager->worldCamera;
         var scope = default(BodyViewScope);
-        if (camera != null && scene == &((NativeCamera*)camera)->SceneCamera && !((NativeCamera*)camera)->IsEventCameraAutoControl)
+        if (camera != null && scene == &((NativeCamera*)camera)->SceneCamera)
         {
-            if (camera->mode == 1 && Plugin.P.Shoulder is { } shoulder)
-                scope = new BodyViewScope(scene, shoulder.FlightBank(camera));
-            else if (Active && Plugin.P.Configuration.FirstPersonBodyRelativeLook && POVCameraFunctionality.FirstPersonViewActive() &&
-                Stopwatch.GetElapsedTime(lastSample).TotalSeconds <= 0.25)
-                scope = new BodyViewScope(scene, camera->GameObjectHRotation, WorldRotation);
+            RenderedRotation = Quaternion.Identity;
+            if (!((NativeCamera*)camera)->IsEventCameraAutoControl)
+            {
+                var shoulder = Plugin.P.Shoulder;
+                var bodyTracking = Active && Plugin.P.Configuration.FirstPersonBodyRelativeLook && POVCameraFunctionality.FirstPersonViewActive() &&
+                    Stopwatch.GetElapsedTime(lastSample).TotalSeconds <= 0.25;
+                var rotation = bodyTracking ? WorldRotation : Quaternion.Identity;
+                var yaw = camera->GameObjectHRotation;
+                var blending = shoulder?.TryPerspectiveBodyRotation(camera, ref yaw, ref rotation) == true;
+                if (blending || bodyTracking)
+                {
+                    scope = new BodyViewScope(scene, yaw, rotation);
+                    RenderedRotation = rotation;
+                }
+                else if (camera->mode == 1 && shoulder != null)
+                    scope = new BodyViewScope(scene, shoulder.FlightBank(camera));
+            }
         }
         try { renderHook!.Original(scene); }
         finally { scope.Restore(scene); }

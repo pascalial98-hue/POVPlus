@@ -30,7 +30,7 @@ internal static class CameraPresets
         {
             nameof(Configuration.SETTINGS_CameraOffsetX), nameof(Configuration.SETTINGS_CameraOffsetY),
             nameof(Configuration.SETTINGS_CameraOffsetZ), nameof(Configuration.CameraTiltOffset),
-            nameof(Configuration.Setting_FOV), nameof(Configuration.CameraNearPlane),
+            nameof(Configuration.Setting_FOV), nameof(Configuration.FirstPersonSpeedFovDegrees), nameof(Configuration.CameraNearPlane),
             nameof(Configuration.Setting_FirstPersonOnly), nameof(Configuration.Setting_GposeEnabled),
             nameof(Configuration.YawEnabled), nameof(Configuration.PitchEnabled), nameof(Configuration.RollEnabled),
             nameof(Configuration.HeadYawWeight), nameof(Configuration.HeadPitchWeight), nameof(Configuration.HeadRollWeight),
@@ -44,13 +44,14 @@ internal static class CameraPresets
             nameof(Configuration.FirstPersonHeadHideDistance), nameof(Configuration.FirstPersonHeadShowDistance), nameof(Configuration.FirstPersonPreserveHair),
             nameof(Configuration.FirstPersonPreserveEars), nameof(Configuration.FirstPersonDetailHideRadius), nameof(Configuration.FirstPersonKeepNearObjects),
             nameof(Configuration.FirstPersonReduceSelfVfx), nameof(Configuration.FirstPersonVfxRadius), nameof(Configuration.FirstPersonVfxOpacity),
-            nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.ShoulderEntryTime),
+            nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.PerspectiveTransitionSeconds),
             nameof(Configuration.ShoulderSide), nameof(Configuration.ShoulderHeight), nameof(Configuration.ShoulderDistance),
             nameof(Configuration.ShoulderMinDistance), nameof(Configuration.ShoulderMaxDistance), nameof(Configuration.ShoulderSpeedZoomEnabled),
             nameof(Configuration.ShoulderSpeedZoomDistance), nameof(Configuration.ShoulderSpeedZoomEnterSeconds),
             nameof(Configuration.ShoulderSpeedZoomExitSeconds), nameof(Configuration.ShoulderLag), nameof(Configuration.ShoulderMaxLag),
             nameof(Configuration.ShoulderVerticalLagPercent), nameof(Configuration.MountedShoulder), nameof(Configuration.CombatShoulder),
             nameof(Configuration.ShoulderFlightMotionEnabled), nameof(Configuration.ShoulderFlightSwayPercent), nameof(Configuration.ShoulderFlightBankDegrees),
+            nameof(Configuration.ShoulderFlightWeatherPercent),
             nameof(Configuration.ShoulderGlideFovEnabled), nameof(Configuration.ShoulderGlideFovDegrees), nameof(Configuration.ShoulderGlideEnterDelay),
             nameof(Configuration.ShoulderGlideEnterSeconds), nameof(Configuration.ShoulderGlideExitDelay), nameof(Configuration.ShoulderGlideExitSeconds)
         };
@@ -82,6 +83,15 @@ internal static class CameraPresets
 
     private static JObject Normalize(JObject settings)
     {
+        if (settings["ShoulderEntryTime"] is { } legacyTime)
+        {
+            if (legacyTime.Type is not (JTokenType.Integer or JTokenType.Float) || !float.IsFinite(legacyTime.Value<float>()))
+                throw new InvalidDataException("Invalid camera settings.");
+            settings = (JObject)settings.DeepClone();
+            settings.Remove("ShoulderEntryTime");
+            settings[nameof(Configuration.PerspectiveTransitionSeconds)] ??=
+                legacyTime.Value<float>() == 0 ? 0 : ShoulderPerspectiveBlend.DefaultDuration;
+        }
         var defaults = Capture(new Configuration());
         if (!settings.HasValues || !MatchesShape(settings, defaults))
             throw new InvalidDataException("Invalid camera settings.");
@@ -91,7 +101,10 @@ internal static class CameraPresets
         config.SETTINGS_CameraOffsetZ = CalibrationState.Offset(config.SETTINGS_CameraOffsetZ);
         config.CameraTiltOffset = Math.Clamp(config.CameraTiltOffset, -3, 3);
         config.Setting_FOV = Math.Clamp(config.Setting_FOV, 0, 5);
+        config.FirstPersonSpeedFovDegrees = FirstPersonSpeedFov.Sanitize(config.FirstPersonSpeedFovDegrees);
         config.CameraNearPlane = NearPlanePatch.Sanitize(config.CameraNearPlane);
+        config.PerspectiveTransitionSeconds = ShoulderPerspectiveBlend.SanitizeDuration(config.PerspectiveTransitionSeconds);
+        config.ShoulderFlightWeatherPercent = ShoulderRig.Bound(config.ShoulderFlightWeatherPercent, 0, 100, 0);
         config.Settings_YawSmoothing = Math.Clamp(config.Settings_YawSmoothing, 0, 100);
         config.Settings_PitchSmoothing = Math.Clamp(config.Settings_PitchSmoothing, 0, 100);
         config.Settings_RollSmoothing = Math.Clamp(config.Settings_RollSmoothing, 0, 100);

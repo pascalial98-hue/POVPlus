@@ -1,9 +1,11 @@
 using System;
+using System.Diagnostics;
 using System.Numerics;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Hooking;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
+using FFXIVClientStructs.FFXIV.Client.Graphics.Environment;
 using FFXIVClientStructs.FFXIV.Client.Sound;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
@@ -60,7 +62,7 @@ internal sealed unsafe class ShoulderView : IDisposable
     private long? saveDistanceAt;
     private uint? motionFrame;
     private nint actor;
-    internal bool Active => cycle.Active && actor != 0 && !Failed;
+    internal bool Active => Config.ShoulderCycleEnabled && cycle.Active && actor != 0 && !Failed;
     internal bool Failed { get; private set; }
     internal bool FreeLookUnavailable => movementYaw == null;
     private static Configuration Config => Plugin.P.Configuration;
@@ -124,7 +126,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     private bool InWorld()
     {
-        if (!Config.Setting_ModEnabled || !Config.ShoulderCycleEnabled || Plugin.P.CalibrationActive ||
+        if (!Config.Setting_ModEnabled || Plugin.P.CalibrationActive ||
             !SameCamera() || owner->mode is not (0 or 1) || ((Camera*)owner)->IsEventCameraAutoControl ||
             Service.ClientState.IsGPosing || Service.ObjectTable.LocalPlayer == null) return false;
         var c = Service.Condition;
@@ -200,8 +202,6 @@ internal sealed unsafe class ShoulderView : IDisposable
     private void UpdateCamera(Camera* camera)
     {
         var fov = default(CameraValueOverride);
-        if ((GameCamera*)camera == owner && perspective.Active && !perspective.ActiveFor(owner->mode))
-            perspective.Reset();
         if ((GameCamera*)camera == owner && Active && owner->mode == 1)
         {
             try
@@ -219,7 +219,11 @@ internal sealed unsafe class ShoulderView : IDisposable
             catch (Exception ex) { Stop(ex); }
         }
         try { cameraUpdate.Original(camera); }
-        finally { fov.Restore(ref camera->FoV); }
+        finally
+        {
+            fov.Restore(ref camera->FoV);
+            if ((GameCamera*)camera == owner && perspective.Active && !HasPerspectiveBlend(owner)) perspective.Reset();
+        }
     }
 
     private void ReturnFreeLook()
@@ -282,13 +286,20 @@ internal sealed unsafe class ShoulderView : IDisposable
             }
             var framework = Framework.Instance();
             if (framework == null || !ValidZoomBounds()) return native;
+            var from = CurrentPerspective();
             var wasActive = cycle.Active;
-            var allow = cycle.AllowToggle(framework->FrameCounter, camera->mode == 1);
-            if (allow && (camera->mode == 0 || wasActive && actor != 0) && perspectiveRequestFrame != framework->FrameCounter)
-                BeginPerspective(camera, framework->FrameCounter);
-            if (!wasActive && cycle.Active)
+            var allow = !Config.ShoulderCycleEnabled || cycle.AllowToggle(framework->FrameCounter, camera->mode == 1);
+            var enteredShoulder = !wasActive && cycle.Active;
+            var managed = false;
+            if ((allow || enteredShoulder) && perspectiveRequestFrame != framework->FrameCounter)
             {
-                Attach();
+                var to = enteredShoulder ? PovPerspective.Shoulder :
+                    from == PovPerspective.FirstPerson ? PovPerspective.ThirdPerson : PovPerspective.FirstPerson;
+                managed = BeginPerspective(framework->FrameCounter, from, to);
+            }
+            if (enteredShoulder)
+            {
+                Attach(managed);
                 if (playPerspectiveSound != null && framework->SoundManager != null)
                     playPerspectiveSound(framework->SoundManager, PerspectiveSoundId, 1);
             }
@@ -301,26 +312,46 @@ internal sealed unsafe class ShoulderView : IDisposable
         catch (Exception ex) { Stop(ex); return native; }
     }
 
-    private void BeginPerspective(GameCamera* camera, uint frame)
+    private static double PerspectiveTime() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+
+    private PovPerspective CurrentPerspective() => owner->mode == 0 ? PovPerspective.FirstPerson :
+        Active ? PovPerspective.Shoulder : PovPerspective.ThirdPerson;
+
+    private bool BeginPerspective(uint frame, PovPerspective from, PovPerspective to)
     {
         perspectiveRequestFrame = frame;
-        if (finishPerspective == null) return;
+        if (finishPerspective == null) return false;
         var player = Service.ObjectTable.LocalPlayer!;
         perspectiveActor = player.Address;
-        var scene = &((CameraBase*)camera)->SceneCamera;
-        perspective.Start(camera->mode == 0 ? 1 : 0, player.Position, scene->Position, scene->LookAtVector);
+        var scene = &((CameraBase*)owner)->SceneCamera;
+        var side = IsRiding() ? Config.MountedShoulder.Side : Config.ShoulderSide;
+        return perspective.Start(from, to, Config.PerspectiveTransitionSeconds, player.Position,
+            scene->Position, scene->LookAtVector, player.Rotation, side, BodyRelativeLook.RenderedRotation);
+    }
+
+    internal bool TryPerspectiveBodyRotation(GameCamera* camera, ref float yaw, ref Quaternion rotation)
+    {
+        if (camera != owner || !perspective.ActiveFor(CurrentPerspective()) ||
+            !perspective.TryBlendBodyRotation(rotation, ref yaw, out var blended)) return false;
+        rotation = blended;
+        return true;
     }
 
     private bool HasPerspectiveBlend(GameCamera* camera) =>
-        camera == owner && !Failed && perspective.ActiveFor(camera->mode) && InWorld() &&
+        camera == owner && !Failed && perspective.ActiveFor(CurrentPerspective()) && InWorld() &&
         Service.ObjectTable.LocalPlayer!.Address == perspectiveActor;
 
     internal void PreparePerspectiveBlend(GameCamera* camera)
     {
         if (!perspective.Active) return;
-        // Keep the native mode change, including saved zoom and the sound. Only
-        // replace the animation after the native destination has been selected.
-        try { if (HasPerspectiveBlend(camera)) camera->transition = 0; }
+        // Let the solver compute the destination orbit and collision at the
+        // requested distance. The finished pose does the visible easing once.
+        try
+        {
+            if (!HasPerspectiveBlend(camera)) return;
+            camera->transition = 0;
+            if (camera->mode == 1 && ValidZoomBounds()) camera->interpolatedZoom = camera->currentZoom;
+        }
         catch (Exception ex) { Stop(ex); }
     }
 
@@ -337,11 +368,14 @@ internal sealed unsafe class ShoulderView : IDisposable
         if (!applies || eye == null || lookAt == null) return;
         try
         {
-            var framework = Framework.Instance();
-            if (framework == null) { perspective.Reset(); return; }
             var destinationEye = *eye;
-            if (!perspective.Apply(framework->FrameCounter, framework->FrameDeltaTime,
-                Service.ObjectTable.LocalPlayer!.Position, ref *eye, ref *lookAt)) return;
+            PerspectiveHead? head = null;
+            if (CurrentPerspective() != PovPerspective.Shoulder && CalibrationViewpoint.TryRead(Vector3.Zero, out var frame))
+            {
+                var scale = Math.Max(frame.Up.Length(), Math.Max(frame.Right.Length(), frame.Forward.Length())) / 0.08f;
+                head = new PerspectiveHead(frame.Position, frame.Forward, scale);
+            }
+            if (!perspective.Apply(PerspectiveTime(), Service.ObjectTable.LocalPlayer!.Position, head, ref *eye, ref *lookAt)) return;
             // The native endpoint is already collision-resolved. Check the
             // intermediate path too, since the old camera can be around a corner.
             var delta = *eye - destinationEye;
@@ -362,14 +396,23 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     private static bool IsRiding() => Service.Condition[ConditionFlag.Mounted] || Service.Condition[ConditionFlag.RidingPillion];
 
-    private void Attach()
+    private static float FlightWeatherStrength(bool airborne)
+    {
+        var percent = ShoulderRig.Bound(Config.ShoulderFlightWeatherPercent, 0, 100, 0);
+        if (!airborne || percent == 0 || EnvManager.StaticAddressPointers.ppInstance == null) return 0;
+        var environment = EnvManager.Instance();
+        return environment != null && environment->EnvScene != null
+            ? ShoulderFlightMotion.WeatherSeverity(environment->ActiveWeather) * percent / 100 : 0;
+    }
+
+    private void Attach(bool perspectiveOwnsEntry = false)
     {
         actor = Service.ObjectTable.LocalPlayer!.Address;
         riding = IsRiding();
         mountWeight = riding ? 1 : 0;
         originalDistance = owner->currentZoom;
-        entryTime = zoomTime = 0;
-        blend = ShoulderRig.EntryBlend(0, Config.ShoulderEntryTime);
+        entryTime = zoomTime = perspectiveOwnsEntry ? ShoulderRig.DefaultEntryTime : 0;
+        blend = ShoulderRig.EntryBlend(entryTime, ShoulderRig.DefaultEntryTime);
         zoom.Begin(originalDistance, Profile.Distance);
         UpdateDistance();
         rig.Reset();
@@ -403,7 +446,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             }
         }
         owner->currentZoom = zoom.Update(inputDistance, owner->minZoom, owner->maxZoom,
-            profile.MinDistance, profile.MaxDistance, ShoulderRig.EntryBlend(zoomTime, Config.ShoulderEntryTime), distanceOffset);
+            profile.MinDistance, profile.MaxDistance, ShoulderRig.EntryBlend(zoomTime, ShoulderRig.DefaultEntryTime), distanceOffset);
         if (profile.Distance == zoom.Selected) return;
         profile.Distance = zoom.Selected;
         saveDistanceAt = Environment.TickCount64 + 450;
@@ -465,13 +508,16 @@ internal sealed unsafe class ShoulderView : IDisposable
             }
             entryTime += dt;
             zoomTime += dt;
-            blend = ShoulderRig.EntryBlend(entryTime, Config.ShoulderEntryTime);
+            blend = ShoulderRig.EntryBlend(entryTime, ShoulderRig.DefaultEntryTime);
             mountWeight = Math.Clamp(mountWeight + (riding ? dt : -dt) / 0.22f, 0, 1);
             combatOffset = Config.CombatShoulder.Advance(ref combatPhase, Service.Condition[ConditionFlag.InCombat], dt, riding);
             speedZoom.Update(player.Position, elapsed, riding, Profile);
             if (riding && Config.ShoulderFlightMotionEnabled && !Service.Condition[ConditionFlag.Diving])
-                flight.Update(player.Position, elapsed, Service.Condition[ConditionFlag.InFlight],
-                    Config.ShoulderFlightSwayPercent, Config.ShoulderFlightBankDegrees);
+            {
+                var airborne = Service.Condition[ConditionFlag.InFlight];
+                flight.Update(player.Position, elapsed, airborne, Config.ShoulderFlightSwayPercent,
+                    Config.ShoulderFlightBankDegrees, FlightWeatherStrength(airborne));
+            }
             else flight.Reset();
             UpdateDistance();
         }

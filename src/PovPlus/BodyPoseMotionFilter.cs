@@ -3,32 +3,34 @@ using System.Numerics;
 
 namespace PovPlus;
 
-// Stabilize animation rotation only. Input angles and the head's camera
-// position never enter this filter. Work in model space so character turning
-// remains immediate when the result is transformed into world space.
+// Keep the original animation response in model space. Track sustained torso
+// pitch separately so correcting the running lean does not flatten the pose.
 internal sealed class BodyPoseMotionFilter
 {
     private const float MovingSpeed = 0.15f;
     private const float MotionHoldSeconds = 0.2f;
     private const float MovingTimeConstant = 0.22f;
+    private const float PitchBiasTimeConstant = 0.38f;
+    private const float AllowedDownwardPitch = 2 * MathF.PI / 180;
+    private const float MaxPitchCorrection = 30 * MathF.PI / 180;
     private bool initialized;
     private Vector3 previousPosition;
-    private float motionHold, movingBlend;
+    private float motionHold, movingBlend, pitchBias;
     private Quaternion bodyFast, bodyStageOne, bodyStageTwo;
     private Quaternion headStageOne, headStageTwo;
-
-    internal readonly record struct Frame(Quaternion Body, Quaternion Head);
+    internal readonly record struct Frame(Quaternion Body, Quaternion Head, float PitchCorrection);
 
     internal void Reset() => initialized = false;
 
-    internal Frame Update(Quaternion body, Quaternion head, Vector3 position, float seconds)
+    internal Frame Update(Quaternion body, Quaternion head, Vector3 position, float seconds, float torsoPitch = 0)
     {
         if (!BodyPoseMath.TryNormalize(body, out body) || !BodyPoseMath.TryNormalize(head, out head) ||
             !BodyPoseMath.Finite(position))
         {
             Reset();
-            return new(Quaternion.Identity, Quaternion.Identity);
+            return new(Quaternion.Identity, Quaternion.Identity, 0);
         }
+        if (!float.IsFinite(torsoPitch)) torsoPitch = 0;
         var distance = Vector3.Distance(position, previousPosition);
         // Do not carry a walking filter across a model change, teleport, or a
         // long sampling gap. Ordinary movement and start/stop never reseed it.
@@ -39,7 +41,8 @@ internal sealed class BodyPoseMotionFilter
             motionHold = movingBlend = 0;
             bodyFast = bodyStageOne = bodyStageTwo = body;
             headStageOne = headStageTwo = head;
-            return new(body, head);
+            pitchBias = torsoPitch;
+            return new(body, head, 0);
         }
         // Repeated callbacks in the same instant must not consume an interval
         // or lose the displacement that belongs to the next real sample.
@@ -55,18 +58,18 @@ internal sealed class BodyPoseMotionFilter
         movingBlend += ((moving ? 1f : 0f) - movingBlend) * (1 - MathF.Exp(-dt / blendTime));
         if (!moving && movingBlend < 0.0001f) movingBlend = 0;
 
-        // Retain the existing stationary body response exactly. The slower
-        // two-stage branch suppresses stride oscillation while retaining the
-        // full angle of sustained bends/leans, without an angle dead zone.
+        // Preserve the existing stationary and moving animation response.
         bodyFast = BodyPoseMath.Smooth(bodyFast, body, dt);
         Advance(ref bodyStageOne, ref bodyStageTwo, body, dt);
         Advance(ref headStageOne, ref headStageTwo, head, dt);
+        pitchBias = float.Lerp(pitchBias, torsoPitch, 1 - MathF.Exp(-dt / PitchBiasTimeConstant));
         return Current(head);
     }
 
     private Frame Current(Quaternion head) => new(
         Quaternion.Normalize(Quaternion.Slerp(bodyFast, bodyStageTwo, movingBlend)),
-        Quaternion.Normalize(Quaternion.Slerp(head, headStageTwo, movingBlend)));
+        Quaternion.Normalize(Quaternion.Slerp(head, headStageTwo, movingBlend)),
+        Math.Clamp(pitchBias - AllowedDownwardPitch, 0, MaxPitchCorrection) * movingBlend);
 
     private static void Advance(ref Quaternion first, ref Quaternion second, Quaternion target, float seconds)
     {

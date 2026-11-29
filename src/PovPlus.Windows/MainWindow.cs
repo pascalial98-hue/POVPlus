@@ -136,8 +136,9 @@ public partial class MainWindow : Window, IDisposable
         Heading("视角切换");
         Toggle("将越肩视角加入视角切换循环", ref Config.ShoulderCycleEnabled);
         ImGui.TextWrapped(L.T("开启越肩后，按游戏的视角切换键可依次切换第三人称、越肩和第一人称。"));
-        if (Config.ShoulderCycleEnabled)
-            Slider("进入越肩的过渡时间（秒）", ref Config.ShoulderEntryTime, 0, 0.6f, ShoulderRig.DefaultEntryTime, "%.2f");
+        Slider("视角切换过渡时间（秒）", ref Config.PerspectiveTransitionSeconds, 0,
+            ShoulderPerspectiveBlend.MaxDuration, ShoulderPerspectiveBlend.DefaultDuration, "%.2f");
+        ImGui.TextWrapped(L.T("第三人称、越肩和第一人称共用这个时间。设为 0 秒立即切换。"));
         if (ImGui.CollapsingHeader(L.Label("其他模式与视点辅助线")))
         {
             Toggle("第三人称也启用视点绑定", ref Config.Setting_FirstPersonOnly);
@@ -157,6 +158,8 @@ public partial class MainWindow : Window, IDisposable
     {
         Heading("画面");
         Slider("视野（FOV）", ref Config.Setting_FOV, 0, 5, 0.75f, "%.2f");
+        Slider("加速时的最大额外视场角", ref Config.FirstPersonSpeedFovDegrees, 0, FirstPersonSpeedFov.MaxDegrees, 0, "%.0f°");
+        ImGui.TextWrapped(L.T("步行和普通跑步保持原视场角。速行、慢跑、冲刺或快速骑乘时，视场角随实际速度拉宽。0° 关闭。"));
         Slider("近裁剪距离（NearPlane）", ref Config.CameraNearPlane, 0.001f, 1, NearPlanePatch.Default, "%.3f");
         if (ImGui.Button(L.Label("设为 0.001"))) { Config.CameraNearPlane = 0.001f; Config.Save(); }
         ImGui.TextWrapped(L.T("数值越小，近处衣服越完整；水雾等粒子可能穿过地形显示。此项只作用于第一人称。"));
@@ -169,13 +172,12 @@ public partial class MainWindow : Window, IDisposable
         }
         Heading("身体姿态");
         Toggle("视角与限位跟随身体姿态", ref Config.FirstPersonBodyRelativeLook);
-        ImGui.TextWrapped(L.T("此选项适合静止姿态观察，不适合移动时使用；即使有平滑处理，跑动时仍可能明显晃动。"));
         if (Config.FirstPersonBodyRelativeLook)
         {
             if (ImGui.CollapsingHeader(L.Label("身体姿态说明")))
             {
-                ImGui.TextWrapped(L.T("以躯干姿态作为正视方向。弯腰 90° 时正视地面，抬头 90° 可看向前方；继续低头可越过垂直方向。转头限位和探头都相对身体计算，头部跟随只叠加头颈相对躯干的动作。"));
-                ImGui.TextWrapped(L.T("移动时自动减弱步伐引起的快速旋转晃动，保留持续的身体倾斜；停下后平滑恢复。鼠标转头和视点位置不受此平滑影响。"));
+                ImGui.TextWrapped(L.T("静止时，躯干姿态决定正视方向和转头限位。弯腰 90° 时正视地面，抬头 90° 可看向前方，继续低头可越过垂直方向。"));
+                ImGui.TextWrapped(L.T("移动时减弱持续前倾造成的低头，保留躯干转向、侧倾和头部跟随。停下后恢复完整姿态跟随。"));
             }
             if (BodyRelativeLook.Status.Length > 0) ImGui.TextWrapped(BodyRelativeLook.Status);
         }
@@ -393,6 +395,8 @@ public partial class MainWindow : Window, IDisposable
                 Slider("飞行晃动强度", ref Config.ShoulderFlightSwayPercent, 0, 100, ShoulderFlightMotion.DefaultSway, "%.0f%%");
                 Slider("转弯最大侧倾角", ref Config.ShoulderFlightBankDegrees, 0, ShoulderFlightMotion.MaxBankDegrees, ShoulderFlightMotion.DefaultBankDegrees, "%.1f°");
                 ImGui.TextWrapped(L.T("飞得越快，镜头起伏越明显。转弯时向弯内侧倾，悬停或落地后逐渐回稳。"));
+                Slider("天气额外晃动强度", ref Config.ShoulderFlightWeatherPercent, 0, 100, 0, "%.0f%%");
+                ImGui.TextWrapped(L.T("强风、暴雪、暴雨等天气会叠加阵风晃动，平飞时最明显。0% 关闭。"));
             }
             Toggle("滑翔时扩大视场角", ref Config.ShoulderGlideFovEnabled);
             if (Config.ShoulderGlideFovEnabled)

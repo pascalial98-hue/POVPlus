@@ -50,6 +50,8 @@
   "启用飞行晃动与侧倾": "Enable flight sway and banking",
   "飞行晃动强度": "Flight sway strength",
   "转弯最大侧倾角": "Maximum bank angle",
+  "天气额外晃动强度": "Extra weather sway",
+  "强风、暴雪、暴雨等天气会叠加阵风晃动，平飞时最明显。0% 关闭。": "Gales, blizzards and heavy rain add gusty sway, strongest in level flight. Set to 0% to disable.",
   "飞得越快，镜头起伏越明显。转弯时向弯内侧倾，悬停或落地后逐渐回稳。": "Sway builds with airspeed. The camera banks into turns and settles as you hover or land.",
   "随移动速度拉远镜头": "Pull the camera back with movement speed",
   "速度拉远过渡（秒）": "Speed zoom pullback transition (seconds)",
@@ -79,7 +81,8 @@
   "滚轮最近距离": "Minimum wheel zoom distance",
   "滚轮最远距离": "Maximum wheel zoom distance",
   "越肩时用滚轮在区间内拉近或拉远，下次进入时沿用上次的距离。两个值相同可固定距离，靠墙时镜头仍会自动收近。": "Scroll to zoom within this range. Shoulder view remembers the last distance. Set both limits to the same value to fix the zoom. The camera can still move closer near walls.",
-  "进入越肩的过渡时间（秒）": "Blend time when entering shoulder view (seconds)",
+  "视角切换过渡时间（秒）": "Perspective transition time (seconds)",
+  "第三人称、越肩和第一人称共用这个时间。设为 0 秒立即切换。": "One duration for third-person, shoulder, and first-person transitions. Set to 0 seconds to switch instantly.",
   "移动跟随滞后（秒）": "Movement lag (seconds)",
   "减速与停步回正时间（秒）": "Recovery time when slowing or stopping (seconds)",
   "转弯惯性强度": "Cornering sway strength",
@@ -127,6 +130,8 @@
   "到原左右限位后，侧伸距离与额外转角同步变化。默认每侧多转 10°，原限位 80° 时可到 90°；设为 0 仅保留侧伸。反向同时收回距离和额外转角。": "Side movement and extra rotation blend together beyond the normal side limit. The default adds 10 degrees per side: an 80-degree limit becomes 90 degrees at full lean. Set to 0 for translation only. Reverse input retracts both together.",
   "画面": "View",
   "视野（FOV）": "Field of view (FOV)",
+  "加速时的最大额外视场角": "Maximum extra FOV at higher speeds",
+  "步行和普通跑步保持原视场角。速行、慢跑、冲刺或快速骑乘时，视场角随实际速度拉宽。0° 关闭。": "Walking and standard running keep the base FOV. Peloton, Jog, Sprint and fast mounted travel widen it with actual speed. Set to 0° to disable.",
   "近裁剪距离（NearPlane）": "Near clipping distance (NearPlane)",
   "设为 0.001": "Set to 0.001",
   "数值越小，近处衣服越完整；水雾等粒子可能穿过地形显示。此项只作用于第一人称。": "Lower values keep nearby clothing visible, but mist and other particles may show through terrain. Applies only in first person.",
@@ -225,8 +230,7 @@
   "坐下、躺下及同类固定/循环动作期间，手柄右摇杆、普通右键和鼠标直控都只转镜头，避免转身打断动作。左摇杆和移动键仍可正常起身。": "While sitting, dozing or in similar stationary/looping emotes, the gamepad right stick, ordinary right-drag and direct mouse look turn only the camera. The left stick and movement keys still end the pose normally.",
   "手柄等镜头转动的固定姿势保护不可用，请查看 Dalamud 日志。": "Stationary-pose camera protection, including gamepad look, is unavailable. Check the Dalamud log.",
   "视角与限位跟随身体姿态": "Body-relative view and look limits",
-  "以躯干姿态作为正视方向。弯腰 90° 时正视地面，抬头 90° 可看向前方；继续低头可越过垂直方向。转头限位和探头都相对身体计算，头部跟随只叠加头颈相对躯干的动作。": "The torso defines your neutral view. A 90° bow looks at the ground; looking up 90° reaches the horizon. Looking down can pass world vertical. Look limits and leaning are body-relative; head follow adds only head/neck motion relative to the torso.",
+  "静止时，躯干姿态决定正视方向和转头限位。弯腰 90° 时正视地面，抬头 90° 可看向前方，继续低头可越过垂直方向。": "While stationary, torso posture sets the neutral view and look limits. A 90° bow looks at the ground. Looking up 90° reaches the horizon, and looking down can pass vertical.",
   "身体姿态视角不可用；其他第一人称功能仍可使用，请查看 Dalamud 日志。": "Body-relative view is unavailable. Other first-person features remain usable; check the Dalamud log.",
-  "移动时自动减弱步伐引起的快速旋转晃动，保留持续的身体倾斜；停下后平滑恢复。鼠标转头和视点位置不受此平滑影响。": "Automatically smooths rapid stride-induced rotation while moving, retaining sustained body lean. Normal response returns smoothly after stopping. Mouse look and viewpoint position are unaffected by this smoothing.",
-  "此选项适合静止姿态观察，不适合移动时使用；即使有平滑处理，跑动时仍可能明显晃动。": "This option is intended for viewing stationary poses, not for use while moving. Running may still cause noticeable camera sway even with smoothing."
+  "移动时减弱持续前倾造成的低头，保留躯干转向、侧倾和头部跟随。停下后恢复完整姿态跟随。": "While moving, sustained forward lean pulls the view down less. Torso yaw, roll, and head tracking remain active. Full posture tracking returns when you stop."
 }

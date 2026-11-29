@@ -18,6 +18,7 @@ internal static partial class Program
         TestWalkingStairHeight();
         TestShoulderLandingRecovery();
         TestFlightSwayAndBank();
+        TestFlightWeatherSway();
         TestShoulderTurning();
         TestRidingResponse();
         var cycle = new ShoulderCycle();
@@ -117,6 +118,66 @@ internal static partial class Program
         Check(right.Sway == Vector2.Zero && right.Bank == Vector3.Zero, "Landing fully releases all flight offsets");
         left.Update(new(200, 0, 0), 1f / 60, true, 60, 5);
         Check(left.Bank == Vector3.Zero && left.Sway == Vector2.Zero, "Teleports discard old flight motion");
+    }
+
+    private static void TestFlightWeatherSway()
+    {
+        var clear = ShoulderFlightMotion.WeatherSeverity(2);
+        var breeze = ShoulderFlightMotion.WeatherSeverity(5);
+        var gales = ShoulderFlightMotion.WeatherSeverity(6);
+        var rain = ShoulderFlightMotion.WeatherSeverity(8);
+        var blizzard = ShoulderFlightMotion.WeatherSeverity(16);
+        var storm = ShoulderFlightMotion.WeatherSeverity(23);
+        Check(clear == 0 && ShoulderFlightMotion.WeatherSeverity(255) == 0 && breeze > 0 &&
+            gales > breeze && rain > breeze && blizzard > breeze && storm >= blizzard,
+            "Wet and windy weather produces distinct levels of turbulence");
+
+        static float Measure(int fps, float severity, Func<float, Vector3> path, bool airborne = true)
+        {
+            var calm = new ShoulderFlightMotion();
+            var windy = new ShoulderFlightMotion();
+            var dt = 1f / fps;
+            var energy = 0f;
+            for (var i = 0; i < 12 * fps; i++)
+            {
+                var position = path(i * dt);
+                calm.Update(position, dt, airborne, 60, 5);
+                windy.Update(position, dt, airborne, 60, 5, severity);
+                Check(calm.Bank == windy.Bank, "Weather sway leaves the existing turn bank intact");
+                var extra = (windy.Sway - calm.Sway).LengthSquared();
+                Check(extra < 0.15f * 0.15f, "Weather sway stays within the mounted framing range");
+                if (i >= 4 * fps) energy += extra;
+            }
+            return MathF.Sqrt(energy / (8 * fps));
+        }
+
+        static Vector3 Level(float t) => new(0, 0, 16 * t);
+        static Vector3 Turn(float t) => 16 * new Vector3(1 - MathF.Cos(t), 0, MathF.Sin(t));
+        static Vector3 Climb(float t) => new(0, 9 * t, 16 * t);
+        var level = Measure(60, storm, Level);
+        var turn = Measure(60, storm, Turn);
+        var climb = Measure(60, storm, Climb);
+        Check(level > 0.035f && turn > 0 && turn < level * 0.35f && climb > 0 && climb < level * 0.35f,
+            "Storm sway is strongest when flying level, with a smaller additive effect during turns and climbs");
+        Check(Measure(60, clear, Level) == 0 && Measure(60, storm, Level, airborne: false) == 0 &&
+            Measure(60, storm, _ => Vector3.Zero) == 0, "Clear skies, ground travel and hovering keep stable framing");
+        Check(MathF.Abs(Measure(60, storm * 0.5f, Level) - level * 0.5f) < 0.001f,
+            "The configured intensity scales the weather contribution");
+        foreach (var fps in new[] { 30, 144 })
+            Check(MathF.Abs(Measure(fps, storm, Level) - level) < 0.002f, "Weather motion follows elapsed flight time");
+
+        var motion = new ShoulderFlightMotion();
+        var pathTime = 0f;
+        motion.Update(Level(pathTime += 1f / 60), 1f / 60, true, 0, 5, storm);
+        for (var i = 0; i < 240; i++) motion.Update(Level(pathTime += 1f / 60), 1f / 60, true, 0, 5, storm);
+        var before = motion.Sway;
+        motion.Update(Level(pathTime += 1f / 60), 1f / 60, true, 0, 5, clear);
+        Check(before.Length() > 0.01f && Vector2.Distance(before, motion.Sway) < 0.015f,
+            "Weather transitions fade instead of snapping the pivot");
+        for (var i = 0; i < 480; i++) motion.Update(Level(pathTime += 1f / 60), 1f / 60, true, 0, 5, clear);
+        Check(motion.Sway.Length() < 0.00001f, "Weather motion settles back to the base framing");
+        motion.Update(Level(pathTime + 100), 1f / 60, true, 0, 5, storm);
+        Check(motion.Sway == Vector2.Zero, "Zone changes drop gust history along with flight-motion history");
     }
 
     private static void TestShoulderCombat()
@@ -367,54 +428,149 @@ internal static partial class Program
 
     private static void TestShoulderPerspectiveBlend()
     {
-        Vector3 Forward(float yaw) => new(MathF.Sin(yaw), 0, MathF.Cos(yaw));
-        float Yaw(Vector3 direction) => MathF.Atan2(direction.X, direction.Z);
+        static Vector3 Forward(float yaw) => new(MathF.Sin(yaw), 0, MathF.Cos(yaw));
+        static float Yaw(Vector3 direction) => MathF.Atan2(direction.X, direction.Z);
         var blend = new ShoulderPerspectiveBlend();
         var oldEye = new Vector3(0.55f, 2.1f, -3);
         var oldAim = Forward(3.02f);
-        var targetEye = new Vector3(0, 1.5f, 0);
+        var targetEye = new Vector3(0, 1.5f, 0.09f);
         var targetAim = Forward(-3.00f);
         var root = Vector3.Zero;
-        blend.Start(0, root, oldEye, oldEye + oldAim);
-        Check(blend.ActiveFor(0) && !blend.ActiveFor(1), "Shoulder entry blend waits for the first-person destination");
-        var eye = targetEye;
-        var lookAt = eye + targetAim;
-        Check(blend.Apply(1, 0.016f, root, ref eye, ref lookAt) && eye == oldEye &&
-            Vector3.Distance(Vector3.Normalize(lookAt - eye), oldAim) < 0.001f,
-            "Entry starts from the last visible shoulder pose");
-        root += Vector3.UnitX;
-        bool AdvanceEntry(uint frame)
+        var head = new PerspectiveHead(new(0, 1.5f, 0), Vector3.UnitZ, 1);
+        Vector3 eye = default, lookAt = default;
+        bool Sample(double timestamp, Vector3 destination, Vector3 aim, PerspectiveHead? geometry = null)
         {
-            eye = targetEye + root;
-            lookAt = eye + targetAim;
-            return blend.Apply(frame, ShoulderPerspectiveBlend.Duration / 4, root, ref eye, ref lookAt);
+            eye = destination + root;
+            lookAt = eye + aim;
+            if (geometry is { } data) geometry = data with { Center = data.Center + root };
+            return blend.Apply(timestamp, root, geometry, ref eye, ref lookAt);
         }
-        Check(AdvanceEntry(2) && AdvanceEntry(3) &&
-            Vector3.Distance(eye, root + (oldEye + targetEye) / 2) < 0.001f &&
-            MathF.Abs(FirstPersonMath.Wrap(Yaw(lookAt - eye) - 3.02f)) < 0.25f,
-            "Moving entry follows the player and takes the short arc across the yaw seam");
-        Check(AdvanceEntry(4) && !AdvanceEntry(5) &&
-            eye == targetEye + root && !blend.Active, "The final frame returns exactly to native first person");
 
-        // Exit while looking almost backwards. Crossing the 180 degree
-        // boundary on the live destination must not reverse the visible spin.
-        blend.Start(1, root, targetEye + root, targetEye + root + Vector3.UnitZ);
-        eye = oldEye + root;
-        lookAt = eye + Forward(MathF.PI - 0.025f);
-        blend.Apply(6, 0.016f, root, ref eye, ref lookAt);
-        eye = oldEye + root;
-        lookAt = eye + Forward(MathF.PI - 0.01f);
-        blend.Apply(7, 0.17f, root, ref eye, ref lookAt);
+        const float seconds = ShoulderPerspectiveBlend.DefaultDuration;
+        foreach (var side in new[] { -1, 1 })
+        {
+            root = Vector3.Zero;
+            var shoulderEye = new Vector3(side * oldEye.X, oldEye.Y, oldEye.Z);
+            blend.Start(PovPerspective.Shoulder, PovPerspective.FirstPerson, seconds, root, shoulderEye,
+                shoulderEye + oldAim, 0, side);
+            Check(blend.ActiveFor(PovPerspective.FirstPerson) && !blend.ActiveFor(PovPerspective.Shoulder),
+                "The shoulder key selects a first-person destination");
+            Check(Sample(100, targetEye, targetAim, head) && Vector3.Distance(eye, shoulderEye) < 0.001f &&
+                Vector3.Distance(Vector3.Normalize(lookAt - eye), oldAim) < 0.001f,
+                "Entry begins at the visible shoulder pose");
+            root = Vector3.UnitX;
+            var reachedFront = false;
+            for (var step = 1; step < 100; step++)
+            {
+                Sample(100 + step * seconds / 100d, targetEye, targetAim, head);
+                var relative = eye - root - head.Center;
+                reachedFront |= relative.Z > 0.28f && MathF.Abs(relative.X) < 0.15f;
+                Check(relative.X * side >= -0.0001f && (reachedFront ? relative.Z >= targetEye.Z - 0.0001f :
+                    new Vector2(relative.X, relative.Z).Length() >= 0.34f),
+                    "Entry clears the head on the active shoulder side before approaching the eyes");
+                Check(MathF.Abs(FirstPersonMath.Wrap(Yaw(lookAt - eye) - 3.02f)) < 0.3f,
+                    "Entry takes the short path across the yaw seam");
+            }
+            Check(reachedFront, "Entry reaches the front of the face before moving inward");
+            Check(!Sample(100 + seconds + 0.0001, targetEye, targetAim, head) && eye == targetEye + root,
+                "The last frame uses the exact first-person destination");
+        }
+
+        blend.Start(PovPerspective.FirstPerson, PovPerspective.ThirdPerson, seconds, root, targetEye + root,
+            targetEye + root + Vector3.UnitZ, 0, 1);
+        Sample(200, oldEye, Forward(MathF.PI - 0.01f), head);
+        Check(Sample(200 + 0.16 * seconds, oldEye, Forward(MathF.PI - 0.01f), head) && eye.X == root.X &&
+            Near(eye.Z, targetEye.Z) && eye.Y > targetEye.Y + 0.04f, "Exit initially rises without retreating");
+        Check(Sample(200 + 0.32 * seconds, oldEye, Forward(MathF.PI - 0.01f), head) && eye.Y > head.Center.Y + 0.45f &&
+            eye.Z < targetEye.Z, "Exit moves back above the head");
         var firstYaw = Yaw(lookAt - eye);
-        eye = oldEye + root;
-        lookAt = eye + Forward(-MathF.PI + 0.01f);
-        blend.Apply(8, 0.016f, root, ref eye, ref lookAt);
-        Check(MathF.Abs(FirstPersonMath.Wrap(Yaw(lookAt - eye) - firstYaw)) < 0.4f,
-            "Exit does not reverse direction when the destination crosses the half-turn boundary");
-        eye = oldEye;
-        lookAt = eye + oldAim;
-        Check(!blend.Apply(9, 0.016f, root + Vector3.UnitY * 30, ref eye, ref lookAt) && eye == oldEye,
-            "A teleport discards the pending blend");
+        Sample(200 + 0.34 * seconds, oldEye, Forward(-MathF.PI + 0.01f), head);
+        Check(MathF.Abs(FirstPersonMath.Wrap(Yaw(lookAt - eye) - firstYaw)) < 0.15f,
+            "Exit keeps its turn direction when the destination crosses 180 degrees");
+        root += Vector3.UnitY * 30;
+        Check(!Sample(200 + 0.4 * seconds, oldEye, oldAim, head) && eye == oldEye + root && !blend.Active,
+            "A teleport discards the pending transition");
+
+        foreach (var (from, to) in new[] { (PovPerspective.ThirdPerson, PovPerspective.Shoulder),
+            (PovPerspective.Shoulder, PovPerspective.FirstPerson), (PovPerspective.FirstPerson, PovPerspective.ThirdPerson) })
+        foreach (var duration in new[] { 0.35f, seconds, 2.4f })
+        {
+            root = Vector3.Zero;
+            blend.Start(from, to, duration, root, oldEye, oldEye + oldAim, 0, 1);
+            const double firstPose = 300.22;
+            Check(Sample(firstPose, targetEye, targetAim, head) && eye == oldEye,
+                "The first evaluated pose starts at the visible source regardless of request delay");
+            Check(Sample(firstPose + duration * 0.5, targetEye, targetAim, head), "Each direction uses the selected duration");
+            if (to == PovPerspective.Shoulder)
+                Check(Vector3.Distance(eye, (oldEye + targetEye) / 2) < 0.001f, "Shoulder entry eases the live destination once");
+            Check(Sample(firstPose + duration - 0.0001, targetEye, targetAim, head) &&
+                !Sample(firstPose + duration + 0.0001, targetEye, targetAim, head) && eye == targetEye && !blend.Active,
+                "All views arrive at the elapsed-time deadline independent of callback count");
+        }
+        blend.Start(PovPerspective.FirstPerson, PovPerspective.ThirdPerson, 0, root, targetEye, targetEye + targetAim, 0, 1);
+        Check(!Sample(400, oldEye, oldAim, head) && eye == oldEye, "Zero duration uses the native destination immediately");
+
+        foreach (var (from, to, start, end) in new[]
+        {
+            (PovPerspective.ThirdPerson, PovPerspective.Shoulder, oldEye + Vector3.UnitZ * -2, oldEye),
+            (PovPerspective.Shoulder, PovPerspective.FirstPerson, oldEye, targetEye),
+            (PovPerspective.FirstPerson, PovPerspective.ThirdPerson, targetEye, oldEye)
+        })
+        {
+            blend.Start(from, to, seconds, root, start, start + oldAim, 0, 1);
+            Vector3 At(double progress)
+            {
+                Sample(500 + progress * seconds, end, targetAim, head);
+                return eye;
+            }
+            var beginning = Vector3.Distance(At(0), At(0.15));
+            var middle = Vector3.Distance(At(0.425), At(0.575));
+            var ending = Vector3.Distance(At(0.85), At(1.001));
+            Check(beginning > 0 && ending > 0 && beginning < middle * 0.35f && ending < middle * 0.35f,
+                "All three routes start and arrive gently, with faster travel in the middle of the same duration");
+        }
+
+        const float originalQuarter = 0.15625f;
+        const float configuredDuration = 0.8f;
+        const float remainingAtThreeQuarters = originalQuarter * (15f / 16);
+        blend.Start(PovPerspective.ThirdPerson, PovPerspective.Shoulder, configuredDuration, root, oldEye, oldEye + oldAim, 0, 1);
+        Sample(600, targetEye, targetAim);
+        Sample(600 + configuredDuration * 0.25, targetEye, targetAim);
+        Check(Vector3.Distance(eye, Vector3.Lerp(oldEye, targetEye, originalQuarter)) < 0.0001f,
+            "The original cubic startup is used during the first half");
+        Sample(600 + configuredDuration * 0.5, targetEye, targetAim);
+        var previousEye = eye;
+        var previousStep = float.PositiveInfinity;
+        for (var frame = 51; frame < 100; frame++)
+        {
+            Sample(600 + configuredDuration * (frame / 100d), targetEye, targetAim);
+            var step = Vector3.Distance(previousEye, eye);
+            Check(step <= previousStep + 0.0001f, "The arrival keeps slowing down after the midpoint");
+            if (frame == 75)
+                Check(Vector3.Distance(eye, Vector3.Lerp(oldEye, targetEye, 1 - remainingAtThreeQuarters)) < 0.0001f,
+                    "The tail blends progress towards the camera endpoint");
+            if (frame == 95)
+                Check(Vector3.Distance(eye, targetEye) < 0.003f * Vector3.Distance(oldEye, targetEye),
+                    "The final five percent of time moves much less than the original cubic");
+            previousStep = step;
+            previousEye = eye;
+        }
+        Check(!Sample(600 + configuredDuration + 0.0001, targetEye, targetAim) && eye == targetEye,
+            "The softened arrival keeps the configured deadline");
+
+        var body = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 0.6f);
+        blend.Start(PovPerspective.FirstPerson, PovPerspective.ThirdPerson, configuredDuration, root, targetEye,
+            targetEye + targetAim, 0, 1, body);
+        Sample(700, oldEye, oldAim, head);
+        var viewYaw = 0f;
+        Check(blend.TryBlendBodyRotation(Quaternion.Identity, ref viewYaw, out var bodyRotation) && bodyRotation == body &&
+            MathF.Abs(FirstPersonMath.Wrap(viewYaw - Yaw(targetAim))) < 0.0001f, "Body rotation starts at the last rendered angle");
+        Sample(700 + configuredDuration * 0.75, oldEye, oldAim, head);
+        Check(blend.TryBlendBodyRotation(Quaternion.Identity, ref viewYaw, out bodyRotation) &&
+            Near(BodyPoseMath.DownwardPitch(bodyRotation), 0.6f * remainingAtThreeQuarters),
+            "Body rotation follows the softened arrival");
+        Check(!Sample(700 + configuredDuration + 0.0001, oldEye, oldAim, head) &&
+            !blend.TryBlendBodyRotation(Quaternion.Identity, ref viewYaw, out _), "The settled camera releases the transition rotation");
     }
 
     private static unsafe void TestCameraLensOwnership()

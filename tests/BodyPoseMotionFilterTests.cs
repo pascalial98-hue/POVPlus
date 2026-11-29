@@ -95,5 +95,50 @@ internal static partial class Program
         Check(Same(latest.Body, Pitch(80)) && Same(latest.Head, identity), "Tiny intervals and quaternion signs remain finite");
         latest = filter.Update(new(float.NaN, 0, 0, 1), identity, Vector3.Zero, 0.016f);
         Check(Same(latest.Body, identity), "Invalid pose cannot contaminate filter state");
+
+        foreach (var fps in new[] { 30, 60, 144 })
+        {
+            filter.Reset();
+            var unchanged = new BodyPoseMotionFilter();
+            var radians = MathF.PI / 180;
+            var step = 1f / fps;
+            var root = Vector3.Zero;
+            filter.Update(identity, identity, root, 0);
+            unchanged.Update(identity, identity, root, 0);
+            for (var i = 0; i < fps * 4; i++)
+            {
+                root.Z += 6f * step;
+                var time = i * step;
+                var yawAngle = 1.6f * time;
+                var actorYaw = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yawAngle);
+                var model = actorYaw * Pitch(5);
+                var body = Quaternion.CreateFromYawPitchRoll(0.19f, (18 + 7 * MathF.Sin(time * 15)) * radians, 0.28f);
+                var head = Pitch(12 * MathF.Sin(time * 8));
+                latest = filter.Update(body, head, root, step, BodyPoseMath.DownwardPitch(model * body));
+                var expected = unchanged.Update(body, head, root, step);
+                Check(Same(latest.Body, expected.Body) && Same(latest.Head, expected.Head),
+                    "Locomotion correction keeps the original animated torso and head response");
+
+                var originalPose = BodyPoseMath.WorldDelta(latest.Body, model, yawAngle) * actorYaw;
+                var correctedPose = BodyPoseMath.WorldDelta(latest.Body, model, yawAngle, latest.PitchCorrection) * actorYaw;
+                var originalAim = Vector3.Transform(Vector3.UnitZ, originalPose);
+                var correctedAim = Vector3.Transform(Vector3.UnitZ, correctedPose);
+                var right = Vector3.Normalize(new Vector3(originalAim.Z, 0, -originalAim.X));
+                Check(MathF.Abs(Vector3.Dot(correctedAim, right)) < 0.0002f &&
+                    MathF.Abs(Vector3.Dot(Vector3.Transform(Vector3.UnitY, correctedPose) - Vector3.Transform(Vector3.UnitY, originalPose), right)) < 0.0002f,
+                    "Pitch correction preserves the torso's animated heading and roll");
+                if (i > 2 * fps)
+                    Check(BodyPoseMath.DownwardPitch(correctedPose) < 4 * radians,
+                        "A sustained running lean with model tilt does not drive neutral aim toward the ground");
+            }
+            Check(Same(BodyPoseMath.WorldDelta(identity, identity, 0, latest.PitchCorrection), identity) &&
+                Same(BodyPoseMath.WorldDelta(Pitch(-12), identity, 0, latest.PitchCorrection), Pitch(-12)),
+                "A lingering downward bias cannot push a level or upward pose higher");
+            Check(Same(BodyPoseMath.WorldDelta(Pitch(82), identity, 0, latest.PitchCorrection), Pitch(82)),
+                "A deep bow stays intact even with active motion correction");
+            for (var i = 0; i < fps * 3; i++) latest = filter.Update(Pitch(90), Pitch(20), root, step, 90 * radians);
+            Check(latest.PitchCorrection == 0 && Same(latest.Body, Pitch(90)) && Same(latest.Head, Pitch(20)),
+                "Complete stationary posture returns after locomotion");
+        }
     }
 }

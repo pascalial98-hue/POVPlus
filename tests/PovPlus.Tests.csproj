@@ -12,6 +12,8 @@
     <Compile Include="..\src\PovPlus\ShoulderCombatSettings.cs" Link="ShoulderCombatSettings.cs" />
     <Compile Include="..\src\PovPlus\ShoulderZoom.cs" Link="ShoulderZoom.cs" />
     <Compile Include="..\src\PovPlus\ShoulderSpeedZoom.cs" Link="ShoulderSpeedZoom.cs" />
+    <Compile Include="..\src\PovPlus\CameraTravelSpeed.cs" Link="CameraTravelSpeed.cs" />
+    <Compile Include="..\src\PovPlus\FirstPersonSpeedFov.cs" Link="FirstPersonSpeedFov.cs" />
     <Compile Include="..\src\PovPlus\ShoulderFreeLook.cs" Link="ShoulderFreeLook.cs" />
     <Compile Include="..\src\PovPlus\ShoulderPerspectiveBlend.cs" Link="ShoulderPerspectiveBlend.cs" />
     <Compile Include="..\src\PovPlus\ShoulderFlightMotion.cs" Link="ShoulderFlightMotion.cs" />

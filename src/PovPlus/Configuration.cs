@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Dalamud.Configuration;
+using Newtonsoft.Json;
 
 namespace PovPlus;
 
@@ -13,6 +14,7 @@ public class Configuration : IPluginConfiguration
     public bool ShoulderFlightMotionEnabled = true;
     public float ShoulderFlightSwayPercent = ShoulderFlightMotion.DefaultSway;
     public float ShoulderFlightBankDegrees = ShoulderFlightMotion.DefaultBankDegrees;
+    public float ShoulderFlightWeatherPercent;
     public bool ShoulderGlideFovEnabled;
     public float ShoulderGlideFovDegrees = ShoulderLens.DefaultGlideDegrees;
     public float ShoulderGlideEnterDelay;
@@ -42,7 +44,12 @@ public class Configuration : IPluginConfiguration
     public float ShoulderSpeedZoomDistance { get => WalkingShoulder.SpeedZoomDistance; set => WalkingShoulder.SpeedZoomDistance = value; }
     public float ShoulderSpeedZoomEnterSeconds { get => WalkingShoulder.SpeedZoomEnterSeconds; set => WalkingShoulder.SpeedZoomEnterSeconds = value; }
     public float ShoulderSpeedZoomExitSeconds { get => WalkingShoulder.SpeedZoomExitSeconds; set => WalkingShoulder.SpeedZoomExitSeconds = value; }
-    public float ShoulderEntryTime = ShoulderRig.DefaultEntryTime;
+    public float PerspectiveTransitionSeconds = ShoulderPerspectiveBlend.DefaultDuration;
+    [JsonProperty("ShoulderEntryTime")]
+    private float LegacyShoulderEntryTime
+    {
+        set { if (value == 0) PerspectiveTransitionSeconds = 0; }
+    }
     public float ShoulderLag { get => WalkingShoulder.Lag; set => WalkingShoulder.Lag = value; }
     public float ShoulderMaxLag { get => WalkingShoulder.MaxLag; set => WalkingShoulder.MaxLag = value; }
     public float ShoulderVerticalLagPercent { get => WalkingShoulder.VerticalLagPercent; set => WalkingShoulder.VerticalLagPercent = value; }
@@ -55,6 +62,7 @@ public class Configuration : IPluginConfiguration
     public float FirstPersonHeadShowDistance = HeadHideTransition.DefaultShowDistance;
     public bool FirstPersonLimitLook = true;
     public bool FirstPersonBodyRelativeLook = false;
+    public float FirstPersonSpeedFovDegrees;
     public bool FirstPersonSoftLimits = true;
     public float FirstPersonSoftZoneDegrees = 12f;
     public bool FirstPersonPreserveHair = false;
