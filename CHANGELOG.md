@@ -1,5 +1,19 @@
 # Changelog / 更新记录
 
+## 1.8.3 (1.8.3.0) — 2026-11-29
+
+- 第三人称、越肩与第一人称共用切换时长，默认 1.20 秒。越肩进入第一人称时沿头侧绕到脸前，退出时先抬过头顶再后移。三段切换都缓起缓停，进入越肩时也会播放游戏原有的切换音效。<br>
+  Third person, shoulder view and first person share a transition duration of 1.20 seconds by default. The camera approaches first person from in front of the face and rises over the head on the way out. Each move eases in and out, and entering shoulder view plays the native switch sound.
+
+- 第一人称可设置 0–30° 的额外视场角。步行和普通跑步维持基础视野，速行、慢跑增益、冲刺及快速骑乘时随实际速度拉宽。<br>
+  First person can add up to 30° of FOV. Walking and normal running use the base FOV. Peloton, Jog, Sprint and fast mounted travel widen it according to actual speed.
+
+- 跟随身体姿态时，移动中的持续前倾更少把镜头拉向地面，仍保留转向、侧倾、头部跟随与步伐起伏。停下后恢复完整姿态跟随。<br>
+  In body-relative view, sustained forward lean pulls the moving camera down less. Torso yaw, roll, head tracking and natural bob remain, with full posture tracking when stopped.
+
+- 骑乘越肩新增可调的天气晃动。强风、暴雨和暴雪等天气会叠加阵风，平飞时最明显。<br>
+  Mounted shoulder view adds adjustable weather sway. Gales, heavy rain and blizzards add gusts that are strongest in level flight.
+
 ## 1.82 (1.8.2.0) — 2026-11-25
 
 - 步行和骑乘越肩均支持左键自由观察。松开左键后，镜头平滑回位，人物沿原方向继续移动。回位途中可按右键接管方向。<br>

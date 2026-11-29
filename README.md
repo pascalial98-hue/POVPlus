@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 1.82** · [English only](README.en.md)
+**中文 / English · 1.8.3** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服第一人称增强分支。<br>
 An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
@@ -14,6 +14,12 @@ Look down to see your body and clothes, look around naturally, and adjust the vi
 CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.03.0000.0000 / Dalamud 15.0.4.0. International clients have not been verified.
 
 ## 功能 / Features
+
+- 在 /pov 的「通用」页可以为第三人称、越肩和第一人称设定同一个切换时长。进入第一人称时镜头绕到脸前，退出时先越过头顶再向后移动。<br>
+  Set one transition duration for third person, shoulder view and first person in the General page of /pov. The camera comes around to the face on entry and rises over the head on exit.
+
+- 在「视点与跟随 → 画面」可设置加速时的额外视场角。速行、慢跑增益、冲刺和快速骑乘时随实际速度拉宽。<br>
+  In View & tracking → View, set the extra field of view for Peloton, Jog, Sprint and fast mounted travel. It scales with actual speed.
 
 - 步行和骑乘越肩均支持左键自由观察。松开左键后，镜头平滑回位，人物沿原方向继续移动。回位途中可按右键接管方向。<br>
   Hold the left mouse button to look around in either shoulder view. On release, the camera eases back while your character keeps moving in the original direction. Hold the right button to steer during the return.
@@ -39,8 +45,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 - 步行和骑乘可分别开启随速度拉远。常速移动时只稍微拉远，加速后变化更明显，停稳后回到滚轮选定的距离。<br>
   Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop.
 
-- 飞行坐骑可调镜头晃动强度和转弯侧倾角，悬停或落地后平滑回稳。<br>
-  Adjust camera sway and turn banking on flying mounts. The camera settles smoothly when hovering or landing.
+- 飞行坐骑可调镜头晃动、转弯侧倾和天气晃动。强风、暴雨和暴雪的阵风晃动在平飞时最明显。<br>
+  Adjust camera sway, turn banking and weather sway on flying mounts. Gusts are strongest in level flight during gales, heavy rain and blizzards.
 
 - 第一人称显示身体，默认隐藏自己的头部并保留完整头影；镜头接近头部后才隐藏，切回第三人称、离开头部后再恢复。<br>
   Visible body in first person. Head hiding and full head shadows are enabled by default; the head disappears as the camera approaches and returns after it moves away.
@@ -71,8 +77,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 “视角与限位跟随身体姿态”可独立开启，默认关闭。以躯干作为正视基准，弯腰 90° 时正视地面，抬头 90° 可看向前方；转头范围和探头方向随身体姿态变化。<br>
 Add an independent, default-off Body-relative view and look limits option. The torso defines the neutral view: a 90° bow looks at the ground, while looking up 90° reaches the horizon. Look limits and leaning directions follow body posture.
 
-**此选项适合静止姿态观察，不适合移动时使用；即使有平滑处理，跑动时仍可能明显晃动。**<br>
-**This option is intended for viewing stationary poses, not for use while moving. Running may still cause noticeable camera sway even with smoothing.**
+移动时减弱持续前倾造成的低头，保留躯干转向、侧倾和头部跟随。停下后恢复完整姿态跟随。<br>
+While moving, sustained forward lean pulls the view down less. Torso yaw, roll and head tracking remain active. Full posture tracking returns when you stop.
 
 开启位置：`/pov → 视点与跟随 → 身体姿态 → 视角与限位跟随身体姿态`。<br>
 Enable under `/pov → View & tracking → Body-relative view → Body-relative view and look limits`.

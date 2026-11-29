@@ -12,13 +12,15 @@ FEATURES
 • Use Mounted Camera → Flight Camera in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.
 
 • Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default.
+• Set one transition duration for all three views. The camera enters first person from in front of the face and exits over the head.
+• First person can widen its FOV with actual speed during Peloton, Jog, Sprint and fast mounted travel.
 • On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway.
 
 • On foot, set shoulder position, height and distance offsets for combat, with separate transition times for entering and leaving combat.
 
 • Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop.
 
-• Adjust camera sway and turn banking on flying mounts. The camera settles smoothly when hovering or landing.
+• Adjust camera sway, turn banking and weather sway on flying mounts. Gusts are strongest in level flight during gales, heavy rain and blizzards.
 
 • Visible body in first person. Head hiding and full head shadows are enabled by default; the head disappears as the camera approaches and returns after it moves away.
 • Adjustable horizontal and vertical look limits, with gentle slowdown near the edge.
@@ -33,7 +35,7 @@ BODY-RELATIVE VIEW
 
 Add an independent, default-off Body-relative view and look limits option. The torso defines the neutral view: a 90° bow looks at the ground, while looking up 90° reaches the horizon. Look limits and leaning directions follow body posture.
 
-This option is intended for viewing stationary poses, not for use while moving. Running may still cause noticeable camera sway even with smoothing.
+While moving, sustained forward lean pulls the view down less. Full posture tracking returns when you stop.
 
 INSTALLATION
 

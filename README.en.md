@@ -6,7 +6,7 @@
 
 See your body, turn and lean naturally, and keep your head's shadow.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.82** (1.8.2.0). Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.3** (1.8.3.0). Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
@@ -32,18 +32,20 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | Feature | Behavior |
 | --- | --- |
 | Optional shoulder view | Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default. |
+| Perspective transitions | Set one duration for all three views, with 1.20 seconds as the default. Enter from in front of the face and exit over the head. |
+| Speed-based first-person FOV | Add up to 30° of FOV during Peloton, Jog, Sprint and fast mounted travel. The extra FOV scales with actual speed. |
 | On-foot and mounted cameras | On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway. |
 | Combat framing | On foot, set shoulder position, height and distance offsets for combat, with separate transition times for entering and leaving combat. |
 | Speed-based zoom | Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop. Pullback and return times are adjustable. |
 | Shoulder free look | Hold the left mouse button to look around in either shoulder view. On release, the camera eases back while your character keeps moving in the original direction. Hold the right button to steer during the return. |
-| Flight motion | Adjust camera sway and turn banking on flying mounts. The camera settles smoothly when hovering or landing. |
+| Flight motion | Adjust camera sway, turn banking and weather sway. Gusts are strongest in level flight during gales, heavy rain and blizzards. |
 | Glide field of view | Use Mounted Camera → Flight Camera in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide. |
 | Camera presets | Manage camera setups on the Presets page in /pov. Presets include viewpoint calibration and first-person, on-foot and mounted shoulder settings. Import JSON and export one preset or all of them. |
 | First-use guide | A movable window, FFXIV character front/side diagrams, live viewpoint marker and three-axis fine adjustment. Save to apply; closing or cancelling discards draft offsets. |
 | Head hiding and camera transitions | Hides the head as the camera approaches, and restores it only after the camera has moved away. Enabled by default for new configurations. |
 | Complete head shadow, on by default | Excludes face, hair, headgear and related models from the main view while keeping their native shadow rendering. No duplicate actor is created. |
 | Natural look limits | Separate horizontal, upward (up to 90°) and downward limits with gentle slowdown near the boundary. |
-| Body-relative view, optional | The torso defines neutral view, look limits and leaning directions. Default off; intended for stationary poses. |
+| Body-relative view, optional | The torso defines neutral view, look limits and leaning directions. Sustained forward lean pulls the moving camera down less. |
 | Lean beyond the boundary | Continue moving the mouse at a limit to lean forward or sideways. Adjustable distance, sensitivity and extra angle; translation and rotation blend together. Holds when input stops, retracts with reverse input. |
 | Direct mouse look, optional | Turn without holding RMB; hold LMB to look around without turning the character. Release the cursor with a customizable held or toggled key/chord. |
 | Stationary-pose protection | Gamepad right-stick look, ordinary RMB and direct mouse look preserve sitting, dozing and similar looped poses. The left stick and movement keys still end the pose. |
@@ -57,9 +59,9 @@ Use `/pov toggle` to enable or disable the plugin. Ordinary settings save automa
 
 Add an independent, default-off Body-relative view and look limits option. The torso defines the neutral view: a 90° bow looks at the ground, while looking up 90° reaches the horizon. Look limits and leaning directions follow body posture.
 
-**This option is intended for viewing stationary poses, not for use while moving. Running may still cause noticeable camera sway even with smoothing.**
+While moving, sustained forward lean pulls the view down less. Torso yaw, roll and head tracking remain active. Full posture tracking returns when you stop.
 
-Enable under `/pov → View & tracking → Body-relative view → Body-relative view and look limits`. Movement smoothing reduces animation rotation but does not make this option suitable for running. Mouse input and viewpoint position bypass that smoothing.
+Enable under `/pov → View & tracking → Body-relative view → Body-relative view and look limits`.
 
 ## Compatibility and limitations
 

@@ -3,7 +3,7 @@
     "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
     "Name": "POV+ Enhanced",
     "InternalName": "PovPlus",
-    "AssemblyVersion": "1.8.2.0",
+    "AssemblyVersion": "1.8.3.0",
     "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -21,19 +21,19 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-    "Changelog": "1.82\n步行和骑乘越肩均支持左键自由观察。松开左键后，镜头平滑回位，人物沿原方向继续移动。回位途中可按右键接管方向。\nHold the left mouse button to look around in either shoulder view. On release, the camera eases back while your character keeps moving in the original direction. Hold the right button to steer during the return.\n\n速度拉远新增独立的拉远和收回过渡时间，步行和骑乘各自保存，也可随镜头预设导入导出。\nSpeed-based zoom now has independent pullback and return times for on-foot and mounted cameras. Both settings are saved in camera presets and included in JSON import and export.\n\n越肩镜头会在落地或下坐骑后检测持续偏高的镜头，并平滑恢复高度。\nThe shoulder camera detects and gently corrects a height that stays too high after landing or dismounting.",
+    "Changelog": "1.8.3\n第三人称、越肩与第一人称共用切换时长，默认 1.20 秒。越肩进入第一人称时沿头侧绕到脸前，退出时先抬过头顶再后移。三段切换都缓起缓停，进入越肩时也会播放游戏原有的切换音效。\nThird person, shoulder view and first person share a transition duration of 1.20 seconds by default. The camera approaches first person from in front of the face and rises over the head on the way out. Each move eases in and out, and entering shoulder view plays the native switch sound.\n\n第一人称可设置 0–30° 的额外视场角。步行和普通跑步维持基础视野，速行、慢跑增益、冲刺及快速骑乘时随实际速度拉宽。\nFirst person can add up to 30° of FOV. Walking and normal running use the base FOV. Peloton, Jog, Sprint and fast mounted travel widen it according to actual speed.\n\n跟随身体姿态时，移动中的持续前倾更少把镜头拉向地面，仍保留转向、侧倾、头部跟随与步伐起伏。停下后恢复完整姿态跟随。\nIn body-relative view, sustained forward lean pulls the moving camera down less. Torso yaw, roll, head tracking and natural bob remain, with full posture tracking when stopped.\n\n骑乘越肩新增可调的天气晃动。强风、暴雨和暴雪等天气会叠加阵风，平飞时最明显。\nMounted shoulder view adds adjustable weather sway. Gales, heavy rain and blizzards add gusts that are strongest in level flight.",
     "AcceptsFeedback": false,
     "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
     "ImageUrls": [
       "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-store-preview-v2.png"
     ],
-    "TestingAssemblyVersion": "1.8.2.0",
+    "TestingAssemblyVersion": "1.8.3.0",
     "TestingDalamudApiLevel": 15,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1795618032
+    "LastUpdate": 1795948265
   }
 ]

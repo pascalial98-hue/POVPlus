@@ -20,6 +20,12 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 • 在 /pov 的「通用」页开启越肩后，用游戏原有的视角切换键依次切换第三人称、越肩和第一人称。越肩默认关闭。
   Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default.
 
+• 三种视角共用切换时长。镜头从脸前进入第一人称，退出时先抬过头顶再后移。
+  Set one transition duration for all three views. The camera enters first person from in front of the face and exits over the head.
+
+• 第一人称可随速行、慢跑增益、冲刺和快速骑乘的实际速度拉宽视场角。
+  First person can widen its FOV with actual speed during Peloton, Jog, Sprint and fast mounted travel.
+
 • 步行和骑乘分别记住滚轮距离，可独立调整肩位和缩放范围。骑乘时还可调整跟随滞后、停步回正和转弯惯性。
   On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway.
 
@@ -29,8 +35,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 • 步行和骑乘可分别开启随速度拉远。常速移动时只稍微拉远，加速后变化更明显，停稳后回到滚轮选定的距离。
   Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop.
 
-• 飞行坐骑可调镜头晃动强度和转弯侧倾角，悬停或落地后平滑回稳。
-  Adjust camera sway and turn banking on flying mounts. The camera settles smoothly when hovering or landing.
+• 飞行坐骑可调镜头晃动、转弯侧倾和天气晃动。强风、暴雨和暴雪的阵风晃动在平飞时最明显。
+  Adjust camera sway, turn banking and weather sway on flying mounts. Gusts are strongest in level flight during gales, heavy rain and blizzards.
 
 • 第一人称显示身体，默认隐藏自己的头部并保留完整头影；镜头接近头部后才隐藏，切回第三人称、离开头部后再恢复。
   Visible body in first person. Head hiding and full head shadows are enabled by default; the head disappears as the camera approaches and returns after it moves away.
@@ -61,8 +67,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 “视角与限位跟随身体姿态”可独立开启，默认关闭。以躯干作为正视基准，弯腰 90° 时正视地面，抬头 90° 可看向前方；转头范围和探头方向随身体姿态变化。
 Add an independent, default-off Body-relative view and look limits option. The torso defines the neutral view: a 90° bow looks at the ground, while looking up 90° reaches the horizon. Look limits and leaning directions follow body posture.
 
-此选项适合静止姿态观察，不适合移动时使用；即使有平滑处理，跑动时仍可能明显晃动。
-This option is intended for viewing stationary poses, not for use while moving. Running may still cause noticeable camera sway even with smoothing.
+移动时减弱持续前倾造成的低头，停下后恢复完整姿态跟随。
+While moving, sustained forward lean pulls the view down less. Full posture tracking returns when you stop.
 
 安装 / Installation
 
