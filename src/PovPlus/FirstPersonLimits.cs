@@ -121,7 +121,8 @@ internal static unsafe class FirstPersonLimits
     private static void ResetNativeAngles(NativeCamera* native)
     {
         var camera = (GameCamera*)native;
-        var eligible = IsActive(camera) && !MouseLookHeld();
+        if (!UseWorldFirstPerson(camera)) { resetAnglesHook!.Original(native); return; }
+        var eligible = !MouseLookHeld();
         var yaw = camera->GameObjectHRotation;
         var pitch = native->DirV;
         resetAnglesHook!.Original(native);
@@ -179,6 +180,7 @@ internal static unsafe class FirstPersonLimits
     {
         if (rotationUpdating) { rotationHook!.Original(native); return; }
         var camera = (GameCamera*)native;
+        if (!UseWorldFirstPerson(camera)) { rotationHook!.Original(native); return; }
         var eligible = !extensionFailed && CanExtend(camera);
         var beforePitch = native->DirV;
         var beforeYaw = camera->GameObjectHRotation;
@@ -295,18 +297,33 @@ internal static unsafe class FirstPersonLimits
     }
 
     internal static bool IsActive(GameCamera* camera) =>
-        !Plugin.P.CalibrationActive && Plugin.P.Configuration.Setting_ModEnabled && camera != null && camera->mode == 0 &&
+        POVCameraFunctionality.IsEnabled && !Plugin.P.CalibrationActive && Plugin.P.Configuration.Setting_ModEnabled && camera != null && camera->mode == 0 &&
         Common.CameraManager != null && camera == Common.CameraManager->worldCamera &&
         !Service.ClientState.IsGPosing && Service.ObjectTable.LocalPlayer != null;
 
-    internal static void Apply(GameCamera* camera)
+    private static bool UseWorldFirstPerson(GameCamera* camera)
     {
-        if (rotationUpdating) return;
         // Other cameras can use these same virtual functions; do not let them
         // reset the world camera's state between its callbacks.
-        if (Common.CameraManager == null || camera != Common.CameraManager->worldCamera) return;
-        if (!IsActive(camera) || !Plugin.P.Configuration.FirstPersonLimitLook) { Reset(); return; }
+        if (Common.CameraManager == null || camera != Common.CameraManager->worldCamera ||
+            !POVCameraFunctionality.RuntimeCameraMatches()) return false;
+        if (IsActive(camera)) return true;
+        // Native input can see the new mode before the framework tick.
+        POVCameraFunctionality.RestoreWorldPitchRange(camera);
+        Reset();
+        return false;
+    }
+
+    internal static void Apply(GameCamera* camera)
+    {
+        if (rotationUpdating || !UseWorldFirstPerson(camera)) return;
         var config = Plugin.P.Configuration;
+        if (!config.FirstPersonLimitLook)
+        {
+            Reset();
+            POVCameraFunctionality.SetWorldPitchRange(camera, -90f, 90f);
+            return;
+        }
         var player = Service.ObjectTable.LocalPlayer;
         if (player == null) return;
         if (player.Address != lastPlayer) { Reset(); lastPlayer = player.Address; }
@@ -333,8 +350,7 @@ internal static unsafe class FirstPersonLimits
         camera->currentHRotation = FirstPersonMath.Wrap(camera->currentHRotation + correction);
         if (MathF.Abs(correction) > 0.00001f) camera->hRotationDelta = 0f;
         var lower = -down - pitchExtension.ExtraDown;
-        camera->minVRotation = lower;
-        camera->maxVRotation = up;
+        POVCameraFunctionality.SetWorldPitchRange(camera, lower, up);
         camera->currentVRotation = softPitch.Apply(camera->currentVRotation, 0, lower, up, band);
     }
 }

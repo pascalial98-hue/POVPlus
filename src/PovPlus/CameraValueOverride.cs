@@ -52,8 +52,26 @@ internal struct FirstPersonFov
     }
 }
 
+internal struct CameraPitchRangeOverride
+{
+    private CameraValueOverride minimum, maximum;
+
+    internal void Apply(ref float min, ref float max, float lower, float upper)
+    {
+        minimum.Apply(ref min, lower);
+        maximum.Apply(ref max, upper);
+    }
+
+    internal void Restore(ref float min, ref float max)
+    {
+        minimum.Restore(ref min);
+        maximum.Restore(ref max);
+    }
+}
+
 internal struct CameraSettingOverrides
 {
     internal FirstPersonFov Fov;
-    internal CameraValueOverride MinPitch, MaxPitch, Tilt;
+    internal CameraPitchRangeOverride Pitch;
+    internal CameraValueOverride Tilt;
 }

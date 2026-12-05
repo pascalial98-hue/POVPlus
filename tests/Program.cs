@@ -320,6 +320,7 @@ internal static partial class Program
         TestLeanAutomaticReturn();
         TestSideLeanAngle();
         TestRuntimeLifecycle();
+        TestPitchRangeRestoration();
         TestNearObjectScope();
         TestLocalMountVisibility();
         TestHeadShadow();

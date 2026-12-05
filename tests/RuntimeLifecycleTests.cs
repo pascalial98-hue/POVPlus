@@ -2,6 +2,39 @@ using PovPlus;
 
 internal static partial class Program
 {
+    private static void TestPitchRangeRestoration()
+    {
+        const float rad = FirstPersonMath.DegreesToRadians;
+        var range = new CameraPitchRangeOverride();
+        var down = -85 * rad;
+        var up = 85 * rad;
+        for (var pass = 0; pass < 2; pass++)
+        {
+            // The input and render callbacks can both write before the next tick.
+            range.Apply(ref down, ref up, -45 * rad, 60 * rad);
+            range.Apply(ref down, ref up, -45 * rad, 60 * rad);
+            range.Apply(ref down, ref up, -50 * rad, 60 * rad);
+            Check(Near(down, -50 * rad) && Near(up, 60 * rad), "Lean can extend the active first-person pitch range");
+            range.Restore(ref down, ref up);
+            Check(Near(down, -85 * rad) && Near(up, 85 * rad), "First third-person input gets the original pitch range");
+        }
+        range.Apply(ref down, ref up, -45 * rad, 60 * rad);
+        range.Apply(ref down, ref up, -90f, 90f);
+        range.Apply(ref down, ref up, -45 * rad, 60 * rad);
+        range.Restore(ref down, ref up);
+        Check(Near(down, -85 * rad) && Near(up, 85 * rad), "Toggling limits while in first person preserves the entry range");
+
+        range.Apply(ref down, ref up, -45 * rad, 60 * rad);
+        down = -72 * rad; // Another camera preset changed one bound while active.
+        range.Apply(ref down, ref up, -50 * rad, 60 * rad);
+        up = 66 * rad; // Native mode switch wrote the other just before cleanup.
+        range.Restore(ref down, ref up);
+        Check(Near(down, -72 * rad) && Near(up, 66 * rad), "Each bound preserves external changes independently");
+        down = -65 * rad;
+        range.Restore(ref down, ref up);
+        Check(Near(down, -65 * rad) && Near(up, 66 * rad), "Later third-person frames do not rewrite pitch bounds");
+    }
+
     private static void TestRuntimeLifecycle()
     {
         var gate = new DeferredInitialization();

@@ -266,8 +266,10 @@ public static class POVCameraFunctionality
             Plugin.P.Configuration.HeadPitchWeight, Plugin.P.Configuration.PitchEnabled);
 		PreviousPitch = num13;
 		HasPreviousPitch = true;
-        settings.MinPitch.Apply(ref HypostasisCamera->minVRotation, -90f);
-        settings.MaxPitch.Apply(ref HypostasisCamera->maxVRotation, 90f);
+        // Only the separate GPose camera uses the legacy unrestricted range here.
+        // The first-person input and render callbacks share one owner for world pitch.
+        if (!world)
+            settings.Pitch.Apply(ref HypostasisCamera->minVRotation, ref HypostasisCamera->maxVRotation, -90f, 90f);
         // Clamp again after animation-driven yaw/pitch, before computing camera tilt.
         FirstPersonLimits.Apply(HypostasisCamera);
 		GlobalVars.BoneLocation += UpdateLookDownLean(HypostasisCamera, characterBase, localPlayer);
@@ -389,7 +391,7 @@ public static class POVCameraFunctionality
         }
         BodyRelativeLook.Reset();
         ResetLookDownLean();
-        FirstPersonLimits.ResetLean();
+        FirstPersonLimits.Reset();
         if (Plugin.P.ExecuteEmoteHook2?.IsEnabled == true) Plugin.P.ExecuteEmoteHook2.Disable();
         // The optional third-person rig uses only the native target pivot.
         if (Plugin.P.Shoulder is { Failed: false } && !Plugin.P.CalibrationActive)
@@ -402,8 +404,7 @@ public static class POVCameraFunctionality
         if (wasEnabled && RuntimeCameraMatches())
         {
             var camera = Common.CameraManager->worldCamera;
-            worldOverrides.MinPitch.Restore(ref camera->minVRotation);
-            worldOverrides.MaxPitch.Restore(ref camera->maxVRotation);
+            worldOverrides.Pitch.Restore(ref camera->minVRotation, ref camera->maxVRotation);
             worldOverrides.Tilt.Restore(ref camera->tilt);
             worldOverrides.Fov.Restore(ref camera->currentFoV, ref camera->minFoV, ref camera->maxFoV);
         }
@@ -420,6 +421,12 @@ public static class POVCameraFunctionality
 
     internal static unsafe bool FirstPersonInputActive() => POVEnabled && Common.CameraManager != null &&
         FirstPersonLimits.IsActive(Common.CameraManager->worldCamera);
+
+    internal static unsafe void SetWorldPitchRange(GameCamera* camera, float lower, float upper) =>
+        worldOverrides.Pitch.Apply(ref camera->minVRotation, ref camera->maxVRotation, lower, upper);
+
+    internal static unsafe void RestoreWorldPitchRange(GameCamera* camera) =>
+        worldOverrides.Pitch.Restore(ref camera->minVRotation, ref camera->maxVRotation);
 
     internal static unsafe bool FirstPersonViewActive()
     {
@@ -440,6 +447,12 @@ public static class POVCameraFunctionality
     // Restore even when third-person POV stays enabled and the position hook does not run.
     internal static unsafe void RestoreFirstPersonEffectsIfInactive()
     {
+        // Third-person viewpoint binding can keep POV enabled across the switch.
+        if (POVEnabled && RuntimeCameraMatches() && !FirstPersonInputActive())
+        {
+            RestoreWorldPitchRange(Common.CameraManager->worldCamera);
+            FirstPersonLimits.Reset();
+        }
         if (!FirstPersonViewActive()) RestoreNearPlane();
         if (speedFovActor != 0 && RuntimeCameraMatches())
         {
