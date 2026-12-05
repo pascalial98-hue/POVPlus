@@ -2,7 +2,7 @@
   "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
   "Name": "POV+ Enhanced",
   "InternalName": "PovPlus",
-  "AssemblyVersion": "1.8.3.0",
+  "AssemblyVersion": "1.8.3.1",
   "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -20,7 +20,7 @@
   "CanUnloadAsync": false,
   "LoadPriority": 0,
   "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-  "Changelog": "1.8.3\n第三人称、越肩与第一人称共用切换时长，默认 1.20 秒。越肩进入第一人称时沿头侧绕到脸前，退出时先抬过头顶再后移。三段切换都缓起缓停，进入越肩时也会播放游戏原有的切换音效。\nThird person, shoulder view and first person share a transition duration of 1.20 seconds by default. The camera approaches first person from in front of the face and rises over the head on the way out. Each move eases in and out, and entering shoulder view plays the native switch sound.\n\n第一人称可设置 0–30° 的额外视场角。步行和普通跑步维持基础视野，速行、慢跑增益、冲刺及快速骑乘时随实际速度拉宽。\nFirst person can add up to 30° of FOV. Walking and normal running use the base FOV. Peloton, Jog, Sprint and fast mounted travel widen it according to actual speed.\n\n跟随身体姿态时，移动中的持续前倾更少把镜头拉向地面，仍保留转向、侧倾、头部跟随与步伐起伏。停下后恢复完整姿态跟随。\nIn body-relative view, sustained forward lean pulls the moving camera down less. Torso yaw, roll, head tracking and natural bob remain, with full posture tracking when stopped.\n\n骑乘越肩新增可调的天气晃动。强风、暴雨和暴雪等天气会叠加阵风，平飞时最明显。\nMounted shoulder view adds adjustable weather sway. Gales, heavy rain and blizzards add gusts that are strongest in level flight.",
+  "Changelog": "1.8.3.1\n修复第一人称下自己的坐骑靠近镜头时可能整只消失的问题。无需开启「保留近镜头的其他角色与物件」。\nFixed an issue where your mount could disappear when close to the first-person camera. This works with “Keep nearby characters and objects visible” turned off.",
   "AcceptsFeedback": false,
   "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
   "ImageUrls": [

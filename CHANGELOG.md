@@ -1,5 +1,10 @@
 # Changelog / 更新记录
 
+## 1.8.3.1 — 2026-12-05
+
+- 修复第一人称下自己的坐骑靠近镜头时可能整只消失的问题。无需开启「保留近镜头的其他角色与物件」。<br>
+  Fixed an issue where your mount could disappear when close to the first-person camera. This works with “Keep nearby characters and objects visible” turned off.
+
 ## 1.8.3 (1.8.3.0) — 2026-11-29
 
 - 第三人称、越肩与第一人称共用切换时长，默认 1.20 秒。越肩进入第一人称时沿头侧绕到脸前，退出时先抬过头顶再后移。三段切换都缓起缓停，进入越肩时也会播放游戏原有的切换音效。<br>

@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 1.8.3** · [English only](README.en.md)
+**中文 / English · 1.8.3.1** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服第一人称增强分支。<br>
 An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
@@ -10,10 +10,13 @@ An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
 低头看见自己的身体和衣服，自然地观察、探头，并把视点调整到适合自己角色的位置。<br>
 Look down to see your body and clothes, look around naturally, and adjust the viewpoint to your own character.
 
-当前面向国服 / Dalamud API 15。最近编译基线：国服 2026.11.03.0000.0000 / Dalamud 15.0.4.0。国际服尚未验证。<br>
-CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.03.0000.0000 / Dalamud 15.0.4.0. International clients have not been verified.
+当前面向国服 / Dalamud API 15。最近编译基线：国服 2026.11.25.0000.0000 / Dalamud 15.0.4.2。国际服尚未验证。<br>
+CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.4.2. International clients have not been verified.
 
 ## 功能 / Features
+
+- 第一人称下可看到自己当前骑乘的坐骑。<br>
+  See your own mount while riding in first person.
 
 - 在 /pov 的「通用」页可以为第三人称、越肩和第一人称设定同一个切换时长。进入第一人称时镜头绕到脸前，退出时先越过头顶再向后移动。<br>
   Set one transition duration for third person, shoulder view and first person in the General page of /pov. The camera comes around to the face on entry and rises over the head on exit.

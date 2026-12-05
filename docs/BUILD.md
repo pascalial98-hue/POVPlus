@@ -2,8 +2,8 @@
 
 ## 主库标准构建 / Standard repository build
 
-当前构建入口是 `src/PovPlus.csproj`，使用 .NET SDK 10；运行插件需要 Windows x64 和国服 Dalamud API 15。原生接口基线为国服 `2026.11.03.0000.0000`，本地验证依赖为 Dalamud CN `15.0.4.0`。<br>
-Build `src/PovPlus.csproj` with .NET SDK 10. Running the plugin requires Windows x64 and Dalamud CN API 15. Native interfaces target CN `2026.11.03.0000.0000`; local validation uses Dalamud CN `15.0.4.0` references.
+当前构建入口是 `src/PovPlus.csproj`，使用 .NET SDK 10；运行插件需要 Windows x64 和国服 Dalamud API 15。原生接口基线为国服 `2026.11.25.0000.0000`，本地验证依赖为 Dalamud CN `15.0.4.2`。<br>
+Build `src/PovPlus.csproj` with .NET SDK 10. Running the plugin requires Windows x64 and Dalamud CN API 15. Native interfaces target CN `2026.11.25.0000.0000`; local validation uses Dalamud CN `15.0.4.2` references.
 
 在仓库根目录运行以下命令，将 `<Dalamud reference directory>` 替换为实际依赖路径。主库 Plogon 同样通过 `DalamudLibPath` 提供依赖。首次联网还原后，构建可使用本地 NuGet 包缓存；构建期间不执行额外下载脚本。<br>
 Run from the repository root, replacing `<Dalamud reference directory>` with the actual reference directory. Plogon supplies references through the same property. After an initial online restore, builds can use the local NuGet cache; no additional download scripts run during compilation.
@@ -33,20 +33,20 @@ See [CN_SUBMISSION.md](CN_SUBMISSION.md) and [AI_USAGE.md](AI_USAGE.md) for the 
 
 ## 简体中文
 
-需要 Windows x64、.NET SDK 10、Python 3，以及已安装的国服 Dalamud **15.0.4.0 / API 15** 依赖目录。依赖从自己的 Dalamud 安装取得，不包含在源码包内。发布基线的游戏版本为 `2026.11.03.0000.0000`。
+需要 Windows x64、.NET SDK 10、Python 3，以及已安装的国服 Dalamud **15.0.4.2 / API 15** 依赖目录。依赖从自己的 Dalamud 安装取得，不包含在源码包内。发布基线的游戏版本为 `2026.11.25.0000.0000`。
 
 在仓库根目录运行 PowerShell：
 
 ```powershell
-.\scripts\build.ps1 -DalamudLibPath "$env:APPDATA\XIVLauncherCN\addon\Hooks\15.0.4.0"
+.\scripts\build.ps1 -DalamudLibPath "$env:APPDATA\XIVLauncherCN\addon\Hooks\15.0.4.2"
 ```
 
 如 `dotnet` 或 `python` 不在 PATH，可传入 `-DotNet '完整路径\dotnet.exe' -Python '完整路径\python.exe'`。
 
 脚本会检查英文翻译覆盖、编译 `src/PovPlus.csproj`、运行离线回归，并生成以下文件。
 
-- `artifacts/PovPlus-Enhanced-1.8.3.0.zip`：安装包。
-- `artifacts/PovPlus-Enhanced-1.8.3.0-source.zip`：完整对应源码、测试和构建说明。
+- `artifacts/PovPlus-Enhanced-1.8.3.1.zip`：安装包。
+- `artifacts/PovPlus-Enhanced-1.8.3.1-source.zip`：完整对应源码、测试和构建说明。
 - `artifacts/SHA256SUMS.txt`：下载校验值。
 - `artifacts/POVPlus_Enhanced_XMA_Release_Kit.zip`：逐段中英对照的发布正文、单语备用正文、发布字段及预览图标。
 - 根目录 `PovPlus.Enhanced.zip` 和 `repo.json`：自定义仓库安装/更新入口。
@@ -57,7 +57,7 @@ See [CN_SUBMISSION.md](CN_SUBMISSION.md) and [AI_USAGE.md](AI_USAGE.md) for the 
 
 ## English
 
-Requires Windows x64, .NET SDK 10, Python 3, and the reference DLL directory from your own **Dalamud CN 15.0.4.0 / API 15** installation. Dependency DLLs are not bundled. The release baseline uses game build `2026.11.03.0000.0000`.
+Requires Windows x64, .NET SDK 10, Python 3, and the reference DLL directory from your own **Dalamud CN 15.0.4.2 / API 15** installation. Dependency DLLs are not bundled. The release baseline uses game build `2026.11.25.0000.0000`.
 
 Run the PowerShell command above from the repository root. Supply `-DotNet` and `-Python` with executable paths if they are not in PATH. The script checks English translation coverage, builds `src/PovPlus.csproj`, runs offline regressions, and writes binary/source ZIPs plus SHA-256 checksums to `artifacts/`. It also updates the root installer ZIP and custom-repository manifest.
 
