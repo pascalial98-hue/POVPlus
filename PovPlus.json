@@ -2,7 +2,7 @@
   "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
   "Name": "POV+ Enhanced",
   "InternalName": "PovPlus",
-  "AssemblyVersion": "1.8.3.1",
+  "AssemblyVersion": "1.8.3.2",
   "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -20,7 +20,7 @@
   "CanUnloadAsync": false,
   "LoadPriority": 0,
   "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-  "Changelog": "1.8.3.1\n修复第一人称下自己的坐骑靠近镜头时可能整只消失的问题。无需开启「保留近镜头的其他角色与物件」。\nFixed an issue where your mount could disappear when close to the first-person camera. This works with “Keep nearby characters and objects visible” turned off.",
+  "Changelog": "1.8.3.2\n修复从第一人称切回第三人称后，镜头仍受第一人称俯仰角度限制的问题。即使在探头时切换，也会恢复原来的上下转动范围。\nFixed an issue where the third-person camera kept the first-person pitch limits. Switching back now restores the original vertical range, even while leaning.",
   "AcceptsFeedback": false,
   "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
   "ImageUrls": [

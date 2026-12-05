@@ -1,5 +1,10 @@
 # Changelog / 更新记录
 
+## 1.8.3.2 — 2026-12-05
+
+- 修复从第一人称切回第三人称后，镜头仍受第一人称俯仰角度限制的问题。即使在探头时切换，也会恢复原来的上下转动范围。<br>
+  Fixed an issue where the third-person camera kept the first-person pitch limits. Switching back now restores the original vertical range, even while leaning.
+
 ## 1.8.3.1 — 2026-12-05
 
 - 修复第一人称下自己的坐骑靠近镜头时可能整只消失的问题。无需开启「保留近镜头的其他角色与物件」。<br>
