@@ -321,6 +321,7 @@ internal static partial class Program
         TestSideLeanAngle();
         TestRuntimeLifecycle();
         TestNearObjectScope();
+        TestLocalMountVisibility();
         TestHeadShadow();
         TestStationaryLook();
         TestHeadRotationWeights();

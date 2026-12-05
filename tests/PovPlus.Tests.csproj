@@ -43,6 +43,7 @@
     <Compile Include="..\src\PovPlus\MouseLookDragPatch.cs" Link="MouseLookDragPatch.cs" />
     <Compile Include="..\src\PovPlus\DeferredInitialization.cs" Link="DeferredInitialization.cs" />
     <Compile Include="..\src\PovPlus\NearObjectDistanceScope.cs" Link="NearObjectDistanceScope.cs" />
+    <Compile Include="..\src\PovPlus\FirstPersonMountVisibility.cs" Link="FirstPersonMountVisibility.cs" />
     <Compile Include="..\src\PovPlus\HeadShadowMask.cs" Link="HeadShadowMask.cs" />
     <Compile Include="..\src\PovPlus\StationaryLook.cs" Link="StationaryLook.cs" />
     <Compile Include="..\src\PovPlus\HeadRotationWeight.cs" Link="HeadRotationWeight.cs" />

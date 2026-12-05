@@ -55,6 +55,35 @@ internal static partial class Program
         Check(brokenReadiness.Ensure(1000, () => true, () => { }, () => { }, _ => { }), "Later resolution succeeds without a reload");
     }
 
+    private static unsafe void TestLocalMountVisibility()
+    {
+        FFXIVClientStructs.FFXIV.Client.Game.Character.Character rider = default, mount = default, other = default;
+        FFXIVClientStructs.FFXIV.Client.Game.CameraBase camera = default;
+        var eye = &camera.SceneCamera.Position;
+        var lookAt = &camera.SceneCamera.LookAtVector;
+        var proposedEye = *eye;
+        rider.Mount.MountId = 1;
+        rider.Mount.MountObject = &mount;
+        Check(FirstPersonMountVisibility.IsMountDraw(&rider, &mount.GameObject, &camera, eye, lookAt), "Current rider mount in the camera visibility pass");
+        Check(!FirstPersonMountVisibility.IsMountDraw(&rider, &other.GameObject, &camera, eye, lookAt), "Keep native visibility for other mounts");
+        Check(!FirstPersonMountVisibility.IsMountDraw(&rider, &rider.GameObject, &camera, eye, lookAt), "Rider visibility is handled separately");
+        Check(!FirstPersonMountVisibility.IsMountDraw(&rider, &mount.GameObject, &camera, &proposedEye, lookAt), "Keep native camera placement checks");
+        Check(!FirstPersonMountVisibility.IsMountDraw(&rider, &mount.GameObject, &camera, eye, &proposedEye), "Ignore proposed look targets");
+        Check(!FirstPersonMountVisibility.IsMountDraw(&rider, &mount.GameObject, null, null, null), "No camera cannot authorize a draw");
+        rider.Mount.Flags = 1;
+        Check(!FirstPersonMountVisibility.IsMountDraw(&rider, &mount.GameObject, &camera, eye, lookAt), "Native dismount fade remains in control");
+        rider.Mount.Flags = 0;
+        rider.Mount.MountId = 0;
+        Check(!FirstPersonMountVisibility.IsMountDraw(&rider, &mount.GameObject, &camera, eye, lookAt), "Ignore detached mount");
+        rider.Mount.MountId = 2;
+        rider.Mount.MountObject = &other;
+        Check(!FirstPersonMountVisibility.IsMountDraw(&rider, &mount.GameObject, &camera, eye, lookAt) &&
+            FirstPersonMountVisibility.IsMountDraw(&rider, &other.GameObject, &camera, eye, lookAt), "Remount immediately follows the new object");
+        rider.Mount.MountObject = null;
+        Check(!FirstPersonMountVisibility.IsMountDraw(&rider, null, &camera, eye, lookAt) &&
+            !FirstPersonMountVisibility.IsMountDraw(null, &mount.GameObject, &camera, eye, lookAt), "Missing actors cannot authorize a draw");
+    }
+
     private static void TestNearObjectScope()
     {
         const nint camera = 10, eye = 20;

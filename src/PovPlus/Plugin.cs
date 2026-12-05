@@ -34,6 +34,7 @@ public class Plugin : IDalamudPlugin, IDisposable
     private NearSelfVfx? selfVfx;
     private NearObjectVisibility? nearObjects;
     private bool nearObjectsUnavailable;
+    private bool reportedMountVisible, reportedMountCulled;
     internal string NearObjectsStatus => nearObjectsUnavailable ? L.T("近处物体保留不可用，请查看 Dalamud 日志。") : "";
     private FirstPersonMouseLook? mouseLook;
     private StationaryCameraLook? stationaryCamera;
@@ -100,8 +101,33 @@ public class Plugin : IDalamudPlugin, IDisposable
 	public unsafe bool ShouldDrawGameObjectDetour(CameraBase* thisPtr, GameObject* gameObject, Vector3* sceneCameraPos, Vector3* lookAtVector)
 	{
         var localPlayer = Service.ObjectTable.LocalPlayer;
-        if (initialized && POVCameraFunctionality.IsEnabled && localPlayer != null && gameObject == (GameObject*)localPlayer.Address)
-            return true;
+        if (initialized && POVCameraFunctionality.IsEnabled && localPlayer != null)
+        {
+            if (gameObject == (GameObject*)localPlayer.Address) return true;
+            var rider = (FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)localPlayer.Address;
+            if (FirstPersonMountVisibility.IsMountDraw(rider, gameObject, thisPtr, sceneCameraPos, lookAtVector) &&
+                POVCameraFunctionality.FirstPersonViewActive() && thisPtr == (CameraBase*)Hypostasis.Game.Common.CameraManager->worldCamera &&
+                !((Camera*)thisPtr)->IsEventCameraAutoControl)
+            {
+                var condition = Service.Condition;
+                if (!condition[ConditionFlag.BetweenAreas] && !condition[ConditionFlag.BetweenAreas51] &&
+                    !condition[ConditionFlag.WatchingCutscene] && !condition[ConditionFlag.WatchingCutscene78] &&
+                    !condition[ConditionFlag.OccupiedInCutSceneEvent])
+                {
+                    // Record each native outcome once so field testers can distinguish
+                    // camera culling from a mount hidden later in the render pipeline.
+                    var visible = ExecuteEmoteHook2!.Original(thisPtr, gameObject, sceneCameraPos, lookAtVector);
+                    ref var reported = ref (visible ? ref reportedMountVisible : ref reportedMountCulled);
+                    if (!reported)
+                    {
+                        reported = true;
+                        Service.Log.Information(visible ? "First-person mount: already visible to the camera."
+                            : "First-person mount: restored after native camera culling.");
+                    }
+                    return true;
+                }
+            }
+        }
         return nearObjects != null
             ? nearObjects.Draw(ExecuteEmoteHook2!.Original, thisPtr, gameObject, sceneCameraPos, lookAtVector)
             : ExecuteEmoteHook2!.Original(thisPtr, gameObject, sceneCameraPos, lookAtVector);
