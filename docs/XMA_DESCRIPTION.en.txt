@@ -9,7 +9,7 @@ FEATURES
 
 • Manage camera setups on the Presets page in /pov. Presets include viewpoint calibration and first-person, on-foot and mounted shoulder settings. Import JSON and export one preset or all of them.
 
-• Use Mounted Camera → Flight Camera in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.
+• Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.
 
 • Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default.
 • Set one transition duration for all three views. The camera enters first person from in front of the face and exits over the head.
@@ -29,7 +29,7 @@ FEATURES
 • Gamepad right-stick look, ordinary right-drag and direct mouse look preserve sitting, dozing and similar fixed/looped poses. The left stick and movement keys still end the pose normally.
 • First-use calibration with front/side diagrams, a live viewpoint marker and fine adjustment. Reopen it from /pov anytime outside combat during normal gameplay.
 • Independent yaw, pitch and roll follow weights, plus optional nearby object visibility and attenuation of close self-effects.
-• New configurations show Chinese followed by English for each item. Auto, Chinese-only and English-only modes remain available. Existing language selections are retained; select the bilingual option on the General page of /pov to switch.
+• New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering over a setting shows help in both languages. Change the language under General → Interface.
 
 BODY-RELATIVE VIEW
 

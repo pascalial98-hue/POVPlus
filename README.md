@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 1.8.3.2** · [English only](README.en.md)
+**中文 / English · 1.8.4.0** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服第一人称增强分支。<br>
 An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
@@ -14,6 +14,9 @@ Look down to see your body and clothes, look around naturally, and adjust the vi
 CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.4.2. International clients have not been verified.
 
 ## 功能 / Features
+
+- 在「构图」页点选相机，拖动三轴调整步行或骑乘越肩的位置。在「视点与跟随」悬停「身体姿态」，可以对照弯腰和跑动时的镜头朝向。<br>
+  Select the camera in Framing and drag its axes to position your on-foot or mounted shoulder camera. Hover over Body-relative view in View & tracking to compare camera direction when bowing and running.
 
 - 第一人称下可看到自己当前骑乘的坐骑。<br>
   See your own mount while riding in first person.
@@ -33,8 +36,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 - 在 /pov 的「预设」页管理多套镜头设置。预设包含视点校准、第一人称、步行和骑乘越肩参数。支持导入 JSON，以及导出单套或全部预设。<br>
   Manage camera setups on the Presets page in /pov. Presets include viewpoint calibration and first-person, on-foot and mounted shoulder settings. Import JSON and export one preset or all of them.
 
-- 在 /pov 的「骑乘越肩 → 飞行镜头」中，可开启滑翔广角。额外视场角可调 0–60°，也可分别调整进出滑翔的延迟与过渡时间。<br>
-  Use Mounted Camera → Flight Camera in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.
+- 在 /pov 的「骑乘越肩 → 飞行」中，可开启滑翔广角。额外视场角可调 0–60°，也可分别调整进出滑翔的延迟与过渡时间。<br>
+  Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.
 
 - 在 /pov 的「通用」页开启越肩后，用游戏原有的视角切换键依次切换第三人称、越肩和第一人称。越肩默认关闭。<br>
   Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default.
@@ -72,8 +75,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 - 左右、上下、侧倾分别设置跟随关联度；另有可选近物体保留和近处自身特效减弱。<br>
   Independent yaw, pitch and roll follow weights, plus optional nearby object visibility and attenuation of close self-effects.
 
-- 新配置默认中英对照：每项中文后紧接英文。也可选择自动、简体中文或 English；旧配置保留语言选择，可在 /pov 的「通用」页切换为“中英对照”。<br>
-  New configurations show Chinese followed by English for each item. Auto, Chinese-only and English-only modes remain available. Existing language selections are retained; select the bilingual option on the General page of /pov to switch.
+- 新配置默认中英对照。界面随 Dalamud 语言显示中文或英文，悬停设置可查看双语说明。可在「通用 → 界面」切换语言。<br>
+  New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering over a setting shows help in both languages. Change the language under General → Interface.
 
 ### 身体姿态视角 / Body-relative view
 

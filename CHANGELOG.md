@@ -1,5 +1,19 @@
 # Changelog / 更新记录
 
+## 1.8.4.0 — 2026-12-07
+
+- 设置页采用图标的深蓝、金色和青蓝配色。游戏窗口内可以透过毛玻璃看到场景；拖动标题栏时，侧栏、控件和点击区域同步移动。<br>
+  The settings window uses the icon’s navy, gold and cyan palette. Frosted glass lets the game scene show through. Dragging the header now moves the sidebar, controls and click targets together.
+
+- 在步行或骑乘越肩的「构图」页点选相机，即可拖动三轴调整肩位、高度和距离。滚轮范围在同一视图中可见。<br>
+  Select the camera in either shoulder view’s Framing tab and drag its axes to adjust side, height and distance. The preview also shows the scroll-wheel zoom range.
+
+- 悬停设置名称或问号可预览镜头效果。「身体姿态」并排演示原地弯腰与跑动前倾，金色箭头表示镜头朝向。可在「通用 → 界面」关闭动态演示。<br>
+  Hover over supported settings or help icons to preview their effects. Body-relative view compares a standing bow with a running lean. The gold arrow shows where the camera points. Turn off animated previews under General → Interface.
+
+- 首次引导和重新校准共用设置页内的正面、侧面图示和实时视点。每次可微调 0.001 m，保存后生效，取消或离开会放弃草稿。<br>
+  First-use setup and recalibration share the same settings page, with front and side guides and a live viewpoint marker. Fine-tune in 0.001 m steps. Save to apply your offsets, or leave the page to discard them.
+
 ## 1.8.3.2 — 2026-12-05
 
 - 修复从第一人称切回第三人称后，镜头仍受第一人称俯仰角度限制的问题。即使在探头时切换，也会恢复原来的上下转动范围。<br>

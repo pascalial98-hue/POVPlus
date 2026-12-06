@@ -43,8 +43,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         ? L.T("手柄等镜头转动的固定姿势保护不可用，请查看 Dalamud 日志。") : "";
     private bool mouseLookUnavailable, pluginTextInput;
     internal bool MouseLookUiPaused => MainWindow.IsOpen || CalibrationActive || pluginTextInput;
-    internal bool CalibrationActive => calibrationWindow.Active;
-    private readonly CalibrationWindow calibrationWindow;
+    internal bool CalibrationActive => MainWindow.CalibrationActive;
     internal bool MouseLookActive => mouseLook?.Active == true;
     internal string MouseLookStatus => mouseLookUnavailable || mouseLook?.Failed == true
         ? L.T("鼠标直控/固定姿势保护不可用，请查看 Dalamud 日志。") : MainWindow.IsOpen ? L.T("设置窗口打开时，自动释放鼠标。") : "";
@@ -78,8 +77,6 @@ public class Plugin : IDalamudPlugin, IDisposable
             Configuration.HasSeenCalibrationGuide = CalibrationState.ResolveSeen(null, savedConfiguration != null);
             Configuration.Save();
         }
-        calibrationWindow = new CalibrationWindow(this);
-        WindowSystem.AddWindow(calibrationWindow);
 		MainWindow = new MainWindow(this);
 		WindowSystem.AddWindow(MainWindow);
 		povCommand = new CommandInfo(OnCommand)
@@ -195,7 +192,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 
     private void CleanupRuntime()
     {
-        calibrationWindow.Cancel();
+        MainWindow.EndCalibration(false);
         Shoulder?.Dispose();
         Shoulder = null;
         shoulderUnavailable = false;
@@ -220,8 +217,17 @@ public class Plugin : IDalamudPlugin, IDisposable
         tickManager = new TickManager();
     }
 
-    private void OnLogout(int type, int code) => shoulderCycle.Reset();
-    private void OnTerritoryChanged(uint territory) => Shoulder?.Suspend();
+    private void OnLogout(int type, int code)
+    {
+        MainWindow.EndCalibration(false);
+        shoulderCycle.Reset();
+    }
+
+    private void OnTerritoryChanged(uint territory)
+    {
+        MainWindow.EndCalibration(false);
+        Shoulder?.Suspend();
+    }
 
 	private void OnCommand(string command, string args)
 	{
@@ -243,14 +249,14 @@ public class Plugin : IDalamudPlugin, IDisposable
 
 	public void ToggleConfigUi()
 	{
-        calibrationWindow.Cancel();
+        if (MainWindow.IsOpen) MainWindow.EndCalibration(false, keepSettingsOpen: true);
 		MainWindow.Toggle();
 	}
 
     private void DrawUi()
     {
         pluginTextInput = Dalamud.Bindings.ImGui.ImGui.GetIO().WantTextInput;
-        calibrationWindow.DrawMarker();
+        if (MainWindow.IsOpen && CalibrationActive) MainWindow.DrawCalibrationMarker();
         WindowSystem.Draw();
     }
 
@@ -290,7 +296,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         if (CalibrationActive || !CanStartCalibration) return false;
         Shoulder?.Reset();
         var camera = Hypostasis.Game.Common.CameraManager->worldCamera;
-        calibrationWindow.Begin(Service.ObjectTable.LocalPlayer!.Address, (nint)camera);
+        MainWindow.BeginCalibration(Service.ObjectTable.LocalPlayer!.Address, (nint)camera);
         POVCameraFunctionality.DisablePOVCamera();
         FirstPersonLimits.Reset();
         mouseLook?.Update();
@@ -298,10 +304,10 @@ public class Plugin : IDalamudPlugin, IDisposable
         headVisibility?.UpdateState();
         if (!CalibrationCamera.EnsureThirdPerson((Camera*)camera))
         {
-            calibrationWindow.Cancel();
+            MainWindow.EndCalibration(false);
             return false;
         }
-        MainWindow.IsOpen = false;
+        MainWindow.IsOpen = true;
         Configuration.HasSeenCalibrationGuide = true;
         Configuration.Save();
         return true;
@@ -311,10 +317,10 @@ public class Plugin : IDalamudPlugin, IDisposable
     {
         if (CalibrationActive)
         {
-            if (!CalibrationEnvironmentReady ||
-                !calibrationWindow.Matches(Service.ObjectTable.LocalPlayer!.Address, (nint)Hypostasis.Game.Common.CameraManager->worldCamera) ||
+            if (!MainWindow.IsOpen || !CalibrationEnvironmentReady ||
+                !MainWindow.CalibrationMatches(Service.ObjectTable.LocalPlayer!.Address, (nint)Hypostasis.Game.Common.CameraManager->worldCamera) ||
                 !CalibrationCamera.EnsureThirdPerson((Camera*)Hypostasis.Game.Common.CameraManager->worldCamera))
-                calibrationWindow.Cancel();
+                MainWindow.EndCalibration(false);
             return;
         }
         if (Configuration.HasSeenCalibrationGuide == false && CanStartCalibration) StartCalibration();

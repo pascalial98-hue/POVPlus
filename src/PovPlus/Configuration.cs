@@ -8,6 +8,7 @@ namespace PovPlus;
 [Serializable]
 public class Configuration : IPluginConfiguration
 {
+    public bool HoverDemosEnabled = true;
     public PluginLanguage Language = PluginLanguage.Bilingual;
     public List<CameraPreset> Presets { get; set; } = new();
     public bool ShoulderCycleEnabled;
