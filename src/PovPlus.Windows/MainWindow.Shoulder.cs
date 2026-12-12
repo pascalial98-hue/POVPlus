@@ -133,18 +133,51 @@ public partial class MainWindow
         }, () => { p.Enabled = d.Enabled; p.Side = d.Side; p.Height = d.Height; p.Distance = d.Distance; p.EnterSeconds = d.EnterSeconds; p.ExitSeconds = d.ExitSeconds; },
         "战斗中滚轮范围随额外距离平移。脱战时移除偏移，保留你手动滚轮调整的距离。", p.Enabled, () => { p.Enabled = !p.Enabled; Config.Save(); }, "进战时叠加越肩镜头调整", demo: DemoGroup.Combat);
     }
-    internal static void DrawFlightReticle()
+    internal static void DrawFlightReticle(float opacity, float bank)
     {
-        // Use the game viewport rather than the current UI window or the
-        // camera projection. The reference stays still through bank and sway.
+        if (opacity <= 0) return;
         var viewport = ImGui.GetMainViewport();
         var center = viewport.Pos + viewport.Size * 0.5f;
-        var scale = ImGuiHelpers.GlobalScale;
-        var draw = ImGui.GetBackgroundDrawList(viewport);
-        draw.AddCircle(center, 6 * scale, 0xa8000000, 32, 3 * scale);
-        draw.AddCircle(center, 6 * scale, 0xd9ffffff, 32, 1.25f * scale);
-        draw.AddCircleFilled(center, 2.5f * scale, 0xb0000000, 16);
-        draw.AddCircleFilled(center, 1.5f * scale, 0xf2ffffff, 16);
+        DrawBankMark(ImGui.GetBackgroundDrawList(viewport), center, ImGuiHelpers.GlobalScale, opacity, bank);
+    }
+
+    internal static void DrawBankMark(ImDrawListPtr draw, Vector2 center, float scale, float opacity, float bank)
+    {
+        uint Ink(uint color, float alpha) => color | ((uint)(255 * alpha * opacity) << 24);
+        var edge = Ink(0x0006080b, .47f);
+        var white = Ink(0x00ffffff, .94f);
+        var (sin, cos) = MathF.SinCos(bank);
+        var axis = new Vector2(cos, sin) * scale;
+        var thickness = Math.Max(1.2f, 2.1f * scale);
+        // AddLine offsets coordinates by half a pixel. Keep both segments
+        // collinear with the fixed dot, including at 90 degrees.
+        var origin = center - new Vector2(.5f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var inner = origin + axis * (side * 16);
+            var outer = origin + axis * (side * 54);
+            draw.AddLine(inner, outer, edge, thickness + 1.8f * scale);
+            draw.AddLine(inner, outer, white, thickness);
+        }
+        var radius = Math.Max(1.55f, 2.7f * scale);
+        draw.AddCircleFilled(center, radius + 1.15f * scale, edge, 20);
+        draw.AddCircleFilled(center, radius, white, 20);
+    }
+
+    private void FlightReticlePicker()
+    {
+        var selected = (int)Config.ShoulderFlightReticle;
+        var em = SettingsUi.Em;
+        var preview = new Vector2(2.6f * em, ImGui.GetFrameHeight());
+        if (Config.ShoulderFlightReticle != FlightReticleMode.Off)
+            DrawBankMark(ImGui.GetWindowDrawList(), ImGui.GetCursorScreenPos() + preview * .5f, em / 46f, 1, 0);
+        ImGui.Dummy(preview);
+        ImGui.SameLine(0, SettingsUi.Sm);
+        ImGui.SetNextItemWidth(-1);
+        var options = string.Join('\0', SettingsUi.Text("始终显示"), SettingsUi.Text("仅移动时显示"), SettingsUi.Text("关闭"), "");
+        if (!ImGui.Combo("###flightReticle", ref selected, options)) return;
+        Config.ShoulderFlightReticle = (FlightReticleMode)selected;
+        Config.Save();
     }
 
     private void DrawShoulderFlight()
@@ -162,9 +195,12 @@ public partial class MainWindow
             Slider("镜头前瞻强度", ref Config.ShoulderFlightAimPercent, 0, 100, ShoulderFlightFraming.DefaultAim, "%.0f%%");
             Slider("机动额外拉远", ref Config.ShoulderFlightPullback, 0, ShoulderFlightFraming.MaxPullback,
                 ShoulderFlightFraming.DefaultPullback, "%.2f m");
+            SettingsUi.Row("飞行准星", FlightReticlePicker, 14 * SettingsUi.Em,
+                "白点固定在画面中心，两侧短线随骑乘模型侧倾。选择“仅移动时显示”后，升降时也会显示，悬停时淡出。关闭准星不影响电影镜头或飞控引导线。");
         }, () =>
         {
             Config.ShoulderFlightFramingEnabled = false;
+            Config.ShoulderFlightReticle = Factory.ShoulderFlightReticle;
             Config.ShoulderFlightHorizontalPercent = Factory.ShoulderFlightHorizontalPercent;
             Config.ShoulderFlightVerticalPercent = Factory.ShoulderFlightVerticalPercent;
             Config.ShoulderFlightFramingSeconds = Factory.ShoulderFlightFramingSeconds;

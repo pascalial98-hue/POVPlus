@@ -22,6 +22,9 @@ internal static partial class Program
         TestFlightFraming();
         TestFlightChase();
         TestCinematicStraightFlight();
+        TestCinematicAirMotion();
+        TestFlightReticle();
+        TestFlightBankIndicator();
         TestFlightWeatherSway();
         TestShoulderTurning();
         TestRidingResponse();
@@ -262,8 +265,11 @@ internal static partial class Program
         Check(Near(Pivot().Y / 3 + 0.5f, 0.65f) && Near(Pivot().X, 0), "Cruise is centered at 65% of the frame");
         Check(framing.DistanceOffset < 0.001f && framing.Aim == Vector2.Zero, "Level flight is quiet after acceleration");
         var retained = Pivot(new(0.4f, -0.2f, 0.1f));
-        Check(retained.X > 0 && retained.X < 0.4f && retained.Y < Pivot().Y && Near(retained.Z, 0.1f),
-            "The mounted lag remains visible in all three directions");
+        Check(Vector3.Distance(retained - Pivot(), new(0.4f, -0.2f, 0.1f)) < 0.0001f,
+            "Cinematic framing keeps the full mounted lag and turn inertia on all three axes");
+        var extreme = framing.Apply(new(2, -2, 0.1f), 0, -Vector3.UnitZ, 0.5f, fov, 2, new(2, -2, 0.1f));
+        Check(Near(extreme.X, 0.38f) && Near(extreme.Y, -0.185f) && Near(extreme.Z, 0.1f),
+            "At close zoom extreme lag cannot carry the rider off the screen");
 
         Advance(straight, turn, 12);
         var before = Pivot().X;
@@ -373,7 +379,7 @@ internal static partial class Program
             var framing = new ShoulderFlightFraming();
             var ordinary = new ShoulderFlightMotion();
             var gusty = new ShoulderFlightMotion();
-            float vertical = 0, horizontal = 0, gust = 0;
+            float vertical = 0, horizontal = 0, drift = 0, gust = 0;
             for (int i = 0; i <= 8 * fps; i++)
             {
                 var t = i * dt;
@@ -385,14 +391,15 @@ internal static partial class Program
                 if (t < 3) continue;
                 vertical = Math.Max(vertical, Math.Abs(motion.Sway.Y));
                 horizontal = Math.Max(horizontal, Math.Abs(ordinary.Sway.X));
-                gust = Math.Max(gust, Math.Abs(gusty.Sway.X));
+                drift = Math.Max(drift, Math.Abs(motion.Sway.X));
+                gust = Math.Max(gust, Math.Abs(gusty.Sway.X - motion.Sway.X));
                 var p = framing.Apply(default, 0, -Vector3.UnitZ, 3, 0.8f, 2.39f);
-                Check(Math.Abs(p.X) < 0.0001f && Math.Abs(motion.Sway.X) < 0.0001f &&
+                Check(Math.Abs(p.X) < 0.0001f && motion.Turn.Length() < 0.0001f &&
                     motion.Bank.Length() < 0.0001f && !framing.TryOrbit(new(0, 0, 3), default, 1, out _),
-                    "Small periodic drift cannot excite lateral motion, roll or visual steering");
+                    "Small periodic drift cannot excite cinematic lead, roll or visual steering");
             }
-            Check(vertical > .01f && horizontal > .015f && gust > .035f,
-                "Vertical motion, normal flight and weather still have their own effects");
+            Check(vertical > .01f && horizontal > .015f && drift > .012f && gust > .035f,
+                "Both axes of air motion, normal flight and weather still have their own effects");
             var pos0 = new Vector3(634, 50, -833);
             for (int i = 1; i <= fps; i++)
             {
@@ -404,6 +411,113 @@ internal static partial class Program
             }
             Check(framing.Aim.X > 0.09f && motion.Bank.Length() > 0.10f,
                 "Intentional turns retain bank and anticipatory orbit at all frame rates");
+        }
+    }
+
+    private static void TestCinematicAirMotion()
+    {
+        static Vector3 Straight(float t) => new(0, 0, -15 * t);
+        Vector2? reference = null;
+        foreach (var fps in new[] { 30, 60, 144 })
+        {
+            var air = new ShoulderFlightMotion();
+            var still = new ShoulderFlightMotion();
+            var wind = new ShoulderFlightMotion();
+            var both = new ShoulderFlightMotion();
+            var dt = 1f / fps;
+            var sum = Vector2.Zero;
+            var squares = Vector2.Zero;
+            for (int i = 0; i < 24 * fps; i++)
+            {
+                var pos = Straight(i * dt);
+                var before = air.Sway;
+                air.Update(pos, dt, true, 40, 7, 0, true);
+                still.Update(pos, dt, true, 0, 7, 0, true);
+                wind.Update(pos, dt, true, 0, 7, 0.9f, true);
+                both.Update(pos, dt, true, 40, 7, 0.9f, true);
+                Check(Vector2.Distance(both.Sway, air.Sway + wind.Sway) < 1e-5f &&
+                    still.Sway == Vector2.Zero && air.Turn == still.Turn && air.Bank == Vector3.Zero,
+                    "Air and weather are additive translations that do not feed turn detection");
+                Check(air.Sway.Length() < .0481f && Vector2.Distance(air.Sway, before) < 0.42f * dt,
+                    "Elapsed-time air motion has bounded travel and no frame-to-frame jumps");
+                if (i < 4 * fps) continue;
+                sum += air.Sway;
+                squares += air.Sway * air.Sway;
+            }
+            var rms = Vector2.SquareRoot(squares / (20 * fps));
+            reference ??= rms;
+            Check(rms.X > 0.008f && rms.Y > 0.01f && Vector2.Distance(rms, reference.Value) < 0.001f &&
+                (sum / (20 * fps)).Length() < 0.002f, "Airflow stays visible and centered at different frame rates");
+            for (var i = 0; i < 3 * fps; i++) both.Update(Straight(24), dt, true, 40, 7, 1, true);
+            Check(both.Sway.Length() < 1e-5f, "Even storm motion settles when hovering");
+            air.Update(new(100, 50, 30), dt, true, 40, 7, 1, true);
+            Check(air.Sway == Vector2.Zero && air.Bank == Vector3.Zero, "An area jump clears cinematic movement");
+        }
+        var regular = new ShoulderFlightMotion();
+        var cinema = new ShoulderFlightMotion();
+        for (var i = 0; i < 300; i++)
+        {
+            var angle = 0.1f * i / 60;
+            var p = 150 * new Vector3(1 - MathF.Cos(angle), 0, -MathF.Sin(angle));
+            regular.Update(p, 1f / 60, true, 40, 7);
+            cinema.Update(p, 1f / 60, true, 40, 7, cinematic: true);
+        }
+        Check(cinema.Bank.Length() > .014f && Vector3.Distance(cinema.Bank, regular.Bank) < .0001f &&
+            cinema.Turn.Length() < regular.Turn.Length() * 0.25f, "Bank can follow a gentle curve while look-ahead stays quiet");
+
+        var shift = new Vector2(.02f, -.03f);
+        var direction = new Vector3(0, -1.8f, -2.4f);
+        Vector3 Move(float fov) => ShoulderFlightFraming.Translation(shift, direction, 0.8f, fov);
+        var normal = Move(.8f);
+        Check(Near(normal.Length(), shift.Length()) && Near(Vector3.Dot(normal, direction), 0),
+            "Air motion translates in the screen plane on a sloped flight path");
+        Check(Near(Move(1.25f).Length() / MathF.Tan(1.25f / 2), normal.Length() / MathF.Tan(0.4f)) &&
+            Near(Move(2.9f).Length(), normal.Length() * 2.25f) && Move(float.NaN) == normal,
+            "Glide compensation follows actual lens width, caps extreme zoom and ignores an invalid lens");
+        Check(ShoulderFlightFraming.Translation(shift, Vector3.UnitY, .8f, 1.2f) == default &&
+            ShoulderFlightFraming.Translation(shift, Vector3.UnitZ * .2f, .8f, 1.2f) == default,
+            "Close obstructions and near-vertical views suppress screen translations");
+    }
+
+    private static void TestFlightReticle()
+    {
+        foreach (var fps in new[] { 30, 60, 144 })
+        {
+            var dt = 1f / fps;
+            var marker = new FlightReticle();
+            marker.Update(true, default, 0, dt);
+            Check(marker.Opacity == 1, "Existing settings keep their stationary reference in flight");
+            marker.Update(true, FlightReticleMode.Off, 225, dt);
+            Check(marker.Opacity == 0, "Off immediately hides the reticle even at speed");
+            const FlightReticleMode moving = FlightReticleMode.MovingOnly;
+            var motion = new ShoulderFlightMotion();
+            var pos = Vector3.Zero;
+            void Step(Vector3 velocity)
+            {
+                pos += velocity * dt;
+                motion.Update(pos, dt, true, 40, 7, 1, true);
+                marker.Update(true, moving, motion.Travel.LengthSquared(), dt);
+            }
+            for (var i = 0; i < fps; i++) Step(Vector3.Zero);
+            Check(marker.Opacity == 0, "Hovering without motion cannot trigger the marker");
+            foreach (var direction in new[] { Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitX })
+            {
+                Step(15 * direction);
+                Check(marker.Opacity > 0 && marker.Opacity < 1, "Moving starts a smooth fade-in");
+                for (int i = 0; i < fps; i++) Step(15 * direction);
+                Check(marker.Opacity == 1, "Any flight direction counts, including a pure climb or descent");
+                Step(Vector3.Zero);
+                Check(marker.Opacity == 1, "One repeated location does not flash the marker off");
+                for (int i = 0; i < fps; i++) Step(Vector3.Zero);
+                Check(marker.Opacity == 0, "Drifting, bank and gusts do not leave a marker while hovering");
+            }
+            for (var i = 0; i < fps; i++) marker.Update(true, moving, .25f, dt);
+            Check(marker.Opacity == 0, "Small position noise stays below the start threshold");
+            for (var i = 0; i < fps; i++) marker.Update(true, moving, 1, dt);
+            for (var i = 0; i < fps; i++) marker.Update(true, moving, .25f, dt);
+            Check(marker.Opacity == 1, "Separate thresholds keep the reticle steady while slowing down");
+            marker.Update(false, moving, 225, dt);
+            Check(marker.Opacity == 0, "Landing or leaving cinematic flight clears the reticle immediately");
         }
     }
 

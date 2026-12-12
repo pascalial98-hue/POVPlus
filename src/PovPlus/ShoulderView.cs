@@ -16,6 +16,7 @@ using SceneCamera = FFXIVClientStructs.FFXIV.Client.Graphics.Scene.Camera;
 using NativeCharacter = FFXIVClientStructs.FFXIV.Client.Game.Character.Character;
 using GameObject = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 using SceneObjectType = FFXIVClientStructs.FFXIV.Client.Graphics.Scene.ObjectType;
+using CharacterBase = FFXIVClientStructs.FFXIV.Client.Graphics.Scene.CharacterBase;
 
 namespace PovPlus;
 
@@ -46,8 +47,11 @@ internal sealed unsafe class ShoulderView : IDisposable
     private readonly ShoulderSpeedZoom speedZoom = new();
     private readonly ShoulderFlightMotion flight = new();
     private readonly ShoulderFlightFraming flightFraming = new();
-    private Vector3 flightOrbitOffset;
-    internal bool ShowFlightReticle { get; private set; }
+    private Vector3 flightOrbitOffset, flightTranslation;
+    private bool RenderSway => flightFraming.Active && finishPerspective != null && BodyRelativeLook.RenderAvailable;
+    private FlightReticle reticle;
+    internal float FlightReticleOpacity => reticle.Opacity;
+    internal float FlightReticleBank => reticle.Bank;
     private ShoulderGlideTransition glideFov;
     private uint? glideFrame;
     private readonly ShoulderMountAnchor mountAnchor = new();
@@ -370,9 +374,14 @@ internal sealed unsafe class ShoulderView : IDisposable
         var scene = &((CameraBase*)owner)->SceneCamera;
         var side = IsRiding() ? Config.MountedShoulder.Side : Config.ShoulderSide;
         var eye = (Vector3)scene->Position;
-        if (from == PovPerspective.Shoulder) eye += flightOrbitOffset * perspective.ShoulderWeight;
+        var look = (Vector3)scene->LookAtVector;
+        if (from == PovPerspective.Shoulder)
+        {
+            eye += (flightOrbitOffset + flightTranslation) * perspective.ShoulderWeight;
+            look += flightTranslation * perspective.ShoulderWeight;
+        }
         return perspective.Start(from, to, Config.PerspectiveTransitionSeconds, player.Position,
-            eye, scene->LookAtVector, player.Rotation, side, BodyRelativeLook.RenderedRotation);
+            eye, look, player.Rotation, side, BodyRelativeLook.RenderedRotation);
     }
 
     internal bool TryPerspectiveBodyRotation(GameCamera* camera, ref float yaw, ref Quaternion rotation)
@@ -412,29 +421,30 @@ internal sealed unsafe class ShoulderView : IDisposable
         catch (Exception ex) { Stop(ex); }
         finishPerspective!.Original(camera, lookAt, eye, changed);
         if (camera != owner) return;
-        flightOrbitOffset = Vector3.Zero;
+        flightOrbitOffset = flightTranslation = Vector3.Zero;
         if (eye == null || lookAt == null) return;
         try
         {
             if (flightFraming.Active && Active && riding && camera->mode == 1 && InWorld() &&
-                Service.ObjectTable.LocalPlayer!.Address == actor &&
-                flightFraming.TryOrbit(*eye, *lookAt, blend, out var orbitEye))
+                Service.ObjectTable.LocalPlayer!.Address == actor)
             {
-                // The game checked its original boom. Check the short lateral
-                // swing and the new line to the pivot before moving the eye.
-                var swing = orbitEye - *eye;
-                var distanceAcross = swing.Length();
-                if (distanceAcross > 0.0001f)
+                if (flightFraming.TryOrbit(*eye, *lookAt, blend, out var orbitEye))
                 {
-                    var across = swing / distanceAcross;
-                    if (BGCollisionModule.RaycastMaterialFilter(*eye, across, out var wall, distanceAcross))
-                        orbitEye = *eye + across * Math.Clamp(Vector3.Dot((Vector3)wall.Point - *eye, across) - 0.08f, 0, distanceAcross);
-                    var boom = orbitEye - *lookAt;
+                    var swing = ClearFlightPath(*eye, orbitEye - *eye);
+                    var boom = *eye + swing - *lookAt;
                     var lengthToEye = boom.Length();
-                    // Save only the safe offset. Feeding the orbit into the
-                    // native eye can steer the next frame's flight trajectory.
-                    if (lengthToEye > 0.1f && !BGCollisionModule.RaycastMaterialFilter(*lookAt, boom / lengthToEye, out _, lengthToEye))
-                        flightOrbitOffset = orbitEye - *eye;
+                    if (swing != Vector3.Zero && lengthToEye > 0.1f &&
+                        !BGCollisionModule.RaycastMaterialFilter(*lookAt, boom / lengthToEye, out _, lengthToEye))
+                        flightOrbitOffset = swing;
+                }
+                if (RenderSway && flight.Sway != Vector2.Zero)
+                {
+                    var origin = *eye + flightOrbitOffset;
+                    var render = ((CameraBase*)camera)->SceneCamera.RenderCamera;
+                    var baseFov = ((Camera*)camera)->MaxFoV;
+                    var lens = render != null && Config.ShoulderGlideFovEnabled ? render->FoV : baseFov;
+                    var shift = ShoulderFlightFraming.Translation(flight.Sway, *lookAt - origin, baseFov, lens);
+                    flightTranslation = ClearFlightPath(origin, shift * blend);
                 }
             }
             if (!applies) return;
@@ -459,6 +469,18 @@ internal sealed unsafe class ShoulderView : IDisposable
             *lookAt += correction;
         }
         catch (Exception ex) { Stop(ex); }
+    }
+
+    // The native trace only covers the original eye. Leave a small margin
+    // when either the cinematic orbit or the air motion approaches a wall.
+    private static Vector3 ClearFlightPath(Vector3 origin, Vector3 displacement)
+    {
+        var length = displacement.Length();
+        if (!float.IsFinite(length) || length < 0.0001f) return default;
+        var direction = displacement / length;
+        if (!BGCollisionModule.RaycastMaterialFilter(origin, direction, out var hit, length + 0.08f))
+            return displacement;
+        return direction * Math.Clamp(Vector3.Dot((Vector3)hit.Point - origin, direction) - 0.08f, 0, length);
     }
 
     private bool ValidZoomBounds() => float.IsFinite(owner->currentZoom) && float.IsFinite(owner->minZoom) &&
@@ -596,17 +618,20 @@ internal sealed unsafe class ShoulderView : IDisposable
         var cinematic = Config.ShoulderFlightFramingEnabled;
         var mounted = riding && !Service.Condition[ConditionFlag.Diving];
         var airborne = mounted && Service.Condition[ConditionFlag.InFlight];
-        ShowFlightReticle = airborne && cinematic;
+        var cinematicFlight = airborne && cinematic;
         if (!mounted || (!motion && !cinematic))
             flight.Reset();
         else if (!flight.Update(position, dt, airborne, motion ? Config.ShoulderFlightSwayPercent : 0,
                      motion ? Config.ShoulderFlightBankDegrees : 0, motion ? FlightWeatherStrength(airborne) : 0, cinematic))
             flightFraming.Reset();
 
+        reticle.Update(cinematicFlight, Config.ShoulderFlightReticle, flight.Travel.LengthSquared(), dt);
+        if (cinematicFlight && Config.ShoulderFlightReticle != FlightReticleMode.Off)
+            reticle.TrackBank(reticle.Opacity > 0 ? ReadFlightBank() : null, dt);
         if (!mounted) flightFraming.Reset();
-        else if (ShowFlightReticle || flightFraming.Active)
+        else if (cinematicFlight || flightFraming.Active)
             flightFraming.Update(flight.Travel, flight.Turn, owner->currentHRotation, dt,
-                ShowFlightReticle, freeLook.Active, Config.FlightComposition);
+                cinematicFlight, freeLook.Active, Config.FlightComposition);
     }
 
     internal void OffsetPivot(GameCamera* camera, nint target, Vector3* position)
@@ -669,7 +694,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                         (Vector3)scene->LookAtVector - (Vector3)scene->Position, camera->interpolatedZoom,
                         render->FoV, render->AspectRatio, rig.Offset(camera->currentHRotation, 0, 0));
             }
-            if (flight.Sway != Vector2.Zero)
+            if (flight.Sway != Vector2.Zero && !RenderSway)
                 offset += Vector3.Transform(new Vector3(flight.Sway, 0), Quaternion.CreateFromAxisAngle(Vector3.UnitY, camera->currentHRotation));
             offset.Y += (1 - mountWeight) * walkHeightCorrection;
             offset *= blend;
@@ -688,9 +713,32 @@ internal sealed unsafe class ShoulderView : IDisposable
     internal BodyViewScope FlightView(GameCamera* camera, SceneCamera* scene)
     {
         var orbit = flightFraming.Active ? flightOrbitOffset * perspective.ShoulderWeight : Vector3.Zero;
-        if ((flight.Bank == Vector3.Zero && orbit == Vector3.Zero) || camera != owner || !Active || !riding ||
+        var shift = RenderSway ? flightTranslation * perspective.ShoulderWeight : Vector3.Zero;
+        if ((flight.Bank == Vector3.Zero && orbit == Vector3.Zero && shift == Vector3.Zero) || camera != owner || !Active || !riding ||
             camera->mode != 1 || !InWorld() || Service.ObjectTable.LocalPlayer!.Address != actor) return default;
-        return new BodyViewScope(scene, flight.Bank * blend, orbit);
+        return new BodyViewScope(scene, flight.Bank * blend, orbit, shift);
+    }
+
+    private float? ReadFlightBank()
+    {
+        static float? Read(CharacterBase* model, float yaw)
+        {
+            if (model == null || model->GetObjectType() != SceneObjectType.CharacterBase) return null;
+            var skeleton = model->Skeleton;
+            if (skeleton == null) return null;
+            var pose = skeleton->PartialSkeletons != null && skeleton->PartialSkeletonCount is > 0 and <= 32
+                ? skeleton->PartialSkeletons[0].GetHavokPose(0) : null;
+            return FlightReticle.ModelBank(skeleton->Transform.Rotation, pose, yaw);
+        }
+
+        // Sample the local rider, including the animation applied by their seat.
+        // A hidden rider may have no draw object. Use the mount in that case.
+        var player = Service.ObjectTable.LocalPlayer;
+        if (player == null || player.Address != actor) return null;
+        var angle = Read(player.GetCharacterBase(), player.Rotation);
+        if (angle.HasValue) return angle;
+        var mount = ((NativeCharacter*)actor)->Mount.MountObject;
+        return mount == null ? null : Read((CharacterBase*)mount->DrawObject, player.Rotation);
     }
 
     private Vector3? ReadRiderHead(Vector3 root)
@@ -724,8 +772,8 @@ internal sealed unsafe class ShoulderView : IDisposable
         speedZoom.Reset();
         flight.Reset();
         flightFraming.Reset();
-        flightOrbitOffset = Vector3.Zero;
-        ShowFlightReticle = false;
+        flightOrbitOffset = flightTranslation = Vector3.Zero;
+        reticle = default;
         glideFov = default;
         glideFrame = null;
         orbitFloor = default;

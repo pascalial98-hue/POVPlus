@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 1.8.7.0 — 2026-12-12
+
+- 在 `/pov` → 骑乘越肩 → 飞行 → 飞行电影镜头 中，飞行准星改为居中的白点和两条短线。短线随骑乘模型侧倾，原生飞行和使用 AeroFlight 时都能显示。<br>
+  Under `/pov` → Mounted camera → Flight → Cinematic flight, the reticle now shows a fixed white dot and two short lines that tilt with your mount. It works with or without AeroFlight.
+
+- 「飞行准星」默认始终显示，也可选「仅移动时显示」或「关闭」。仅移动时，爬升和下降也会显示准星，悬停后淡出。选项随预设保存。关闭准星不会关闭电影镜头或飞控引导线。<br>
+  The flight reticle defaults to **Always visible**. Choose **Only while moving** to keep it visible during climbs and descents and fade it out when hovering. **Off** hides only the reticle. Camera presets save your choice.
+
+- 修复开启电影镜头后飞行晃动不明显的问题。平飞时能感受到轻微的气流起伏，转弯时保留骑乘越肩的跟随滞后和惯性。晃动强度仍由「飞行晃动与侧倾」控制。<br>
+  Fixed an issue that made flight sway hard to see in cinematic flight. You can feel gentle air movement during level flight, and turns retain your mounted camera's follow lag and inertia. Adjust the effect under flight sway and banking.
+
 ## 1.8.6.0 — 2026-12-12
 
 - 在 `/pov` → 通用 → 视角切换 中新增「上坐骑时自动切换到越肩」，默认关闭。开启后，从第一人称或普通第三人称上坐骑会自动切到越肩，下坐骑时恢复原视角。<br>

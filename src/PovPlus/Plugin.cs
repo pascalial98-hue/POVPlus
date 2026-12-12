@@ -256,7 +256,8 @@ public class Plugin : IDalamudPlugin, IDisposable
     private void DrawUi()
     {
         pluginTextInput = Dalamud.Bindings.ImGui.ImGui.GetIO().WantTextInput;
-        if (Shoulder is { Active: true, ShowFlightReticle: true }) MainWindow.DrawFlightReticle();
+        if (Shoulder is { Active: true, FlightReticleOpacity: > 0 } shoulder)
+            MainWindow.DrawFlightReticle(shoulder.FlightReticleOpacity, shoulder.FlightReticleBank);
         if (MainWindow.IsOpen && CalibrationActive) MainWindow.DrawCalibrationMarker();
         WindowSystem.Draw();
     }

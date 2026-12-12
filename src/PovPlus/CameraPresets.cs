@@ -53,7 +53,7 @@ internal static class CameraPresets
             nameof(Configuration.ShoulderFlightFramingEnabled), nameof(Configuration.ShoulderFlightHorizontalPercent),
             nameof(Configuration.ShoulderFlightVerticalPercent), nameof(Configuration.ShoulderFlightFramingSeconds),
             nameof(Configuration.ShoulderFlightLevelPercent), nameof(Configuration.ShoulderFlightAimPercent),
-            nameof(Configuration.ShoulderFlightPullback),
+            nameof(Configuration.ShoulderFlightPullback), nameof(Configuration.ShoulderFlightReticle),
             nameof(Configuration.ShoulderFlightMotionEnabled), nameof(Configuration.ShoulderFlightSwayPercent), nameof(Configuration.ShoulderFlightBankDegrees),
             nameof(Configuration.ShoulderFlightWeatherPercent),
             nameof(Configuration.ShoulderGlideFovEnabled), nameof(Configuration.ShoulderGlideFovDegrees), nameof(Configuration.ShoulderGlideEnterDelay),

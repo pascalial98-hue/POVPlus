@@ -144,6 +144,26 @@ internal sealed class ShoulderFlightFraming
         return true;
     }
 
+    // Pan the entire rendered view, never just the eye. Match projected
+    // movement as the glide lens opens, with a cap for extreme wide angles.
+    internal static Vector3 Translation(Vector2 sway, Vector3 forward, float baseFov, float renderedFov)
+    {
+        var distance = forward.Length();
+        if (!float.IsFinite(distance) || distance <= 0.25f || !float.IsFinite(sway.LengthSquared())) return default;
+        forward /= distance;
+        var right = Vector3.Cross(forward, Vector3.UnitY);
+        var horizon = right.Length();
+        if (horizon <= 0.05f) return default;
+        right /= horizon;
+        var up = Vector3.Cross(right, forward);
+        var gain = 1f;
+        if (baseFov > 0.1f && renderedFov > baseFov && renderedFov < MathF.PI)
+            gain = Math.Min(2.25f, MathF.Tan(renderedFov * 0.5f) / MathF.Tan(baseFov * 0.5f));
+        gain *= CameraTravelSpeed.SmoothRamp(distance, 0.25f, 1.2f)
+              * CameraTravelSpeed.SmoothRamp(horizon, 0.05f, 0.35f);
+        return (right * sway.X + up * sway.Y) * gain;
+    }
+
     internal Vector3 Apply(Vector3 ordinary, float yaw, Vector3 forward, float distance, float verticalFov, float aspect,
         Vector3 ridingLag = default)
     {
@@ -153,15 +173,15 @@ internal sealed class ShoulderFlightFraming
         if (!float.IsFinite(up.LengthSquared()) || up.LengthSquared() < 1e-8f) up = Vector3.UnitY;
         else up = Vector3.Normalize(up.Y < 0 ? -up : up);
 
-        // Preserve depth and a bounded part of the riding rig's lateral/vertical
-        // lag. Large lag at close zoom must not push the rider out of frame.
+        // Replace just the base shoulder framing. Preserve the mounted rig's
+        // full lag and turn inertia until the rider approaches a screen edge.
         var height = 2 * ShoulderRig.Bound(distance, 0.25f, 12, 3.5f)
             * MathF.Tan(0.5f * ShoulderRig.Bound(verticalFov, 0.1f, 2.96f, 0.78f));
         var width = height * ShoulderRig.Bound(aspect, 0.5f, 4, 16f / 9);
-        var lagX = Math.Clamp(Vector3.Dot(ridingLag, right) * 0.45f, -0.035f * width, 0.035f * width);
-        var lagY = Math.Clamp(Vector3.Dot(ridingLag, up) * 0.35f, -0.03f * height, 0.03f * height);
-        var x = Math.Clamp(Math.Clamp(lead.X, -0.30f, 0.30f) * width + lagX, -2f, 2f);
-        var y = Math.Clamp(Math.Clamp(lead.Y, -0.29f, 0.30f) * height + lagY, -1.5f, 1.5f);
+        var frameX = Math.Clamp(Math.Clamp(lead.X, -0.30f, 0.30f) * width, -2f, 2f);
+        var frameY = Math.Clamp(Math.Clamp(lead.Y, -0.29f, 0.30f) * height, -1.5f, 1.5f);
+        var x = Math.Clamp(frameX + Vector3.Dot(ridingLag, right), -0.38f * width, 0.38f * width);
+        var y = Math.Clamp(frameY + Vector3.Dot(ridingLag, up), -0.37f * height, 0.37f * height);
         return ordinary + weight * (right * (x - Vector3.Dot(ordinary, right))
             + up * (y - Vector3.Dot(ordinary, up)));
     }

@@ -3,7 +3,7 @@
     "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
     "Name": "POV+ Enhanced",
     "InternalName": "PovPlus",
-    "AssemblyVersion": "1.8.6.0",
+    "AssemblyVersion": "1.8.7.0",
     "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -21,19 +21,19 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-    "Changelog": "1.8.6.0\n通用 → 视角切换 新增「上坐骑时自动切换到越肩」，默认关闭。下坐骑时恢复原视角，骑乘中手动切换过则保留最后的选择。\nGeneral → Perspective switching now includes Switch to shoulder view on mount (off by default). Dismounting restores your original view unless you switched views manually during the ride.",
+    "Changelog": "1.8.7.0\n飞行电影镜头的准星改为白点和两条随坐骑侧倾的短线。可选始终显示、仅移动时显示或关闭。电影镜头下的飞行晃动、跟随滞后和转弯惯性现在更明显。\nThe flight reticle now shows your bank with two white lines around a fixed dot. Choose Always visible, Only while moving, or Off. Cinematic flight now preserves more sway, follow lag and turn inertia.",
     "AcceptsFeedback": false,
     "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
     "ImageUrls": [
       "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-store-preview-v2.png"
     ],
-    "TestingAssemblyVersion": "1.8.6.0",
+    "TestingAssemblyVersion": "1.8.7.0",
     "TestingDalamudApiLevel": 15,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1797051691
+    "LastUpdate": 1797071710
   }
 ]

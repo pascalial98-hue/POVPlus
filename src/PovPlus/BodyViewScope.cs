@@ -28,26 +28,30 @@ internal readonly unsafe struct BodyViewScope
         active = true;
     }
 
-    internal BodyViewScope(SceneCamera* camera, Vector3 flightBank, Vector3 orbitOffset = default)
+    internal BodyViewScope(SceneCamera* camera, Vector3 flightBank, Vector3 orbitOffset = default,
+        Vector3 translation = default)
     {
-        if ((flightBank == Vector3.Zero && orbitOffset == Vector3.Zero) || camera == null || (camera->Flags & 1) == 0) return;
+        if ((flightBank == Vector3.Zero && orbitOffset == Vector3.Zero && translation == Vector3.Zero) ||
+            camera == null || (camera->Flags & 1) == 0 || !float.IsFinite(translation.LengthSquared())) return;
         var eye = (Vector3)camera->Position + orbitOffset;
         var forward = (Vector3)camera->LookAtVector - eye;
         var up = (Vector3)camera->Vector_1;
         var right = Vector3.Cross(forward, up);
         if (!float.IsFinite(right.LengthSquared()) || right.LengthSquared() < 1e-8f || forward.LengthSquared() < 1e-8f) return;
         var angle = Vector3.Dot(flightBank, Vector3.Normalize(right));
-        if (!float.IsFinite(angle) || (MathF.Abs(angle) < 1e-5f && orbitOffset == Vector3.Zero)) return;
-        // The flight arc is purely visual. Never leave its yaw or pitch in
-        // the logical camera used by movement and the next update.
+        if (!float.IsFinite(angle) || (MathF.Abs(angle) < 1e-5f && orbitOffset == Vector3.Zero && translation == Vector3.Zero)) return;
+        // Only the orbit changes aim. Move both endpoints equally for sway,
+        // then restore the native frame before the next movement update.
         originalEye = camera->Position;
-        appliedEye = eye;
-        movedEye = orbitOffset != Vector3.Zero;
-        originalLook = appliedLook = camera->LookAtVector;
+        appliedEye = eye + translation;
+        movedEye = orbitOffset != Vector3.Zero || translation != Vector3.Zero;
+        originalLook = camera->LookAtVector;
+        appliedLook = (Vector3)originalLook + translation;
         originalUp = camera->Vector_1;
         appliedUp = MathF.Abs(angle) < 1e-5f ? originalUp
             : Vector3.Transform(up, Quaternion.CreateFromAxisAngle(Vector3.Normalize(forward), angle));
         if (movedEye) camera->Position = appliedEye;
+        if (translation != Vector3.Zero) camera->LookAtVector = appliedLook;
         camera->Vector_1 = appliedUp;
         active = true;
     }

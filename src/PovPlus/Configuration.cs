@@ -14,6 +14,12 @@ public class Configuration : IPluginConfiguration
     public bool ShoulderCycleEnabled;
     public bool ShoulderOnMount;
     public bool ShoulderFlightFramingEnabled;
+    private FlightReticleMode flightReticle;
+    public FlightReticleMode ShoulderFlightReticle
+    {
+        get => flightReticle;
+        set => flightReticle = Enum.IsDefined(value) ? value : FlightReticleMode.Always;
+    }
     public float ShoulderFlightHorizontalPercent = ShoulderFlightFraming.DefaultHorizontal;
     public float ShoulderFlightVerticalPercent = ShoulderFlightFraming.DefaultVertical;
     public float ShoulderFlightFramingSeconds = ShoulderFlightFraming.DefaultSeconds;

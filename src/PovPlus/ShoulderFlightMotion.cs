@@ -9,6 +9,7 @@ internal sealed class ShoulderFlightMotion
     private Vector3? previous;
     private Vector3 velocity;
     private float phase, weatherPhase, weatherBlend;
+    private double airTime;
     internal Vector3 Travel { get; private set; }
     internal Vector3 Turn { get; private set; }
     internal Vector2 Sway { get; private set; }
@@ -21,6 +22,7 @@ internal sealed class ShoulderFlightMotion
         Travel = Turn = velocity = Bank = Vector3.Zero;
         Sway = Vector2.Zero;
         phase = weatherPhase = weatherBlend = 0;
+        airTime = 0;
     }
 
     // IDs from the game's Weather sheet, including variants of the same weather.
@@ -78,7 +80,18 @@ internal sealed class ShoulderFlightMotion
         var weight = Math.Clamp((speed - 0.6f) / 13, 0, 1);
         phase = (phase + MathF.Tau * (0.45f + 0.32f * weight) * dt) % MathF.Tau;
         var strength = weight * ShoulderRig.Bound(swayPercent, 0, 100, DefaultSway) / 100;
-        var wave = new Vector2(0.055f * MathF.Sin(phase), 0.05f * MathF.Sin(2 * phase + 0.5f) + 0.025f * MathF.Sin(phase));
+        Vector2 wave;
+        if (cinematic)
+        {
+            airTime += dt * (0.55 + 0.45 * weight);
+            // Broad lift and smaller, faster ripples. Keep both axes independent
+            // of the measured turn, even when flying perfectly straight.
+            wave = Airflow(airTime * 1.65, 0x317cU) * new Vector2(0.047f, 0.056f)
+                 + Airflow(airTime * 3.95, 0x72aeU) * new Vector2(0.019f, 0.030f);
+            wave /= MathF.Sqrt(1 + wave.LengthSquared() / (0.12f * 0.12f));
+        }
+        else
+            wave = new Vector2(0.055f * MathF.Sin(phase), 0.05f * MathF.Sin(2 * phase + 0.5f) + 0.025f * MathF.Sin(phase));
 
         // Isolate acceleration across the horizontal travel direction. Looking
         // around, accelerating in a straight line and climbing cannot initiate a bank.
@@ -93,26 +106,44 @@ internal sealed class ShoulderFlightMotion
             var acceleration = (velocity - prior) / dt;
             acceleration.Y = 0;
             lateral = acceleration - heading * Vector3.Dot(acceleration, heading);
+            var bank = lateral;
             if (cinematic)
             {
-                // Suppress small heading corrections before they feed bank,
-                // orbit and pullback. A deliberate bend keeps the full signal.
+                // Let the horizon lean into a gentle turn without making the
+                // look-ahead react to tiny heading corrections on a straight.
                 var rate = lateral.Length() / Math.Max(6, horizontalSpeed);
+                bank *= CameraTravelSpeed.SmoothRamp(rate, 0.05f, 0.10f);
                 lateral *= CameraTravelSpeed.SmoothRamp(rate, 0.07f, 0.20f);
             }
             var radians = ShoulderRig.Bound(bankDegrees, 0, MaxBankDegrees, DefaultBankDegrees) * (MathF.PI / 180);
-            target = lateral / Math.Max(12, lateral.Length()) * weight * radians;
+            target = bank / Math.Max(12, bank.Length()) * weight * radians;
         }
         Turn = lateral;
-        // No clock-driven horizontal weave during straight cinematic flight.
-        // Weather gusts remain independent and the ordinary flight rig is unchanged.
-        if (cinematic) wave.X *= CameraTravelSpeed.SmoothRamp(lateral.Length() / Math.Max(6, horizontalSpeed), 0.10f, 0.55f);
         Bank = Vector3.Lerp(Bank, target, 1 - MathF.Exp(-dt / 0.2f));
         if (target == Vector3.Zero && Bank.LengthSquared() < 1e-9f) Bank = Vector3.Zero;
 
         var gust = WeatherSway(weather, horizontalSpeed, lateral.Length(), dt);
         Sway = Vector2.Lerp(Sway, wave * strength + gust, 1 - MathF.Exp(-dt / 0.08f));
         return true;
+    }
+
+    // Smoothly interpolate differences between fixed noise samples. The
+    // differences telescope to zero over time, avoiding a persistent offset.
+    // Sampling by elapsed time keeps the pattern independent of frame rate.
+    private static Vector2 Airflow(double time, uint seed)
+    {
+        static Vector2 Sample(uint i)
+        {
+            uint h = unchecked((i ^ (i >> 16)) * 0x7feb352dU);
+            h = unchecked((h ^ (h >> 15)) * 0x846ca68bU);
+            h ^= h >> 16;
+            return new Vector2(h & 65535, h >> 16) / 32767.5f - Vector2.One;
+        }
+        var index = (uint)time;
+        var t = (float)(time - index);
+        var key = seed + index;
+        var middle = Sample(key + 1);
+        return Vector2.Lerp(middle - Sample(key), Sample(key + 2) - middle, t * t * (3 - 2 * t));
     }
 
     private Vector2 WeatherSway(float weather, float horizontalSpeed, float lateralAcceleration, float dt)

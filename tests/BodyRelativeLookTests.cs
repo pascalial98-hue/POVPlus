@@ -127,10 +127,27 @@ internal static partial class Program
                 scene.Vector_1.Equals(original.Vector_1) && Near(scene.ViewMatrix.M12, 0.25f),
                 "Flight orbit cannot feed the next movement frame, and leaves the rendered matrix intact");
         }
-        var changed = new BodyViewScope(&scene, Vector3.Zero, arc);
+        var breeze = new ShoulderFlightMotion();
+        for (var i = 0; i < 600; i++)
+        {
+            breeze.Update(new(0, 0, -0.25f * i), 1f / 60, true, 40, 7, 1, true);
+            var orbit = i < 300 ? Vector3.Zero : arc;
+            var shift = new Vector3(breeze.Sway, 0);
+            var visual = new BodyViewScope(&scene, Vector3.Zero, orbit, shift);
+            Check(Same(scene.Position, (Vector3)original.Position + orbit + shift) &&
+                Same(scene.LookAtVector, (Vector3)original.LookAtVector + shift) &&
+                Same((Vector3)scene.LookAtVector - (Vector3)scene.Position, Vector3.UnitZ - orbit),
+                "The air motion never changes the aim, with or without a turn orbit");
+            visual.Restore(&scene);
+            Check(scene.Position.Equals(original.Position) && scene.LookAtVector.Equals(original.LookAtVector) &&
+                scene.Vector_1.Equals(original.Vector_1), "No translation accumulates in the native flight camera");
+        }
+        var changed = new BodyViewScope(&scene, Vector3.Zero, arc, new(.02f, .01f, 0));
         scene.Position = new(8, 9, 10);
+        scene.LookAtVector = new(8, 9, 11);
         changed.Restore(&scene);
-        Check(Same(scene.Position, new(8, 9, 10)), "Flight restore respects an external change during the render");
+        Check(Same(scene.Position, new(8, 9, 10)) && Same(scene.LookAtVector, new(8, 9, 11)),
+            "Flight restore respects external changes to both endpoints during the render");
         scene = original;
         scene.LookAtVector = new(3, 3, 4);
         var sideView = new BodyViewScope(&scene, Vector3.UnitX * (5 * r));

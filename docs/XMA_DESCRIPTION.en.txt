@@ -9,7 +9,7 @@ FEATURES
 
 • Turn on Switch to shoulder view on mount under /pov → General → Perspective switching. This option is off by default. Mounting from first or third person switches to shoulder view. Dismounting restores your previous view unless you switched views manually during the ride.
 
-• Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns, opens up the view below during dives and keeps the reticle centered.
+• Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns and opens up the view below during dives. Two white lines tilt with your mount around a fixed center dot. Choose Always visible, Only while moving, or Off.
 
 • Manage camera setups on the Presets page in /pov. Presets include viewpoint calibration and first-person, on-foot and mounted shoulder settings. Import JSON and export one preset or all of them.
 

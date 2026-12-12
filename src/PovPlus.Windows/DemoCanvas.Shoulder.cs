@@ -168,7 +168,7 @@ internal readonly partial struct DemoCanvas
         }
         if (focus is DemoPart.All or DemoPart.Inertia or DemoPart.Distance)
         {
-            // The horizon moves first. The fixed center ring makes the slower
+            // The horizon moves first. The fixed center mark makes the slower
             // change of rider position and the changing scale easy to compare.
             var horizon = center + factor * direction * settings.Aim * .0015f - new Vector2(0, 10);
             var scale = 1 / (1 + settings.Pullback * pulse);
@@ -179,9 +179,11 @@ internal readonly partial struct DemoCanvas
         var radius = focus is DemoPart.Distance or DemoPart.All ? 9 / (1 + settings.Pullback * pulse) : 6;
         Circle(guide, 6, Ghost);
         Circle(rider, radius, Head);
-        Line(rider - new Vector2(radius * 2, 0), rider + new Vector2(radius * 2, 0), Head);
-        Circle(center, 3.5f, Camera);
-        Dot(center, 1.2f, Camera);
+        var bank = direction.X * pulse * 38 * Rad;
+        var wings = new Vector2(MathF.Cos(bank), MathF.Sin(bank)) * (radius * 2);
+        Line(rider - wings, rider + wings, Head);
+        if (c.ShoulderFlightReticle != FlightReticleMode.Off)
+            MainWindow.DrawBankMark(draw, P(center), scale * .43f, 1, bank);
     }
 
     private void Flight(Configuration c, bool glide, DemoPart focus, double seconds)

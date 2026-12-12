@@ -23,6 +23,7 @@ internal static unsafe class BodyRelativeLook
     internal static int Generation { get; private set; }
     internal static Quaternion WorldRotation { get; private set; } = Quaternion.Identity;
     internal static Quaternion RenderedRotation { get; private set; } = Quaternion.Identity;
+    internal static bool RenderAvailable => renderHook != null;
     internal static string Status => renderHook == null
         ? L.T("身体姿态视角不可用；其他第一人称功能仍可使用，请查看 Dalamud 日志。") : "";
 
