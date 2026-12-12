@@ -53,6 +53,25 @@ internal static partial class Program
             "Orbit and zoom remain untouched once in third person");
         Check(OnlyTransitionFieldsChanged(before, camera), "Native transition modifies no unrelated camera fields");
 
+        camera = before;
+        var firstDistance = camera.Distance;
+        Check(CalibrationCamera.EnsureThirdPerson(&camera) && CalibrationCamera.RestoreFirstPerson(&camera, firstDistance)
+            && SameCamera(before, camera), "A round trip from first person restores the saved zoom and input state");
+        camera = before;
+        CalibrationCamera.EnsureThirdPerson(&camera);
+        camera.Distance = 7.5f;
+        var prior = camera;
+        Check(!CalibrationCamera.RestoreFirstPerson(&camera, float.NaN) && SameCamera(prior, camera),
+            "Reject an invalid first-person distance without writing the camera");
+        Check(CalibrationCamera.RestoreFirstPerson(&camera, 0.08f) && Near(camera.SavedDistance, 7.5f) &&
+            Near(camera.Distance, 0.08f) && Near(camera.InterpDistance, 0.08f) &&
+            camera.ZoomMode == CameraZoomMode.FirstPerson, "Returning on foot keeps the ordinary third-person zoom");
+        camera = prior;
+        camera.IsEventCameraAutoControl = true;
+        var guarded = camera;
+        Check(!CalibrationCamera.RestoreFirstPerson(&camera, 0) && SameCamera(guarded, camera),
+            "An event camera cannot be switched on dismount");
+
         foreach (var saved in new[] { float.NaN, float.PositiveInfinity, -4, 0, 0.1f, 30, 5 })
         {
             camera = before; camera.SavedDistance = saved;

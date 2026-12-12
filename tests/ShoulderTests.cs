@@ -10,6 +10,7 @@ internal static partial class Program
         TestShoulderSpeedZoom();
         TestSpeedZoomTransitions();
         TestShoulderFreeLook();
+        TestMountPerspective();
         TestShoulderPerspectiveBlend();
         TestCameraLensOwnership();
         TestGlideLens();
@@ -73,6 +74,61 @@ internal static partial class Program
         Check(rig.Offset(0, 0, 0) == Vector3.Zero, "Suspending the game clears motion history");
         rig.Follow(new(float.NaN), 0.016f, 0.1f, 0.8f);
         Check(float.IsFinite(rig.Offset(0, float.NaN, float.NaN).Length()), "Corrupt positions and config keep the offset finite");
+    }
+
+    private static void TestMountPerspective()
+    {
+        const PovPerspective first = PovPerspective.FirstPerson, third = PovPerspective.ThirdPerson, shoulder = PovPerspective.Shoulder;
+        foreach (var from in new[] { third, first })
+        foreach (var include in new[] { false, true })
+        {
+            var cycle = new ShoulderCycle();
+            cycle.Configure(include, true);
+            Check(cycle.MountTarget(1, false, from) == null && !cycle.Active, "No action while on foot");
+            Check(cycle.MountTarget(2, true, from) == shoulder && cycle.MountTarget(3, true, from) == shoulder,
+                "A mount edge waits until permission is available");
+            cycle.CompleteMountSwitch(from, 0.08f);
+            cycle.Configure(include, true);
+            Check(cycle.Active && cycle.Automatic && cycle.MountTarget(4, true, shoulder) == null,
+                "Automatic entry works independently of the manual cycle");
+            cycle.SuspendMountDetection();
+            Check(cycle.MountTarget(5, true, shoulder) == null && cycle.Automatic, "Zone changes retain the automatic return");
+            Check(cycle.MountTarget(6, false, shoulder) == from && Near(cycle.FirstPersonDistance, 0.08f),
+                "Dismount selects the actual prior perspective");
+            cycle.CompleteMountSwitch(shoulder);
+            Check(!cycle.Active && !cycle.Automatic && cycle.MountTarget(7, false, from) == null,
+                "Dismount restores the original camera only once");
+
+            Check(cycle.MountTarget(8, true, from) == shoulder, "A second ride starts independently");
+            cycle.CompleteMountSwitch(from);
+            Check(cycle.AllowToggle(9, true, include) && !cycle.Active && !cycle.Automatic,
+                "Manual input cancels the return immediately");
+            Check(cycle.AllowToggle(9, true, include) && cycle.MountTarget(10, true, first) == null,
+                "No re-entry after manual choice, even with duplicate permission queries");
+            Check(cycle.AllowToggle(11, false, include), "Return to third person during the ride");
+            if (include) Check(!cycle.AllowToggle(12, true) && cycle.Active, "Manual shoulder re-entry");
+            Check(cycle.MountTarget(13, false, include ? shoulder : third) == null && cycle.Active == include,
+                "A later manual shoulder choice also survives dismount");
+            cycle.Reset();
+            Check(!cycle.Active && !cycle.Automatic && cycle.MountTarget(14, true, from) == null,
+                "Loading, enabling or logging in while already mounted does not fabricate a mount edge");
+        }
+
+        var manual = new ShoulderCycle();
+        manual.Configure(true, true);
+        Check(!manual.AllowToggle(1, true) && manual.MountTarget(2, false, shoulder) == null &&
+            manual.MountTarget(3, true, shoulder) == null && manual.MountTarget(4, false, shoulder) == null && manual.Active,
+            "Walking shoulder view survives both edges untouched");
+        manual.Reset();
+        manual.MountTarget(5, false, first);
+        Check(manual.AllowToggle(6, false) && manual.MountTarget(6, true, third) == null &&
+            manual.MountTarget(7, true, third) == null, "Manual input wins a simultaneous mount");
+        manual.MountTarget(8, false, third);
+        manual.SuspendMountDetection();
+        Check(manual.MountTarget(9, true, third) == null, "Resume from an event camera does not claim a ride");
+        manual.CompleteMountSwitch(first);
+        manual.Configure(false, false);
+        Check(!manual.Active && !manual.Automatic, "Disabling both options releases an automatic selection");
     }
 
     private static void TestFlightSwayAndBank()

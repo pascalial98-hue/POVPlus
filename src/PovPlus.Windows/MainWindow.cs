@@ -215,8 +215,15 @@ public partial class MainWindow : Window, IDisposable
         Card("视角切换", () =>
         {
             Toggle("将越肩视角加入视角切换循环", ref Config.ShoulderCycleEnabled);
+            Toggle("上坐骑时自动切换到越肩", ref Config.ShoulderOnMount,
+                "从第一或第三人称上坐骑时切到越肩，下坐骑后恢复原视角。骑乘中手动切换过视角则保留你的选择。无需将越肩加入切换循环。");
             Slider("视角切换过渡时间（秒）", ref Config.PerspectiveTransitionSeconds, 0, ShoulderPerspectiveBlend.MaxDuration, ShoulderPerspectiveBlend.DefaultDuration, "%.2f s");
-        }, () => { Config.ShoulderCycleEnabled = Factory.ShoulderCycleEnabled; Config.PerspectiveTransitionSeconds = Factory.PerspectiveTransitionSeconds; },
+        }, () =>
+        {
+            Config.ShoulderCycleEnabled = Factory.ShoulderCycleEnabled;
+            Config.ShoulderOnMount = Factory.ShoulderOnMount;
+            Config.PerspectiveTransitionSeconds = Factory.PerspectiveTransitionSeconds;
+        },
         "开启越肩后，按游戏的视角切换键可依次切换第三人称、越肩和第一人称。");
         Card("高级", () =>
         {
@@ -263,11 +270,11 @@ public partial class MainWindow : Window, IDisposable
         SettingsUi.Card(title, body, reset == null ? null : () => { reset(); Config.Save(); }, help, enabled, flip, switchKey, blocked, jump, headerAction, disclosure, demo == DemoGroup.None ? null : hoverDemo);
         hoverDemo.Bind(DemoGroup.None, false, null);
     }
-    private void Toggle(string key, ref bool value)
+    private void Toggle(string key, ref bool value, string help = null)
     {
         var current = value; bool clicked = false;
         ImGui.PushID(key);
-        bool labelClicked = SettingsUi.Row(key, () => clicked = SettingsUi.Pill("##enabled", current, key), SettingsUi.Em * 2.05f, demo: hoverDemo);
+        bool labelClicked = SettingsUi.Row(key, () => clicked = SettingsUi.Pill("##enabled", current, key), SettingsUi.Em * 2.05f, help, hoverDemo);
         clicked |= labelClicked;
         ImGui.PopID();
         if (clicked) { value = !value; Config.Save(); }

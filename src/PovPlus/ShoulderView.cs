@@ -66,7 +66,8 @@ internal sealed unsafe class ShoulderView : IDisposable
     private long? saveDistanceAt;
     private uint? motionFrame;
     private nint actor;
-    internal bool Active => Config.ShoulderCycleEnabled && cycle.Active && actor != 0 && !Failed;
+    internal bool Active => cycle.Active && actor != 0 && !Failed &&
+        (Config.ShoulderCycleEnabled || (Config.ShoulderOnMount && cycle.Automatic));
     internal bool Failed { get; private set; }
     internal bool FreeLookUnavailable => movementYaw == null;
     private static Configuration Config => Plugin.P.Configuration;
@@ -292,7 +293,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (framework == null || !ValidZoomBounds()) return native;
             var from = CurrentPerspective();
             var wasActive = cycle.Active;
-            var allow = !Config.ShoulderCycleEnabled || cycle.AllowToggle(framework->FrameCounter, camera->mode == 1);
+            var allow = cycle.AllowToggle(framework->FrameCounter, camera->mode == 1, Config.ShoulderCycleEnabled);
             var enteredShoulder = !wasActive && cycle.Active;
             var managed = false;
             if ((allow || enteredShoulder) && perspectiveRequestFrame != framework->FrameCounter)
@@ -304,8 +305,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (enteredShoulder)
             {
                 Attach(managed);
-                if (playPerspectiveSound != null && framework->SoundManager != null)
-                    playPerspectiveSound(framework->SoundManager, PerspectiveSoundId, 1);
+                PlaySwitchSound(framework);
             }
             else if (wasActive && !cycle.Active && actor != 0)
             {
@@ -314,6 +314,46 @@ internal sealed unsafe class ShoulderView : IDisposable
             return allow ? native : (byte)0;
         }
         catch (Exception ex) { Stop(ex); return native; }
+    }
+
+    private void PlaySwitchSound(Framework* framework)
+    {
+        if (playPerspectiveSound != null && framework->SoundManager != null)
+            playPerspectiveSound(framework->SoundManager, PerspectiveSoundId, 1);
+    }
+
+    private void UpdateMountSwitch()
+    {
+        var framework = Framework.Instance();
+        if (framework == null) return;
+        var frame = framework->FrameCounter;
+        var from = owner->mode == 0 ? PovPerspective.FirstPerson :
+            cycle.Active ? PovPerspective.Shoulder : PovPerspective.ThirdPerson;
+        var target = cycle.MountTarget(frame, IsRiding(), from);
+        if (target == null || !ValidZoomBounds() || InputManager.Instance()->GetInputStatus(TogglePerspective) ||
+            gate.Original(owner) == 0) return;
+
+        var camera = (Camera*)owner;
+        if (target == PovPerspective.Shoulder)
+        {
+            var distance = camera->Distance;
+            if (!float.IsFinite(distance) || !CalibrationCamera.EnsureThirdPerson(camera)) return;
+            // The solved scene still contains the old eye. Use it as the
+            // start of one continuous route, including first person -> shoulder.
+            var managed = BeginPerspective(frame, from, PovPerspective.Shoulder);
+            cycle.CompleteMountSwitch(from, distance);
+            Attach(managed);
+        }
+        else
+        {
+            BeginPerspective(frame, from, target.Value);
+            RestoreZoom();
+            if (target == PovPerspective.FirstPerson &&
+                !CalibrationCamera.RestoreFirstPerson(camera, cycle.FirstPersonDistance))
+                perspective.Reset();
+            cycle.CompleteMountSwitch(from);
+        }
+        PlaySwitchSound(framework);
     }
 
     private static double PerspectiveTime() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
@@ -500,18 +540,20 @@ internal sealed unsafe class ShoulderView : IDisposable
     internal void Update()
     {
         if (saveDistanceAt <= Environment.TickCount64) SaveDistance();
-        if (!cycle.Active || Failed)
-        {
-            if (actor != 0) RestoreZoom();
-            return;
-        }
+        if (Failed) return;
         try
         {
-            if (!InWorld())
+            if ((cycle.Active || Config.ShoulderOnMount) && !InWorld())
             {
                 // The destination can replace both the local actor and the world
                 // camera. Keep only the mode selection while no player camera is ready.
                 Suspend();
+                return;
+            }
+            if (Config.ShoulderOnMount) UpdateMountSwitch();
+            if (!cycle.Active)
+            {
+                if (actor != 0) RestoreZoom();
                 return;
             }
             if (owner->mode != 1)
@@ -696,6 +738,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void Suspend()
     {
+        cycle.SuspendMountDetection();
         perspective.Reset();
         if (actor != 0) RestoreZoom(preserveExternal: true);
     }

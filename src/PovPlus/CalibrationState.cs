@@ -46,4 +46,16 @@ internal static unsafe class CalibrationCamera
         camera->ZoomMode = CameraZoomMode.ThirdPerson;
         return true;
     }
+
+    // Called only after the shoulder rig has put the ordinary orbit back.
+    // Keep that distance for the next manual switch out of first person.
+    internal static bool RestoreFirstPerson(Camera* camera, float distance)
+    {
+        if (camera == null || camera->ZoomMode != CameraZoomMode.ThirdPerson || camera->IsEventCameraAutoControl ||
+            !float.IsFinite(distance) || !float.IsFinite(camera->Distance) || camera->Distance <= 0) return false;
+        camera->SavedDistance = camera->Distance;
+        camera->Distance = camera->InterpDistance = distance;
+        camera->ZoomMode = CameraZoomMode.FirstPerson;
+        return true;
+    }
 }

@@ -171,18 +171,67 @@ internal sealed class ShoulderCycle
     private uint? lastFrame;
     private bool allowNative;
     internal bool Active { get; private set; }
+    private bool? wasRiding;
+    private PovPerspective? restore;
+    internal bool Automatic => restore.HasValue;
+    internal float FirstPersonDistance { get; private set; }
 
-    internal bool AllowToggle(uint frame, bool thirdPerson)
+    internal void Configure(bool includeShoulder, bool onMount)
+    {
+        if (!onMount)
+        {
+            wasRiding = null;
+            restore = null;
+        }
+        if (!includeShoulder && !Automatic) Active = false;
+    }
+
+    internal bool AllowToggle(uint frame, bool thirdPerson, bool includeShoulder = true)
     {
         if (lastFrame == frame) return allowNative;
         lastFrame = frame;
-        Active = thirdPerson && !Active;
+        // The first deliberate toggle cancels the return for the entire ride,
+        // even if the player later cycles back to shoulder view.
+        restore = null;
+        Active = includeShoulder && thirdPerson && !Active;
         return allowNative = !Active;
+    }
+
+    // Only consume a mount edge when the switch succeeds. Camera permission
+    // may be temporarily unavailable during the mounting animation.
+    internal PovPerspective? MountTarget(uint frame, bool riding, PovPerspective current)
+    {
+        if (wasRiding == riding) return null;
+        if (wasRiding.HasValue && lastFrame != frame)
+        {
+            if (riding && current != PovPerspective.Shoulder && !Active) return PovPerspective.Shoulder;
+            if (!riding && current == PovPerspective.Shoulder && Automatic) return restore;
+        }
+        wasRiding = riding;
+        return null;
+    }
+
+    internal void CompleteMountSwitch(PovPerspective from, float firstPersonDistance = 0)
+    {
+        Active = from != PovPerspective.Shoulder;
+        wasRiding = Active;
+        restore = Active ? from : null;
+        FirstPersonDistance = firstPersonDistance;
+    }
+
+    // Do not interpret a login, loading screen or the end of GPose as mounting.
+    // Keep a return that is already owned by this ride across a zone change.
+    internal void SuspendMountDetection()
+    {
+        if (!Automatic) wasRiding = null;
     }
 
     internal void Reset()
     {
         Active = false;
         lastFrame = null;
+        wasRiding = null;
+        restore = null;
+        FirstPersonDistance = 0;
     }
 }

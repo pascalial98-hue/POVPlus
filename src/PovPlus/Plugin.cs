@@ -133,8 +133,8 @@ public class Plugin : IDalamudPlugin, IDisposable
 	private void Tick(object framework)
 	{
         if (disposed) return;
-        if (!Configuration.Setting_ModEnabled || !Configuration.ShoulderCycleEnabled)
-            shoulderCycle.Reset();
+        if (!Configuration.Setting_ModEnabled) shoulderCycle.Reset();
+        else shoulderCycle.Configure(Configuration.ShoulderCycleEnabled, Configuration.ShoulderOnMount);
         if (initialized && !POVCameraFunctionality.RuntimeCameraMatches()) initialization.Reset(CleanupRuntime);
         if (!initialization.Ensure(Environment.TickCount64, RuntimeAvailable, Initialize, CleanupRuntime,
             ex => Service.Log.Error(ex, "POV+ runtime initialization failed; retrying after login readiness."))) return;

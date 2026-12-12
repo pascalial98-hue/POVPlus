@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 1.8.6.0 — 2026-12-12
+
+- 在 `/pov` → 通用 → 视角切换 中新增「上坐骑时自动切换到越肩」，默认关闭。开启后，从第一人称或普通第三人称上坐骑会自动切到越肩，下坐骑时恢复原视角。<br>
+  Enable **Switch to shoulder view on mount** under `/pov` → General → Perspective switching. This option is off by default. Mounting from first or third person switches to shoulder view, and dismounting restores your previous view.
+
+- 骑乘中只要手动切过视角，下坐骑时就保留最后的选择。用滚轮调距离或按住左键自由观察，仍会在下坐骑时恢复原视角。<br>
+  If you switch views manually during a ride, you keep your last choice when you dismount. Adjusting zoom or holding the left mouse button to look around still lets the camera return to your original view.
+
+- 可以只在上坐骑时启用越肩，无需改动平时的视角切换循环。开关随镜头预设保存。<br>
+  Keep your usual perspective cycle and use shoulder view only when mounted. Camera presets save this preference.
+
 ## 1.8.5.0 — 2026-12-12
 
 - 新增「飞行电影镜头」，默认关闭。将越肩视角加入视角切换循环后，在 `/pov` → 骑乘越肩 → 飞行 中开启。飞行时准星固定在画面中央。<br>

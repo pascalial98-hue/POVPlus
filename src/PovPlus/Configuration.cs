@@ -12,6 +12,7 @@ public class Configuration : IPluginConfiguration
     public PluginLanguage Language = PluginLanguage.Bilingual;
     public List<CameraPreset> Presets { get; set; } = new();
     public bool ShoulderCycleEnabled;
+    public bool ShoulderOnMount;
     public bool ShoulderFlightFramingEnabled;
     public float ShoulderFlightHorizontalPercent = ShoulderFlightFraming.DefaultHorizontal;
     public float ShoulderFlightVerticalPercent = ShoulderFlightFraming.DefaultVertical;

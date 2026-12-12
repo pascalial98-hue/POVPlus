@@ -44,7 +44,7 @@ internal static class CameraPresets
             nameof(Configuration.FirstPersonHeadHideDistance), nameof(Configuration.FirstPersonHeadShowDistance), nameof(Configuration.FirstPersonPreserveHair),
             nameof(Configuration.FirstPersonPreserveEars), nameof(Configuration.FirstPersonDetailHideRadius), nameof(Configuration.FirstPersonKeepNearObjects),
             nameof(Configuration.FirstPersonReduceSelfVfx), nameof(Configuration.FirstPersonVfxRadius), nameof(Configuration.FirstPersonVfxOpacity),
-            nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.PerspectiveTransitionSeconds),
+            nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.ShoulderOnMount), nameof(Configuration.PerspectiveTransitionSeconds),
             nameof(Configuration.ShoulderSide), nameof(Configuration.ShoulderHeight), nameof(Configuration.ShoulderDistance),
             nameof(Configuration.ShoulderMinDistance), nameof(Configuration.ShoulderMaxDistance), nameof(Configuration.ShoulderSpeedZoomEnabled),
             nameof(Configuration.ShoulderSpeedZoomDistance), nameof(Configuration.ShoulderSpeedZoomEnterSeconds),
