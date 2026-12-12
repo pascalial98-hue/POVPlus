@@ -115,6 +115,23 @@ internal static partial class Program
             "Shoulder bank tilts the camera up vector toward the turn while preserving aim and eye position");
         banking.Restore(&scene);
         Check(scene.Vector_1.Equals(original.Vector_1), "Restoring flight bank leaves no roll in the next perspective");
+        var arc = new Vector3(-0.28f, 0.04f, 0.02f);
+        for (int i = 0; i < 180; i++)
+        {
+            var visual = new BodyViewScope(&scene, i % 2 == 0 ? Vector3.Zero : Vector3.UnitX * (7 * r), arc);
+            Check(Same(scene.Position, (Vector3)original.Position + arc) && scene.LookAtVector.Equals(original.LookAtVector),
+                "Render sees the orbit around the original pivot with or without bank");
+            scene.ViewMatrix.M12 = 0.25f;
+            visual.Restore(&scene);
+            Check(scene.Position.Equals(original.Position) && scene.LookAtVector.Equals(original.LookAtVector) &&
+                scene.Vector_1.Equals(original.Vector_1) && Near(scene.ViewMatrix.M12, 0.25f),
+                "Flight orbit cannot feed the next movement frame, and leaves the rendered matrix intact");
+        }
+        var changed = new BodyViewScope(&scene, Vector3.Zero, arc);
+        scene.Position = new(8, 9, 10);
+        changed.Restore(&scene);
+        Check(Same(scene.Position, new(8, 9, 10)), "Flight restore respects an external change during the render");
+        scene = original;
         scene.LookAtVector = new(3, 3, 4);
         var sideView = new BodyViewScope(&scene, Vector3.UnitX * (5 * r));
         Check(scene.Vector_1.Equals(original.Vector_1), "Looking along the turn acceleration produces no sideways screen roll");

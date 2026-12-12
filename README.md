@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 1.8.4.0** · [English only](README.en.md)
+**中文 / English · 1.8.5.0** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服第一人称增强分支。<br>
 An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
@@ -14,6 +14,9 @@ Look down to see your body and clothes, look around naturally, and adjust the vi
 CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.4.2. International clients have not been verified.
 
 ## 功能 / Features
+
+- 在 /pov → 骑乘越肩 → 飞行 中开启「飞行电影镜头」（默认关闭）。镜头会提前看向弯道，俯冲时留出下方视野，画面中央保留固定准星。<br>
+  Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns, opens up the view below during dives and keeps the reticle centered.
 
 - 在「构图」页点选相机，拖动三轴调整步行或骑乘越肩的位置。在「视点与跟随」悬停「身体姿态」，可以对照弯腰和跑动时的镜头朝向。<br>
   Select the camera in Framing and drag its axes to position your on-foot or mounted shoulder camera. Hover over Body-relative view in View & tracking to compare camera direction when bowing and running.

@@ -7,6 +7,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 
 FEATURES
 
+• Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns, opens up the view below during dives and keeps the reticle centered.
+
 • Manage camera setups on the Presets page in /pov. Presets include viewpoint calibration and first-person, on-foot and mounted shoulder settings. Import JSON and export one preset or all of them.
 
 • Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.

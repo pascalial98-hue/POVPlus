@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
 
 namespace PovPlus.Windows;
 
@@ -132,8 +133,47 @@ public partial class MainWindow
         }, () => { p.Enabled = d.Enabled; p.Side = d.Side; p.Height = d.Height; p.Distance = d.Distance; p.EnterSeconds = d.EnterSeconds; p.ExitSeconds = d.ExitSeconds; },
         "战斗中滚轮范围随额外距离平移。脱战时移除偏移，保留你手动滚轮调整的距离。", p.Enabled, () => { p.Enabled = !p.Enabled; Config.Save(); }, "进战时叠加越肩镜头调整", demo: DemoGroup.Combat);
     }
+    internal static void DrawFlightReticle()
+    {
+        // Use the game viewport rather than the current UI window or the
+        // camera projection. The reference stays still through bank and sway.
+        var viewport = ImGui.GetMainViewport();
+        var center = viewport.Pos + viewport.Size * 0.5f;
+        var scale = ImGuiHelpers.GlobalScale;
+        var draw = ImGui.GetBackgroundDrawList(viewport);
+        draw.AddCircle(center, 6 * scale, 0xa8000000, 32, 3 * scale);
+        draw.AddCircle(center, 6 * scale, 0xd9ffffff, 32, 1.25f * scale);
+        draw.AddCircleFilled(center, 2.5f * scale, 0xb0000000, 16);
+        draw.AddCircleFilled(center, 1.5f * scale, 0xf2ffffff, 16);
+    }
+
     private void DrawShoulderFlight()
     {
+        Card("飞行电影镜头", () =>
+        {
+            Slider("平飞时人物位置", ref Config.ShoulderFlightLevelPercent, ShoulderFlightFraming.MinLevel,
+                ShoulderFlightFraming.MaxLevel, ShoulderFlightFraming.DefaultLevel, "%.0f%%");
+            Slider("水平留白", ref Config.ShoulderFlightHorizontalPercent, 0, ShoulderFlightFraming.MaxPercent,
+                ShoulderFlightFraming.DefaultHorizontal, "%.0f%%");
+            Slider("垂直留白", ref Config.ShoulderFlightVerticalPercent, 0, ShoulderFlightFraming.MaxPercent,
+                ShoulderFlightFraming.DefaultVertical, "%.0f%%");
+            Slider("构图过渡时间", ref Config.ShoulderFlightFramingSeconds, ShoulderFlightFraming.MinSeconds,
+                ShoulderFlightFraming.MaxSeconds, ShoulderFlightFraming.DefaultSeconds, "%.2f s");
+            Slider("镜头前瞻强度", ref Config.ShoulderFlightAimPercent, 0, 100, ShoulderFlightFraming.DefaultAim, "%.0f%%");
+            Slider("机动额外拉远", ref Config.ShoulderFlightPullback, 0, ShoulderFlightFraming.MaxPullback,
+                ShoulderFlightFraming.DefaultPullback, "%.2f m");
+        }, () =>
+        {
+            Config.ShoulderFlightFramingEnabled = false;
+            Config.ShoulderFlightHorizontalPercent = Factory.ShoulderFlightHorizontalPercent;
+            Config.ShoulderFlightVerticalPercent = Factory.ShoulderFlightVerticalPercent;
+            Config.ShoulderFlightFramingSeconds = Factory.ShoulderFlightFramingSeconds;
+            Config.ShoulderFlightLevelPercent = Factory.ShoulderFlightLevelPercent;
+            Config.ShoulderFlightAimPercent = Factory.ShoulderFlightAimPercent;
+            Config.ShoulderFlightPullback = Factory.ShoulderFlightPullback;
+        }, "平飞位置从画面顶部算起，50% 为居中。转弯和升降时镜头先看向前方，人物随后摆动。准星固定在中央，自由观察暂停换边，悬停回到原肩位。",
+        Config.ShoulderFlightFramingEnabled, () => { Config.ShoulderFlightFramingEnabled = !Config.ShoulderFlightFramingEnabled; Config.Save(); },
+        demo: DemoGroup.FlightFraming);
         Card("启用飞行晃动与侧倾", () =>
         {
             Slider("飞行晃动强度", ref Config.ShoulderFlightSwayPercent, 0, 100, ShoulderFlightMotion.DefaultSway, "%.0f%%");

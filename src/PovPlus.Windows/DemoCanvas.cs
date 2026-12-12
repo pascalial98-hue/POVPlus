@@ -37,6 +37,7 @@ internal readonly partial struct DemoCanvas
             case DemoGroup.Limits: Limits(c, part, phase); break;
             case DemoGroup.Follow: Follow(c, part, phase); break;
             case DemoGroup.BodyPose: BodyPose(c, phase); break;
+            case DemoGroup.FlightFraming: FlightFraming(c, part, seconds); break;
             case DemoGroup.Combat: Combat(c, part, seconds); break;
             case DemoGroup.Motion:
             case DemoGroup.Speed: Motion(c, riding, group == DemoGroup.Speed, part, seconds); break;

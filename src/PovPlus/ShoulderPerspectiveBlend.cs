@@ -23,6 +23,7 @@ internal sealed class ShoulderPerspectiveBlend
     private (float Weight, float Yaw)? renderedPose;
 
     internal bool Active => destination.HasValue;
+    internal float ShoulderWeight => destination == PovPerspective.Shoulder ? renderedPose?.Weight ?? 0f : 1f;
     internal bool ActiveFor(PovPerspective mode) => destination == mode;
     internal static float SanitizeDuration(float seconds) => ShoulderRig.Bound(seconds, 0, MaxDuration, DefaultDuration);
 

@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 1.8.5.0 — 2026-12-12
+
+- 新增「飞行电影镜头」，默认关闭。将越肩视角加入视角切换循环后，在 `/pov` → 骑乘越肩 → 飞行 中开启。飞行时准星固定在画面中央。<br>
+  Cinematic flight is off by default. Add shoulder view to the camera cycle, then enable Cinematic flight under `/pov` → Mounted camera → Flight. The reticle stays centered while airborne.
+
+- 镜头会提前看向弯道，出弯时带着惯性回正。爬升和俯冲时，人物的位置随飞行方向上下移动。直飞时过滤细微的方向变化，减少左右摆动。<br>
+  The camera looks into turns and eases back as you straighten out. Climbing and diving shift the rider vertically. Small course corrections are filtered to reduce side-to-side motion in straight flight.
+
+- 可调整平飞时的人物位置、水平和垂直留白、过渡时间、前瞻强度及机动时的额外拉远。这些设置随预设保存。自由观察时暂停换边，悬停后回到原肩位。<br>
+  Presets save your level flight position, horizontal and vertical lead room, transition time, look-ahead strength and maneuver pullback. Free look pauses side changes. Hovering restores your usual shoulder position.
+
 ## 1.8.4.0 — 2026-12-07
 
 - 设置页采用图标的深蓝、金色和青蓝配色。游戏窗口内可以透过毛玻璃看到场景；拖动标题栏时，侧栏、控件和点击区域同步移动。<br>

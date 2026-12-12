@@ -4,7 +4,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace PovPlus.Windows;
 
-internal enum DemoGroup { None, Offset, Framing, Combat, Lean, Limits, Follow, Motion, Speed, Flight, Glide, BodyPose }
+internal enum DemoGroup { None, Offset, Framing, Combat, Lean, Limits, Follow, Motion, Speed, Flight, Glide, BodyPose, FlightFraming }
 internal enum DemoPart { All, X, Y, Z, Roll, Range, Up, Down, Zone, ForwardAngle, SideAngle, Sensitivity, Lag, Distance, Vertical, Inertia, Recovery, Enter, Exit, Weather, Sway, Fov, EnterDelay, ExitDelay }
 
 // Each settings window owns one clock. An item must be hovered in consecutive
@@ -69,6 +69,14 @@ internal sealed class HoverDemo
         var label = part == DemoPart.All ? "" : SettingsUi.Both(hoveredKey);
         if (reading != null) label += "   " + reading;
         var copy = hoveredHelp;
+        if (hoveredGroup == DemoGroup.FlightFraming)
+            copy = hoveredKey switch
+            {
+                "镜头前瞻强度" => "转弯和升降时，镜头沿弧线提前看向飞行方向。设为 0 只移动构图。",
+                "机动额外拉远" => "加速、急转或俯冲时额外拉远，与速度拉远叠加。设为 0 关闭。",
+                "构图过渡时间" => "时间越长，人物换边越慢，出弯后保留的惯性越明显。",
+                _ => copy
+            };
         if (hoveredGroup == DemoGroup.Framing && part is not (DemoPart.Range or DemoPart.All))
             copy = "金色相机沿选中的方向移动，淡色圆环标出默认位置。";
         if (hoveredGroup == DemoGroup.Offset && DemoCanvas.OffsetIsZero(DemoCanvas.EyeOffsets(config, draftOffsets), part) && config.HoverDemosEnabled)
@@ -135,6 +143,12 @@ internal sealed class HoverDemo
         "进战过渡时间（秒）" or "速度拉远过渡（秒）" or "滑翔进入过渡（秒）" => DemoPart.Enter,
         "脱战过渡时间（秒）" or "速度收回过渡（秒）" or "滑翔退出过渡（秒）" => DemoPart.Exit,
         "飞行晃动强度" => DemoPart.Sway,
+        "水平留白" => DemoPart.X,
+        "垂直留白" => DemoPart.Y,
+        "平飞时人物位置" => DemoPart.Vertical,
+        "镜头前瞻强度" => DemoPart.Inertia,
+        "机动额外拉远" => DemoPart.Distance,
+        "构图过渡时间" => DemoPart.Recovery,
         "天气额外晃动强度" => DemoPart.Weather,
         "滑翔额外视场角" => DemoPart.Fov,
         _ => DemoPart.All

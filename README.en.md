@@ -6,7 +6,7 @@
 
 See your body and mount in first person, turn and lean naturally, and keep your head's shadow.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.4.0**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.5.0**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
@@ -33,6 +33,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | --- | --- |
 | 3D framing and animated help | Select the camera in Framing and drag its axes to set side, height and distance. Hover over Body-relative view to compare a standing bow with a running lean. |
 | Optional shoulder view | Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default. |
+| Cinematic flight | Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns, opens up the view below during dives and keeps the reticle centered. |
 | Perspective transitions | Set one duration for all three views, with 1.20 seconds as the default. Enter from in front of the face and exit over the head. |
 | Speed-based first-person FOV | Add up to 30° of FOV during Peloton, Jog, Sprint and fast mounted travel. The extra FOV scales with actual speed. |
 | On-foot and mounted cameras | On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway. |

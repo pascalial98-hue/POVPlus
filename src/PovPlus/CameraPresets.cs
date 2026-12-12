@@ -50,6 +50,10 @@ internal static class CameraPresets
             nameof(Configuration.ShoulderSpeedZoomDistance), nameof(Configuration.ShoulderSpeedZoomEnterSeconds),
             nameof(Configuration.ShoulderSpeedZoomExitSeconds), nameof(Configuration.ShoulderLag), nameof(Configuration.ShoulderMaxLag),
             nameof(Configuration.ShoulderVerticalLagPercent), nameof(Configuration.MountedShoulder), nameof(Configuration.CombatShoulder),
+            nameof(Configuration.ShoulderFlightFramingEnabled), nameof(Configuration.ShoulderFlightHorizontalPercent),
+            nameof(Configuration.ShoulderFlightVerticalPercent), nameof(Configuration.ShoulderFlightFramingSeconds),
+            nameof(Configuration.ShoulderFlightLevelPercent), nameof(Configuration.ShoulderFlightAimPercent),
+            nameof(Configuration.ShoulderFlightPullback),
             nameof(Configuration.ShoulderFlightMotionEnabled), nameof(Configuration.ShoulderFlightSwayPercent), nameof(Configuration.ShoulderFlightBankDegrees),
             nameof(Configuration.ShoulderFlightWeatherPercent),
             nameof(Configuration.ShoulderGlideFovEnabled), nameof(Configuration.ShoulderGlideFovDegrees), nameof(Configuration.ShoulderGlideEnterDelay),
@@ -105,6 +109,12 @@ internal static class CameraPresets
         config.CameraNearPlane = NearPlanePatch.Sanitize(config.CameraNearPlane);
         config.PerspectiveTransitionSeconds = ShoulderPerspectiveBlend.SanitizeDuration(config.PerspectiveTransitionSeconds);
         config.ShoulderFlightWeatherPercent = ShoulderRig.Bound(config.ShoulderFlightWeatherPercent, 0, 100, 0);
+        config.ShoulderFlightHorizontalPercent = Math.Clamp(config.ShoulderFlightHorizontalPercent, 0, ShoulderFlightFraming.MaxPercent);
+        config.ShoulderFlightVerticalPercent = Math.Clamp(config.ShoulderFlightVerticalPercent, 0, ShoulderFlightFraming.MaxPercent);
+        config.ShoulderFlightFramingSeconds = Math.Clamp(config.ShoulderFlightFramingSeconds, ShoulderFlightFraming.MinSeconds, ShoulderFlightFraming.MaxSeconds);
+        config.ShoulderFlightLevelPercent = Math.Clamp(config.ShoulderFlightLevelPercent, ShoulderFlightFraming.MinLevel, ShoulderFlightFraming.MaxLevel);
+        config.ShoulderFlightAimPercent = Math.Clamp(config.ShoulderFlightAimPercent, 0, 100);
+        config.ShoulderFlightPullback = Math.Clamp(config.ShoulderFlightPullback, 0, ShoulderFlightFraming.MaxPullback);
         config.Settings_YawSmoothing = Math.Clamp(config.Settings_YawSmoothing, 0, 100);
         config.Settings_PitchSmoothing = Math.Clamp(config.Settings_PitchSmoothing, 0, 100);
         config.Settings_RollSmoothing = Math.Clamp(config.Settings_RollSmoothing, 0, 100);

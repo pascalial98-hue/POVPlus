@@ -9,6 +9,8 @@ internal sealed class ShoulderFlightMotion
     private Vector3? previous;
     private Vector3 velocity;
     private float phase, weatherPhase, weatherBlend;
+    internal Vector3 Travel { get; private set; }
+    internal Vector3 Turn { get; private set; }
     internal Vector2 Sway { get; private set; }
     // Horizontal vector pointing into the turn; its magnitude is the roll in radians.
     internal Vector3 Bank { get; private set; }
@@ -16,7 +18,7 @@ internal sealed class ShoulderFlightMotion
     internal void Reset()
     {
         previous = null;
-        velocity = Bank = Vector3.Zero;
+        Travel = Turn = velocity = Bank = Vector3.Zero;
         Sway = Vector2.Zero;
         phase = weatherPhase = weatherBlend = 0;
     }
@@ -36,24 +38,25 @@ internal sealed class ShoulderFlightMotion
         _ => 0
     };
 
-    internal void Update(Vector3 position, float dt, bool airborne, float swayPercent, float bankDegrees, float weather = 0)
+    internal bool Update(Vector3 position, float dt, bool airborne, float swayPercent, float bankDegrees,
+        float weather = 0, bool cinematic = false)
     {
         if (!float.IsFinite(position.LengthSquared()) || !float.IsFinite(dt) || dt < 0 || dt > 0.25f)
         {
             Reset();
-            return;
+            return false;
         }
-        if (dt == 0) return;
+        if (dt == 0) return true;
         if (!airborne)
         {
             previous = null;
-            velocity = Vector3.Zero;
+            Travel = Turn = velocity = Vector3.Zero;
             weatherPhase = weatherBlend = 0;
             var decay = MathF.Exp(-dt / 0.12f);
             Sway *= decay;
             Bank *= decay;
             if (Sway.LengthSquared() + Bank.LengthSquared() < 1e-8f) Reset();
-            return;
+            return true;
         }
 
         var delta = position - previous.GetValueOrDefault(position);
@@ -62,11 +65,15 @@ internal sealed class ShoulderFlightMotion
         {
             Reset();
             previous = position;
-            return;
+            return false;
         }
         previous = position;
         var prior = velocity;
-        velocity = Vector3.Lerp(prior, delta / dt, 1 - MathF.Exp(-dt / 0.18f));
+        var sample = delta / dt;
+        // A repeated actor position followed by a catch-up sample must not
+        // restart the chase shot or its acceleration pullback every other frame.
+        Travel = Vector3.Lerp(Travel, sample, 1 - MathF.Exp(-dt / 0.075f));
+        velocity = Vector3.Lerp(prior, sample, 1 - MathF.Exp(-dt / 0.18f));
         var speed = velocity.Length();
         var weight = Math.Clamp((speed - 0.6f) / 13, 0, 1);
         phase = (phase + MathF.Tau * (0.45f + 0.32f * weight) * dt) % MathF.Tau;
@@ -86,14 +93,26 @@ internal sealed class ShoulderFlightMotion
             var acceleration = (velocity - prior) / dt;
             acceleration.Y = 0;
             lateral = acceleration - heading * Vector3.Dot(acceleration, heading);
+            if (cinematic)
+            {
+                // Suppress small heading corrections before they feed bank,
+                // orbit and pullback. A deliberate bend keeps the full signal.
+                var rate = lateral.Length() / Math.Max(6, horizontalSpeed);
+                lateral *= CameraTravelSpeed.SmoothRamp(rate, 0.07f, 0.20f);
+            }
             var radians = ShoulderRig.Bound(bankDegrees, 0, MaxBankDegrees, DefaultBankDegrees) * (MathF.PI / 180);
             target = lateral / Math.Max(12, lateral.Length()) * weight * radians;
         }
+        Turn = lateral;
+        // No clock-driven horizontal weave during straight cinematic flight.
+        // Weather gusts remain independent and the ordinary flight rig is unchanged.
+        if (cinematic) wave.X *= CameraTravelSpeed.SmoothRamp(lateral.Length() / Math.Max(6, horizontalSpeed), 0.10f, 0.55f);
         Bank = Vector3.Lerp(Bank, target, 1 - MathF.Exp(-dt / 0.2f));
         if (target == Vector3.Zero && Bank.LengthSquared() < 1e-9f) Bank = Vector3.Zero;
 
         var gust = WeatherSway(weather, horizontalSpeed, lateral.Length(), dt);
         Sway = Vector2.Lerp(Sway, wave * strength + gust, 1 - MathF.Exp(-dt / 0.08f));
+        return true;
     }
 
     private Vector2 WeatherSway(float weather, float horizontalSpeed, float lateralAcceleration, float dt)

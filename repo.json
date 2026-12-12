@@ -3,7 +3,7 @@
     "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
     "Name": "POV+ Enhanced",
     "InternalName": "PovPlus",
-    "AssemblyVersion": "1.8.4.0",
+    "AssemblyVersion": "1.8.5.0",
     "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -21,19 +21,19 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-    "Changelog": "1.8.4.0\n设置页换用深蓝毛玻璃、金色选中项和青蓝滑条，修复拖动窗口时组件滞后。新增越肩三轴构图编辑和身体姿态等悬浮演示，视点校准整合进设置页。\nThe settings window now uses navy frosted glass with gold and cyan accents. Controls move with the window as you drag. Edit shoulder framing in 3D, preview camera settings on hover, and calibrate your viewpoint inside settings.",
+    "Changelog": "1.8.5.0\n骑乘越肩 → 飞行 新增「飞行电影镜头」，默认关闭。支持固定准星、转弯前瞻、升降构图和机动拉远，减少直飞时的左右摆动。\nCinematic flight is available under Mounted camera → Flight and is off by default. It adds a fixed reticle, turn look-ahead, vertical framing and maneuver pullback, with less sway during straight flight.",
     "AcceptsFeedback": false,
     "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
     "ImageUrls": [
       "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-store-preview-v2.png"
     ],
-    "TestingAssemblyVersion": "1.8.4.0",
+    "TestingAssemblyVersion": "1.8.5.0",
     "TestingDalamudApiLevel": 15,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1796574041
+    "LastUpdate": 1797048141
   }
 ]

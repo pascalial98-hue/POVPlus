@@ -18,6 +18,9 @@ internal static partial class Program
         TestWalkingStairHeight();
         TestShoulderLandingRecovery();
         TestFlightSwayAndBank();
+        TestFlightFraming();
+        TestFlightChase();
+        TestCinematicStraightFlight();
         TestFlightWeatherSway();
         TestShoulderTurning();
         TestRidingResponse();
@@ -118,6 +121,234 @@ internal static partial class Program
         Check(right.Sway == Vector2.Zero && right.Bank == Vector3.Zero, "Landing fully releases all flight offsets");
         left.Update(new(200, 0, 0), 1f / 60, true, 60, 5);
         Check(left.Bank == Vector3.Zero && left.Sway == Vector2.Zero, "Teleports discard old flight motion");
+    }
+
+    private static void TestFlightFraming()
+    {
+        var original = new Vector3(-0.8f, 0.3f, 0.2f);
+        static Vector3 Pivot(ShoulderFlightFraming framing, Vector3 baseline, float yaw = 0, float distance = 3) =>
+            framing.Apply(baseline, yaw, new Vector3(-MathF.Sin(yaw), 0, -MathF.Cos(yaw)), distance,
+                2 * MathF.Atan(0.5f), 2);
+        static void Fly(ShoulderFlightFraming framing, Vector3 direction, int frames, int fps = 60,
+            float yaw = 0, bool enabled = true, bool freeLook = false)
+        {
+            for (var i = 0; i < frames; i++)
+                framing.Update(14 * direction, Vector3.Zero, yaw, 1f / fps, enabled, freeLook, new(15, 14, 0.7f, Level: 50));
+        }
+
+        var framing = new ShoulderFlightFraming();
+        Fly(framing, Vector3.UnitX, 120, enabled: false);
+        Check(Pivot(framing, original) == original, "Ordinary shoulder is unchanged when cinematic flight is off");
+        Fly(framing, Vector3.UnitX, 180);
+        var right = Pivot(framing, original);
+        Check(Vector3.Distance(right, new Vector3(0.9f, 0, original.Z)) < 0.0001f,
+            "Rightward flight leads right even from a left shoulder, preserving depth");
+        Check(Near(Pivot(framing, original, distance: 1.5f).X, 0.45f), "Zoom preserves horizontal lead proportion");
+        Fly(framing, -Vector3.UnitX, 80, freeLook: true);
+        Check(Pivot(framing, original) == right, "Free look holds the current screen composition");
+        Fly(framing, -Vector3.UnitX, 1);
+        Check(Pivot(framing, original).X > 0.85f, "A reversal starts smoothly");
+        Fly(framing, -Vector3.UnitX, 239);
+        Check(Near(Pivot(framing, original).X, -right.X), "Leftward flight mirrors the horizontal lead");
+        Fly(framing, Vector3.UnitY, 240);
+        Check(Vector3.Distance(Pivot(framing, original), new Vector3(0, 0.42f, original.Z)) < 0.0001f,
+            "Climbing centers the rider horizontally with space above");
+        Fly(framing, -Vector3.UnitY, 240);
+        Check(Near(Pivot(framing, original).Y, -0.42f), "Descending puts the rider above center");
+        var angled = framing.Apply(Vector3.Zero, 0, new(0, -0.8f, -0.6f), 3, 2 * MathF.Atan(0.5f), 2);
+        Check(Vector3.Distance(angled, new Vector3(0, -0.252f, 0.336f)) < 0.0001f,
+            "Pitch keeps vertical framing in the plane of the screen");
+        Fly(framing, new Vector3(0, 1, -1), 240, yaw: MathF.PI / 2);
+        var diagonal = Pivot(framing, Vector3.Zero, MathF.PI / 2);
+        Check(diagonal.Z < -0.6f && diagonal.Y > 0.28f, "Diagonal flight follows the rotated camera axes");
+        Fly(framing, Vector3.Zero, 180);
+        Check(!framing.Active && Pivot(framing, original) == original, "Hovering restores the selected shoulder");
+
+        foreach (int fps in new[] { 30, 60, 120 })
+        {
+            framing.Reset();
+            Fly(framing, Vector3.UnitX, fps * 7 / 10, fps);
+            Check(Near(Pivot(framing, Vector3.Zero).X / right.X, 0.95f), "Transition time is consistent across frame rates");
+            Fly(framing, Vector3.UnitX, fps * 3, fps, enabled: false, freeLook: true);
+            Check(!framing.Active, "Landing restores normal framing during free look");
+        }
+
+        var motion = new ShoulderFlightMotion();
+        for (var i = 0; i <= 180; i++)
+        {
+            var yaw = i / 60f;
+            var position = new Vector3(15 * (1 - MathF.Cos(yaw)), 0, 15 * MathF.Sin(yaw));
+            motion.Update(position, 1f / 60, true, 0, 0);
+            framing.Update(motion.Travel, motion.Turn, yaw, 1f / 60, true, false, new(15, 14, 0.7f));
+        }
+        Check(Pivot(framing, Vector3.Zero).X > 0.3f && motion.Bank == Vector3.Zero && motion.Sway == Vector2.Zero,
+            "A tracking orbit still anticipates the actual turn with sway and bank disabled");
+        Check(!motion.Update(new Vector3(200), 1f / 60, true, 0, 0) && motion.Travel == Vector3.Zero,
+            "Teleport invalidates the flight sample");
+        framing.Update(Vector3.Zero, Vector3.Zero, 0, 0.5f, true, false, new(15, 14, 0.7f));
+        Check(!framing.Active, "A long interruption clears look-ahead");
+    }
+
+    private static void TestFlightChase()
+    {
+        var settings = new ShoulderFlightFraming.Settings(25, 25, 0.7f);
+        var framing = new ShoulderFlightFraming();
+        var straight = -Vector3.UnitZ * 15;
+        var turn = Vector3.UnitX * 15;
+        var fov = 2 * MathF.Atan(0.5f);
+        Vector3 Pivot(Vector3 lag = default) => framing.Apply(lag, 0, -Vector3.UnitZ, 3, fov, 2, lag);
+        void Advance(Vector3 travel, Vector3 bend, int frames, int fps = 60, bool enabled = true, bool free = false)
+        {
+            for (int i = 0; i < frames; i++)
+                framing.Update(travel, bend, 0, 1f / fps, enabled, free, settings);
+        }
+        Advance(straight, default, 300);
+        Check(Near(Pivot().Y / 3 + 0.5f, 0.65f) && Near(Pivot().X, 0), "Cruise is centered at 65% of the frame");
+        Check(framing.DistanceOffset < 0.001f && framing.Aim == Vector2.Zero, "Level flight is quiet after acceleration");
+        var retained = Pivot(new(0.4f, -0.2f, 0.1f));
+        Check(retained.X > 0 && retained.X < 0.4f && retained.Y < Pivot().Y && Near(retained.Z, 0.1f),
+            "The mounted lag remains visible in all three directions");
+
+        Advance(straight, turn, 12);
+        var before = Pivot().X;
+        var leading = framing.Aim.X;
+        Check(leading > 0.075f && before > 0 && before < 0.45f, "Aim leads the camera mass into a bend");
+        var eye = new Vector3(0, 0, 3);
+        Check(framing.TryOrbit(eye, Vector3.Zero, 1, out var orbit) && orbit.X < 0 && Near(orbit.Length(), 3),
+            "Eye swings left around a fixed pivot for a right turn and keeps its radius");
+        Check(!framing.TryOrbit(Vector3.UnitY, Vector3.Zero, 1, out _) &&
+            !framing.TryOrbit(eye * 0.05f, Vector3.Zero, 1, out _) &&
+            !framing.TryOrbit(eye, new(float.NaN), 1, out _), "Orbit fades at poles, walls and invalid poses");
+        Advance(straight, default, 6);
+        Check(Pivot().X > before && framing.Aim.X < leading, "Framing keeps moving out as the turn is released");
+        var carry = Pivot().X;
+        Advance(straight, -turn, 1);
+        Check(Math.Abs(Pivot().X - carry) < 0.04f, "Continuous velocity through a rapid reversal");
+        Advance(straight, -turn, 60);
+        Check(Pivot().X < -1.32f && framing.Aim.X < 0 && framing.DistanceOffset > 0.25f,
+            "Countersteer overshoots slightly and adds independent pullback");
+        var frozen = (Pivot(), framing.Aim, framing.DistanceOffset);
+        Advance(-straight, turn, 60, free: true);
+        Check((Pivot(), framing.Aim, framing.DistanceOffset) == frozen, "Free look freezes the automatic shot");
+        Advance(straight, default, 300);
+        Check(Math.Abs(Pivot().X) < 0.0001f && framing.DistanceOffset < 0.001f, "After a turn the view settles fully");
+        Advance(new(0, -12, -9), default, 120);
+        Check(Pivot().Y < -0.65f && framing.DistanceOffset > 0.2f && framing.Aim.Y < 0 &&
+            framing.TryOrbit(eye, Vector3.Zero, 1, out var dive) && dive.Y > 0, "Diving opens space below and raises the eye");
+        Advance(new(0, 12, -9), default, 120);
+        Check(Pivot().Y > 0.75f && Pivot().Y <= 0.9f && framing.Aim.Y > 0, "Climbing keeps space for the mount");
+        Advance(straight, default, 300);
+        Check(Near(Pivot().Y, 0.45f), "Leveling out restores the selected vertical baseline");
+        Advance(straight, turn, 12);
+        Advance(default, default, 180, enabled: false, free: true);
+        Check(!framing.Active && framing.DistanceOffset == 0 && framing.Aim == Vector2.Zero, "Landing clears the complete shot");
+
+        var zoom = new ShoulderZoom();
+        zoom.Begin(4, 1.4f);
+        Vector3? reference = null;
+        foreach (int fps in new[] { 30, 60, 120, 240 })
+        {
+            framing.Reset();
+            Advance(straight, default, 3 * fps, fps);
+            Advance(straight, turn, fps / 2, fps);
+            Advance(straight, -turn, fps / 5, fps);
+            var result = new Vector3(Pivot().X, framing.Aim.X, framing.DistanceOffset);
+            reference ??= result;
+            Check(Vector3.Distance(result, reference.Value) < 0.00015f, "Shot timing is independent of frame rate");
+            var actual = zoom.Update(zoom.LastWritten, 1, 10, 1.4f, 7, 1, framing.DistanceOffset);
+            Check(actual > 1.4f && Near(zoom.Selected, 1.4f), "Pullback never feeds into wheel memory");
+            framing.Reset();
+            Check(Near(zoom.Update(actual, 1, 10, 1.4f, 7, 1, framing.DistanceOffset), 1.4f),
+                "Returning to the wheel distance after pullback");
+        }
+        // A 60 Hz actor sampled at 120 Hz alternates between a repeated
+        // position and a two-frame displacement. Run both filters together.
+        var motion = new ShoulderFlightMotion();
+        var largestKick = 0f;
+        for (int i = 0; i <= 720; i++)
+        {
+            motion.Update(straight * (i / 2 / 60f), 1f / 120, true, 40, 7);
+            framing.Update(motion.Travel, motion.Turn, 0, 1f / 120, true, false, settings);
+            largestKick = Math.Max(largestKick, framing.DistanceOffset);
+            if (i > 540)
+                Check(Near(Pivot().Y, 0.45f) && framing.DistanceOffset < 0.001f && framing.Aim == Vector2.Zero,
+                    "Repeated pose samples keep level framing and do not feed a false boost");
+        }
+        Check(largestKick > 0.05f, "Genuine initial acceleration pulls the camera back");
+        framing.Reset();
+        motion.Reset();
+        // Exercise the actual motion sampler through a turn, straightening
+        // and the opposite bend. The native orbit tracks the travel direction.
+        var position = Vector3.Zero;
+        var yaw = 0f;
+        float peak = 0, releaseX = 0, reverse = 0;
+        for (int i = 0; i < 480; i++)
+        {
+            var rate = i is >= 120 and < 150 ? 1 : i is >= 210 and < 265 ? -1 : 0;
+            yaw -= rate / 60f;
+            var forward = new Vector3(-MathF.Sin(yaw), 0, -MathF.Cos(yaw));
+            position += forward * 0.25f;
+            motion.Update(position, 1f / 60, true, 40, 7);
+            framing.Update(motion.Travel, motion.Turn, yaw, 1f / 60, true, false, settings);
+            var pivot = framing.Apply(default, yaw, forward, 3, fov, 2);
+            var x = Vector3.Dot(pivot, new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw))) / 6;
+            if (i == 149) releaseX = x;
+            if (i is >= 150 and < 210) peak = Math.Max(x, peak);
+            if (i >= 210) reverse = Math.Min(x, reverse);
+            if (i == 479) Check(Math.Abs(x) < 0.001f && framing.DistanceOffset < 0.002f,
+                "After two bends the shot settles with no steering drift");
+        }
+        Check(releaseX > 0.03f && peak > releaseX + 0.02f && reverse < -0.12f,
+            "Real flight sampling carries the rider outward after release, then changes sides");
+        framing.Reset();
+        settings = new(0, 0, 0.2f, 50, 0, 0);
+        Advance(new(0, -12, -9), turn, 60);
+        Check(Pivot() == Vector3.Zero && !framing.TryOrbit(eye, default, 1, out _) && framing.DistanceOffset == 0,
+            "All additional movements can be disabled");
+    }
+
+    private static void TestCinematicStraightFlight()
+    {
+        foreach (var fps in new[] { 30, 60, 144 })
+        {
+            var dt = 1f / fps;
+            var settings = new ShoulderFlightFraming.Settings(25, 25, 0.7f);
+            var motion = new ShoulderFlightMotion();
+            var framing = new ShoulderFlightFraming();
+            var ordinary = new ShoulderFlightMotion();
+            var gusty = new ShoulderFlightMotion();
+            float vertical = 0, horizontal = 0, gust = 0;
+            for (int i = 0; i <= 8 * fps; i++)
+            {
+                var t = i * dt;
+                var pos = new Vector3(634 + 0.025f * MathF.Sin(5.2f * t), 50, -713 - 15 * t);
+                motion.Update(pos, dt, true, 40, 7, cinematic: true);
+                ordinary.Update(pos, dt, true, 40, 7);
+                gusty.Update(pos, dt, true, 40, 7, 1, cinematic: true);
+                framing.Update(motion.Travel, motion.Turn, 0, dt, true, false, settings);
+                if (t < 3) continue;
+                vertical = Math.Max(vertical, Math.Abs(motion.Sway.Y));
+                horizontal = Math.Max(horizontal, Math.Abs(ordinary.Sway.X));
+                gust = Math.Max(gust, Math.Abs(gusty.Sway.X));
+                var p = framing.Apply(default, 0, -Vector3.UnitZ, 3, 0.8f, 2.39f);
+                Check(Math.Abs(p.X) < 0.0001f && Math.Abs(motion.Sway.X) < 0.0001f &&
+                    motion.Bank.Length() < 0.0001f && !framing.TryOrbit(new(0, 0, 3), default, 1, out _),
+                    "Small periodic drift cannot excite lateral motion, roll or visual steering");
+            }
+            Check(vertical > .01f && horizontal > .015f && gust > .035f,
+                "Vertical motion, normal flight and weather still have their own effects");
+            var pos0 = new Vector3(634, 50, -833);
+            for (int i = 1; i <= fps; i++)
+            {
+                var t = i * dt;
+                var yaw = -0.8f * t;
+                var pos = pos0 + 18.75f * new Vector3(1 - MathF.Cos(yaw), 0, MathF.Sin(yaw));
+                motion.Update(pos, dt, true, 40, 7, cinematic: true);
+                framing.Update(motion.Travel, motion.Turn, yaw, dt, true, false, settings);
+            }
+            Check(framing.Aim.X > 0.09f && motion.Bank.Length() > 0.10f,
+                "Intentional turns retain bank and anticipatory orbit at all frame rates");
+        }
     }
 
     private static void TestFlightWeatherSway()

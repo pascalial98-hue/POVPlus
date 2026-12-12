@@ -135,6 +135,55 @@ internal readonly partial struct DemoCanvas
         }
     }
 
+    private void FlightFraming(Configuration c, DemoPart focus, double seconds)
+    {
+        var duration = ShoulderRig.Bound(c.ShoulderFlightFramingSeconds, ShoulderFlightFraming.MinSeconds,
+            ShoulderFlightFraming.MaxSeconds, ShoulderFlightFraming.DefaultSeconds);
+        var leg = 1.8f * duration + 0.35f;
+        var time = (float)(seconds % (4 * leg));
+        var index = (int)(time / leg) % 4;
+        var elapsed = time % leg;
+        ReadOnlySpan<Vector2> path = [Vector2.UnitX, -Vector2.UnitX, -Vector2.UnitY, Vector2.UnitY];
+        var from = path[(index + 3) % 4];
+        var to = path[index];
+        if (focus is DemoPart.X or DemoPart.Y or DemoPart.Inertia or DemoPart.Recovery)
+        {
+            to = (focus == DemoPart.Y ? Vector2.UnitY : Vector2.UnitX) * (index % 2 == 0 ? 1 : -1);
+            from = -to;
+        }
+        if (focus is DemoPart.Vertical or DemoPart.Distance) from = to = Vector2.Zero;
+        var center = new Vector2(112, 64);
+        var size = new Vector2(178, 96);
+        Frame(center, size.X, size.Y, 0, Ghost);
+        var direction = Vector2.Lerp(from, to, Smooth(elapsed / (0.25f + duration * 0.25f)));
+        var settings = c.FlightComposition;
+        var factor = new Vector2(-size.X, size.Y);
+        var pulse = Pulse(elapsed / leg);
+        var rider = center + factor * ShoulderFlightFraming.Preview(from, to, settings, elapsed);
+        var guide = center + factor * ShoulderFlightFraming.Preview(from, to, Defaults.FlightComposition, elapsed);
+        if (focus == DemoPart.Vertical)
+        {
+            rider = Vector2.Lerp(center, rider, pulse);
+            Line(new(27, guide.Y), new(197, guide.Y), Ghost, 1);
+        }
+        if (focus is DemoPart.All or DemoPart.Inertia or DemoPart.Distance)
+        {
+            // The horizon moves first. The fixed center ring makes the slower
+            // change of rider position and the changing scale easy to compare.
+            var horizon = center + factor * direction * settings.Aim * .0015f - new Vector2(0, 10);
+            var scale = 1 / (1 + settings.Pullback * pulse);
+            Line(new(27, horizon.Y), new(197, horizon.Y), Ghost);
+            Poly([horizon + new Vector2(-14, 0) * scale, horizon - new Vector2(0, 12) * scale,
+                horizon + new Vector2(14, 0) * scale], Camera);
+        }
+        var radius = focus is DemoPart.Distance or DemoPart.All ? 9 / (1 + settings.Pullback * pulse) : 6;
+        Circle(guide, 6, Ghost);
+        Circle(rider, radius, Head);
+        Line(rider - new Vector2(radius * 2, 0), rider + new Vector2(radius * 2, 0), Head);
+        Circle(center, 3.5f, Camera);
+        Dot(center, 1.2f, Camera);
+    }
+
     private void Flight(Configuration c, bool glide, DemoPart focus, double seconds)
     {
         var phase = (float)(seconds % 2.6 / 2.6);
