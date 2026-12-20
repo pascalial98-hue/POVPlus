@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 1.8.9.3 — 2026-12-20
+
+- 骑乘越肩的「飞行电影镜头」在转弯、爬升和俯冲时会提前减速，减少接近留白边界时的急停和回弹。<br>
+  In **Cinematic flight**, the camera eases into turns, climbs and dives as the rider approaches the edge of the frame. This reduces abrupt stops and bounce.
+
+- 滑翔冲刺时，镜头会根据当前视场角和距离调整整段移动幅度，减轻甩到边缘后短暂停住、反向转弯时跟不上操作的问题。<br>
+  During a fast glide, the camera now accounts for your field of view and zoom throughout the turn. This helps it move off the edge sooner when you steer back.
+
+- 缓动自动生效，沿用现有留白、滑翔视场角和过渡时间设置。<br>
+  The new easing works automatically with your existing framing, glide FOV and transition settings.
+
 ## 1.8.9.2 — 2026-12-20
 
 - 在 `/pov` → 通用 → 视角切换 →「移动时自动切换到越肩」下新增「战斗时不生效」，默认开启。战斗中走位时，镜头会保持你选定的第三人称距离。<br>

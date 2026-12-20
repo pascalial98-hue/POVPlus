@@ -23,6 +23,8 @@ internal static partial class Program
         TestFlightSwayAndBank();
         TestFlightFraming();
         TestFlightChase();
+        TestFlightFramingEdges();
+        TestGlideFramingStroke();
         TestCinematicStraightFlight();
         TestCinematicAirMotion();
         TestFlightReticle();
@@ -369,6 +371,107 @@ internal static partial class Program
         Advance(new(0, -12, -9), turn, 60);
         Check(Pivot() == Vector3.Zero && !framing.TryOrbit(eye, default, 1, out _) && framing.DistanceOffset == 0,
             "All additional movements can be disabled");
+    }
+
+    private static void TestFlightFramingEdges()
+    {
+        var settings = new ShoulderFlightFraming.Settings(25, 25, 1.5f, 65, 70, .3f);
+        var fov = 2 * MathF.Atan(.5f);
+        foreach (var fps in new[] { 30, 60, 144, 240 })
+        foreach (var direction in new[] { Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY })
+        {
+            var rig = new ShoulderFlightFraming();
+            var axis = new Vector3(direction, 0);
+            var horizontal = direction.X != 0;
+            var extent = horizontal ? 2f : 1f;
+            void Fly(float speed) => rig.Update(axis * speed, default, 0, 1f / fps, true, false, settings);
+            float Read(float distance, float lag = 0) =>
+                Vector3.Dot(axis, rig.Apply(default, 0, -Vector3.UnitZ, distance, fov, 2, axis * lag));
+
+            for (int i = 0; i < 7 * fps; ++i) Fly(-15);
+            var goal = Vector2.Dot(direction, ShoulderFlightFraming.Composition(direction, settings));
+            float peak = 0, position = 0;
+            for (int i = 1; i <= 7 * fps; ++i)
+            {
+                Fly(15);
+                position = Read(3) / (3 * extent);
+                peak = Math.Max(peak, position);
+                if (i == fps || i == 2 * fps)
+                {
+                    var preview = ShoulderFlightFraming.Preview(-direction, direction, settings, (float)i / fps);
+                    Check(Near(position, Vector2.Dot(direction, preview)), "Flight preview follows the same edge timing");
+                }
+            }
+            Check(Near(position, goal) && peak <= goal + .0002f, "A full reversal settles at the configured edge without a visible bounce");
+
+            // Cross each old clipping point at constant speed. A hard stop
+            // would leave a full step on one side and zero on the other.
+            static bool SmoothStop(float a, float b, float c, float step) =>
+                b > a && c > b && Math.Abs((b - a) - (c - b)) < .08f * step;
+            var cap = horizontal ? 2f : 1.5f;
+            var distance = cap / (goal * extent);
+            Check(SmoothStop(Read(distance - .01f), Read(distance), Read(distance + .01f), .01f * goal * extent)
+                && Near(Read(10), cap), "Zoom eases into the physical flight limit on both axes");
+            var screen = (horizontal ? .38f : .37f) * extent;
+            var lag = screen - position * extent;
+            Check(SmoothStop(Read(1, lag - .002f), Read(1, lag), Read(1, lag + .002f), .002f)
+                && Near(Read(1, 2), screen), "Mount inertia slows smoothly without crossing the screen limit");
+            Check(Near(Read(1), position * extent), "Compression does not stick when lag reverses");
+        }
+    }
+
+    private static void TestGlideFramingStroke()
+    {
+        // Full glide changes both the lens and the boom length. A pivot that
+        // clips halfway through the spring will brake abruptly, then stay pinned
+        // during countersteer even though an isolated edge test looks smooth.
+        var settings = new ShoulderFlightFraming.Settings(25, 25, 1.5f, 65, 70, .3f);
+        var profile = ShoulderProfile.Riding();
+        profile.Distance = 1.4f;
+        profile.SpeedZoomEnabled = true;
+        profile.SpeedZoomDistance = 1.2f;
+        profile.SpeedZoomEnterSeconds = 1;
+        foreach (var fps in new[] { 30, 60, 144, 240 })
+        foreach (var aspect in new[] { 16f / 9, 2.39f })
+        foreach (var vertical in new[] { false, true })
+        {
+            var motion = new ShoulderFlightMotion();
+            var framing = new ShoulderFlightFraming();
+            var zoom = new ShoulderSpeedZoom();
+            var lens = new ShoulderGlideTransition();
+            var dt = 1f / fps;
+            var position = Vector3.Zero;
+            float yaw = 0, last = 0, velocity = 0, peak = 0, braking = 0;
+            for (int i = 0; i <= 11 * fps + 2 * fps / 5; ++i)
+            {
+                var phase = i < fps ? 0 : i < 6 * fps ? -1 : i < 11 * fps ? 1 : -1;
+                if (!vertical) yaw -= phase * 1.65f * dt;
+                var forward = new Vector3(-MathF.Sin(yaw), 0, -MathF.Cos(yaw));
+                var course = vertical && phase != 0 ? .6f * forward + .8f * phase * Vector3.UnitY : forward;
+                position += course * ((i < 2 * fps ? 9.5f : 18f) * dt);
+                motion.Update(position, dt, true, 40, 7, cinematic: true);
+                zoom.Update(position, dt, true, profile);
+                framing.Update(motion.Travel, motion.Turn, yaw, dt, true, false, settings);
+                lens.Update(i >= 2 * fps, dt, .45f, .25f);
+                var fov = ShoulderLens.Widen(1.209f, lens.Weight, 50);
+                var distance = profile.Distance + zoom.Offset + framing.DistanceOffset;
+                var pivot = framing.Apply(default, yaw, forward, distance, fov, aspect);
+                var axis = vertical ? Vector3.UnitY : new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw));
+                var offset = Vector3.Dot(pivot, axis);
+                var speed = (offset - last) / dt;
+                if (i >= 6 * fps && i < 11 * fps)
+                {
+                    peak = Math.Max(peak, offset);
+                    if (offset > .8f) braking = Math.Max(braking, (velocity - speed) / dt);
+                }
+                velocity = speed;
+                last = offset;
+            }
+            Check(peak > (vertical ? 1.35f : 1.7f) && peak <= (vertical ? 1.501f : 2.001f),
+                "Wide glide preserves useful lead within the existing physical limits");
+            Check(braking < 6f, "A sustained glide eases into the edge instead of braking mid-stroke");
+            Check(last < peak - .04f, "Countersteer moves away from the edge within 0.4 seconds");
+        }
     }
 
     private static void TestCinematicStraightFlight()

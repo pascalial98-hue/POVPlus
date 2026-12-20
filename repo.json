@@ -3,7 +3,7 @@
     "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
     "Name": "POV+ Enhanced",
     "InternalName": "PovPlus",
-    "AssemblyVersion": "1.8.9.2",
+    "AssemblyVersion": "1.8.9.3",
     "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -21,19 +21,19 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-    "Changelog": "1.8.9.2\n「移动时自动切换到越肩」新增「战斗时不生效」，默认开启。进战时，自动切入的越肩会回到原第三人称距离，手动选择的越肩会保留。脱战后恢复自动切换。\nPause in combat is on by default for movement-based switching. Entering combat restores your previous third-person distance unless you chose shoulder view manually. Automatic switching resumes after combat.",
+    "Changelog": "1.8.9.3\n飞行电影镜头接近留白边界时会平滑减速，减轻滑翔冲刺中转弯、升降时的急停和回弹。沿用现有设置，自动生效。\nCinematic flight now eases near the edge of the frame, reducing sudden stops and bounce when turning, climbing or diving during a fast glide. No setup required.",
     "AcceptsFeedback": false,
     "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
     "ImageUrls": [
       "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-store-preview-v2.png"
     ],
-    "TestingAssemblyVersion": "1.8.9.2",
+    "TestingAssemblyVersion": "1.8.9.3",
     "TestingDalamudApiLevel": 15,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1797734729
+    "LastUpdate": 1797775362
   }
 ]

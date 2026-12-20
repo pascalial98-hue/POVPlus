@@ -14,7 +14,7 @@ internal sealed class ShoulderFlightFraming
     internal readonly record struct Settings(float Horizontal, float Vertical, float Seconds,
         float Level = DefaultLevel, float Aim = DefaultAim, float Pullback = DefaultPullback);
 
-    private Vector2 lead, velocity, aim;
+    private Vector2 lead, velocity, aim, reach;
     private float entry, weight, pullback, pace;
     internal bool Active => weight > 0;
     internal float DistanceOffset => pullback * weight;
@@ -22,16 +22,19 @@ internal sealed class ShoulderFlightFraming
 
     internal void Reset()
     {
-        lead = velocity = aim = Vector2.Zero;
+        lead = velocity = aim = reach = Vector2.Zero;
         entry = weight = pullback = pace = 0;
     }
 
-    // Exact underdamped spring for a held target. A direction change keeps the
-    // velocity of the previous shot. About 95% travel at t=seconds, ~6% overshoot.
-    private static void Spring(ref Vector2 value, ref Vector2 rate, Vector2 target, float seconds, float dt)
+    // Keep the original spring for ordinary turns. Near full lead, approach
+    // critical damping on that axis alone so the shot settles without bouncing.
+    // Use the requested direction, not the current position, to let go immediately
+    // on a return to center and keep the exact time step for a held target.
+    private static void Spring(ref float value, ref float rate, float target, float direction, float seconds, float dt)
     {
-        const float damping = 0.66f;
-        var frequency = 2.75f / seconds;
+        var edge = CameraTravelSpeed.SmoothRamp(MathF.Abs(direction), 0.76f, 1f);
+        var damping = float.Lerp(0.66f, 0.95f, edge);
+        var frequency = float.Lerp(2.75f, 3.35f, edge) / seconds;
         var step = frequency * dt;
         var damped = MathF.Sqrt(1 - damping * damping);
         var (sin, cos) = MathF.SinCos(damped * step);
@@ -40,6 +43,13 @@ internal sealed class ShoulderFlightFraming
         var delta = value - target;
         value = target + decay * ((cos + damping * carry) * delta + carry / frequency * rate);
         rate = decay * ((cos - damping * carry) * rate - carry * frequency * delta);
+    }
+
+    private static void Follow(ref Vector2 point, ref Vector2 rate, Vector2 direction, Settings settings, float seconds, float dt)
+    {
+        var target = Composition(direction, settings);
+        Spring(ref point.X, ref rate.X, target.X, direction.X, seconds, dt);
+        Spring(ref point.Y, ref rate.Y, target.Y, direction.Y, seconds, dt);
     }
 
     // Positive Y gives the rider more room above. Reserve room for the mount
@@ -57,7 +67,7 @@ internal sealed class ShoulderFlightFraming
     {
         var point = Composition(from, settings);
         var rate = Vector2.Zero;
-        Spring(ref point, ref rate, Composition(to, settings),
+        Follow(ref point, ref rate, to, settings,
             ShoulderRig.Bound(settings.Seconds, MinSeconds, MaxSeconds, DefaultSeconds), elapsed);
         return point;
     }
@@ -105,9 +115,10 @@ internal sealed class ShoulderFlightFraming
         var bend = Math.Clamp(Vector3.Dot(turn, right) / Math.Max(6, speed), -1, 1);
         var sideways = Math.Clamp(lateral + 0.88f * bend, -1, 1);
         var climb = Math.Clamp(travel.Y / speed * 1.4f, -1, 1);
-        var target = Composition(new(sideways, climb), settings);
-        if (starting) lead = target;
-        else Spring(ref lead, ref velocity, target, seconds, dt);
+        var direction = new Vector2(sideways, climb);
+        reach = Composition(Vector2.One, settings);
+        if (starting) lead = Composition(direction, settings);
+        else Follow(ref lead, ref velocity, direction, settings, seconds, dt);
 
         // Aim reacts before the heavier framing. Neither raw mouse movement nor
         // changing the wheel distance can trigger a turn or an acceleration kick.
@@ -164,6 +175,39 @@ internal sealed class ShoulderFlightFraming
         return (right * sway.X + up * sway.Y) * gain;
     }
 
+    // Integrated smoothstep: gain falls from 1 to 0 across the old hard stop.
+    // Both joins preserve velocity and acceleration. Never feed this compression
+    // back into the spring or the mount's lag, even on repeated render queries.
+    private static float SoftLimit(float value, float limit, float band)
+    {
+        var magnitude = MathF.Abs(value);
+        if (magnitude <= limit - band) return value;
+        if (magnitude >= limit + band) return MathF.CopySign(limit, value);
+        var t = (limit + band - magnitude) / (2 * band);
+        return MathF.CopySign(limit - band * t * t * t * (2 - t), value);
+    }
+
+    // A wide glide lens can project a full turn several metres beyond the
+    // allowed boom offset. Budget the projection for the entire stroke first,
+    // so braking starts while the spring still has room to travel. Both signs
+    // share the same gain as the shot passes through the middle.
+    private static float ProjectLead(float value, float span, float fullLead, float limit)
+    {
+        const float knee = 0.08f;
+        var reference = Math.Min(fullLead, MaxPercent / 100f);
+        var band = knee;
+        if (reference > 0)
+        {
+            var scale = limit / reference;
+            span = SoftLimit(span, (1 + knee) * scale, (0.2f + knee) * scale);
+            // Cruise height may put the climb endpoint at +28% while a dive
+            // can reach -25%. Give that extra climb the same full braking run.
+            if (value > 0 && fullLead > reference)
+                band = (1 + knee) * fullLead / reference - 1;
+        }
+        return SoftLimit(value * span, limit, band * limit);
+    }
+
     internal Vector3 Apply(Vector3 ordinary, float yaw, Vector3 forward, float distance, float verticalFov, float aspect,
         Vector3 ridingLag = default)
     {
@@ -178,10 +222,14 @@ internal sealed class ShoulderFlightFraming
         var height = 2 * ShoulderRig.Bound(distance, 0.25f, 12, 3.5f)
             * MathF.Tan(0.5f * ShoulderRig.Bound(verticalFov, 0.1f, 2.96f, 0.78f));
         var width = height * ShoulderRig.Bound(aspect, 0.5f, 4, 16f / 9);
-        var frameX = Math.Clamp(Math.Clamp(lead.X, -0.30f, 0.30f) * width, -2f, 2f);
-        var frameY = Math.Clamp(Math.Clamp(lead.Y, -0.29f, 0.30f) * height, -1.5f, 1.5f);
-        var x = Math.Clamp(frameX + Vector3.Dot(ridingLag, right), -0.38f * width, 0.38f * width);
-        var y = Math.Clamp(frameY + Vector3.Dot(ridingLag, up), -0.37f * height, 0.37f * height);
+        // Preserve all configured resting positions (±25% horizontally, -25%
+        // to +28% vertically). Ease the remaining travel and the physical caps.
+        var leadX = SoftLimit(lead.X, 0.30f, 0.05f);
+        var leadY = lead.Y >= 0 ? SoftLimit(lead.Y, 0.30f, 0.02f) : SoftLimit(lead.Y, 0.29f, 0.04f);
+        var frameX = ProjectLead(leadX, width, reach.X, 2f);
+        var frameY = ProjectLead(leadY, height, reach.Y, 1.5f);
+        var x = SoftLimit(frameX + Vector3.Dot(ridingLag, right), 0.38f * width, 0.08f * width);
+        var y = SoftLimit(frameY + Vector3.Dot(ridingLag, up), 0.37f * height, 0.07f * height);
         return ordinary + weight * (right * (x - Vector3.Dot(ordinary, right))
             + up * (y - Vector3.Dot(ordinary, up)));
     }
