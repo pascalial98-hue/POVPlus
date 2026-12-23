@@ -33,7 +33,7 @@ public partial class MainWindow
         var distanceLabel = SettingsUi.Text("基础距离");
         var legendWidth = Math.Max(7 * em, ImGui.CalcTextSize(distanceLabel).X + em);
         bool beside = width > 19 * em + legendWidth;
-        var size = new Vector2(width, 14.5f * em);
+        var size = new Vector2(width, (riding ? 19f : 14.5f) * em);
         var plotSize = new Vector2(beside ? width - legendWidth - SettingsUi.Sm : width, size.Y);
         var right = ImGui.GetCursorScreenPos().X + width;
         SettingsUi.Caption(!riding && previewCombat ? "虚线为战斗偏移" : "仅基础构图");
@@ -54,7 +54,7 @@ public partial class MainWindow
         ImGui.InvisibleButton("##framingVolume", plotSize);
         var visible = ImGui.IsItemVisible();
 
-        var (near, far) = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance);
+        var (near, far) = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance, riding);
         var anchorHeight = riding ? 2.12f : 1.55f;
         var value = new Vector3(ShoulderRig.Bound(profile.Side, -sideLimit, sideLimit, defaults.Side),
             ShoulderRig.Bound(profile.Height, minHeight, maxHeight, defaults.Height),
@@ -66,8 +66,12 @@ public partial class MainWindow
             previewYaw = MathF.IEEERemainder(orbitStart.X + mouseDelta.X / em * .085f, MathF.Tau);
             previewPitch = Math.Clamp(orbitStart.Y + mouseDelta.Y / em * .06f, .28f, 1.05f);
         }
-        var scene = new FramingScene(start, plotSize, em, previewYaw, previewPitch, sideLimit,
-            anchorHeight + minHeight, anchorHeight + maxHeight, near, far, riding);
+        // Frame the selected mount, not the entire volume a large mount could use.
+        var stageSide = riding ? Math.Min(sideLimit, Math.Max(2, Math.Abs(value.X) + .5f)) : sideLimit;
+        var stageLow = riding ? Math.Max(minHeight, Math.Min(-1.5f, value.Y - .5f)) : minHeight;
+        var stageHigh = riding ? Math.Min(maxHeight, Math.Max(2, value.Y + .5f)) : maxHeight;
+        var scene = new FramingScene(start, plotSize, em, previewYaw, previewPitch, stageSide,
+            anchorHeight + stageLow, anchorHeight + stageHigh, near, far, riding);
         demoScene = scene;
         demoPlotMin = start;
         demoPlotMax = start + plotSize;
@@ -108,7 +112,11 @@ public partial class MainWindow
             {
                 case 0: before = profile.Side; next = Math.Clamp(next, -sideLimit, sideLimit); profile.Side = next; break;
                 case 1: before = profile.Height; next = Math.Clamp(next, minHeight, maxHeight); profile.Height = next; break;
-                default: before = profile.Distance; next = Math.Clamp(next, near, far); profile.Distance = next; break;
+                default:
+                    before = profile.Distance;
+                    profile.SetBaseDistance(next, riding);
+                    next = profile.Distance;
+                    break;
             }
             framingDirty |= next != before;
             value[dragAxis] = next;
@@ -120,7 +128,7 @@ public partial class MainWindow
         var draw = ImGui.GetWindowDrawList();
         draw.AddRectFilled(start, start + plotSize, SettingsTheme.Surface, .45f * em);
         draw.PushClipRect(start, start + plotSize, true);
-        if (visible) scene.DrawStage(draw, sideLimit, near, far, riding);
+        if (visible) scene.DrawStage(draw, stageSide, near, far, riding);
         var ground = scene.Project(new(value.X, 0, value.Z));
         draw.AddLine(camera, ground, SettingsTheme.Track, .09f * em);
         draw.AddCircleFilled(ground, .16f * em, SettingsTheme.Gold, 16);
@@ -142,6 +150,8 @@ public partial class MainWindow
             for (var axis = 0; axis < 3; axis++)
                 DrawHandle(draw, scene, camera, axis, em, axis == dragAxis || axis == hoverAxis);
         var hint = SettingsUi.Text("拖空白旋转 · 双击复位 · 点相机出轴");
+        if (ImGui.CalcTextSize(hint).X + 2 * SettingsUi.Sm > plotSize.X)
+            hint = SettingsUi.Text("点相机出轴 · 双击复位");
         var hintSize = ImGui.CalcTextSize(hint);
         var hintPos = start + new Vector2(SettingsUi.Sm, plotSize.Y - em - SettingsUi.Sm);
         draw.AddRectFilled(hintPos - new Vector2(3, 2), hintPos + hintSize + new Vector2(3, 2), SettingsTheme.Overlay, 3);
@@ -152,16 +162,22 @@ public partial class MainWindow
         var legend = beside ? legendWidth : width;
         bool row = !beside && ImGui.BeginTable("##threeValues", 3, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings);
         if (row) ImGui.TableNextColumn();
-        Coordinate("X", "肩位偏移（负值左肩，正值右肩）", sideLabel, ref profile.Side, -sideLimit, sideLimit, defaults.Side, legend, row);
+        if (Coordinate("X", "肩位偏移（负值左肩，正值右肩）", sideLabel, ref profile.Side, -sideLimit, sideLimit, defaults.Side, legend, row)) Config.Save();
         if (row) ImGui.TableNextColumn();
-        Coordinate("Y", "肩位高度", heightLabel, ref profile.Height, minHeight, maxHeight, defaults.Height, legend, row);
+        if (Coordinate("Y", "肩位高度", heightLabel, ref profile.Height, minHeight, maxHeight, defaults.Height, legend, row)) Config.Save();
         if (row) ImGui.TableNextColumn();
-        Coordinate("Z", "基础距离", distanceLabel, ref profile.Distance, near, far, Math.Clamp(defaults.Distance, near, far), legend, row);
+        var distance = profile.Distance;
+        if (Coordinate("Z", "基础距离", distanceLabel, ref distance, riding ? ShoulderZoom.SliderMin : near,
+            riding ? ShoulderZoom.MountedMax : far, riding ? defaults.Distance : Math.Clamp(defaults.Distance, near, far), legend, row))
+        {
+            profile.SetBaseDistance(distance, riding);
+            Config.Save();
+        }
         if (row) ImGui.EndTable();
         ImGui.EndGroup();
     }
 
-    private void Coordinate(string axis, string key, string caption, ref float value, float min, float max, float reset, float width, bool inRow)
+    private bool Coordinate(string axis, string key, string caption, ref float value, float min, float max, float reset, float width, bool inRow)
     {
         ImGui.PushID(key);
         SettingsUi.Note(axis + "  " + caption);
@@ -170,17 +186,18 @@ public partial class MainWindow
         ImGui.SetNextItemWidth(Math.Max(SettingsUi.Em, available - ImGui.GetFrameHeight() - SettingsUi.Xs));
         ImGui.BeginDisabled(min == max);
         float edit = Math.Clamp(value, min, max);
-        if (ImGui.DragFloat("##value", ref edit, .01f, min, max, "%.2f m", ImGuiSliderFlags.AlwaysClamp))
-        { value = Math.Clamp(edit, min, max); Config.Save(); }
+        var changed = ImGui.DragFloat("##value", ref edit, .01f, min, max, "%.2f m", ImGuiSliderFlags.AlwaysClamp);
+        if (changed) value = ShoulderRig.Bound(edit, min, max, reset);
         ImGui.EndDisabled();
         hoverDemo.Offer(key);
         if (value != reset)
         {
             ImGui.SameLine(0, SettingsUi.Xs);
             if (SettingsUi.IconButton("重置", SettingsUi.Undo, SettingsUi.Both("重置") + " · " + reset.ToString("F2") + " m"))
-            { value = reset; Config.Save(); }
+            { value = reset; changed = true; }
         }
         ImGui.PopID();
+        return changed;
     }
 
     private FramingScene demoScene;
@@ -197,7 +214,7 @@ public partial class MainWindow
         var basis = new Vector3(profile.Side, anchor + profile.Height, profile.Distance);
         var start = basis;
         var end = basis;
-        var (near, far) = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance);
+        var (near, far) = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance, riding);
         start[axis] = axis switch { 0 => 0, 1 => anchor, _ => near };
         if (focus == DemoPart.Range) end.Z = far;
         else if (axis == 2 && start.Z == end.Z) start.Z = far;

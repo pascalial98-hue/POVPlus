@@ -4,7 +4,7 @@ using System.Numerics;
 namespace PovPlus;
 
 [Serializable]
-public sealed class ShoulderProfile
+public sealed record ShoulderProfile
 {
     public float Side = ShoulderRig.DefaultSide, Height = ShoulderRig.DefaultHeight;
     public float Distance = ShoulderRig.DefaultDistance, MinDistance = ShoulderZoom.DefaultMin, MaxDistance = ShoulderZoom.DefaultMax;
@@ -21,6 +21,17 @@ public sealed class ShoulderProfile
         Side = 0.75f, Height = 0.25f, Distance = 3.5f, MinDistance = 1.5f, MaxDistance = 7,
         Lag = 0.25f, MaxLag = 0.35f
     };
+
+    // Direct Z edits can extend the wheel interval, but scrolling can never do so.
+    internal void SetBaseDistance(float value, bool mounted)
+    {
+        if (!float.IsFinite(value)) return;
+        var (near, far) = ShoulderZoom.Range(MinDistance, MaxDistance, mounted);
+        if (!mounted) { Distance = Math.Clamp(value, near, far); return; }
+        Distance = Math.Clamp(value, ShoulderZoom.SliderMin, ShoulderZoom.MountedMax);
+        MinDistance = near == far ? Distance : Math.Min(near, Distance);
+        MaxDistance = near == far ? Distance : Math.Max(far, Distance);
+    }
 }
 
 // The native camera keeps the orbit, pitch and collision response. This rig
@@ -31,6 +42,7 @@ internal sealed class ShoulderRig
     internal const float DefaultLag = 0.10f, DefaultMaxLag = 0.32f;
     internal const float DefaultEntryTime = 0.22f;
     internal const float MaxRidingLagTime = 1.5f, MaxRidingLagDistance = 2f;
+    internal const float RidingSideLimit = 6, RidingMinHeight = -4, RidingMaxHeight = 6;
     internal const float MinRecovery = 0.15f, MaxRecovery = 3, DefaultRecovery = 1.0f, DefaultTurnInertia = 35;
     private Vector3 previous, filteredTarget, lag, travelVelocity;
     private float previousYaw;
@@ -155,11 +167,12 @@ internal sealed class ShoulderRig
         }
     }
 
-    internal Vector3 Offset(float orbitYaw, float side, float height, Vector2 extraFraming = default)
+    internal Vector3 Offset(float orbitYaw, float side, float height, Vector2 extraFraming = default, bool mounted = false)
     {
         if (!float.IsFinite(orbitYaw)) return Vector3.Zero;
-        side = Bound(side, -2, 2, DefaultSide);
-        height = Bound(height, -1.5f, 2, DefaultHeight);
+        var limit = mounted ? RidingSideLimit : 2;
+        side = Bound(side, -limit, limit, DefaultSide);
+        height = Bound(height, mounted ? RidingMinHeight : -1.5f, mounted ? RidingMaxHeight : 2, DefaultHeight);
         return Vector3.Transform(lag + new Vector3(side + extraFraming.X, height + extraFraming.Y, 0),
             Quaternion.CreateFromAxisAngle(Vector3.UnitY, orbitYaw));
     }

@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+
+namespace PovPlus;
+
+[Serializable]
+public sealed record MountProfile
+{
+    private ShoulderProfile mountedShoulder = ShoulderProfile.Riding();
+    public ShoulderProfile MountedShoulder
+    {
+        get => mountedShoulder;
+        set => mountedShoulder = value ?? ShoulderProfile.Riding();
+    }
+    public bool ShoulderFlightFramingEnabled;
+    private FlightReticleMode flightReticle;
+    public FlightReticleMode ShoulderFlightReticle
+    {
+        get => flightReticle;
+        set => flightReticle = Enum.IsDefined(value) ? value : FlightReticleMode.Always;
+    }
+    public float ShoulderFlightHorizontalPercent = ShoulderFlightFraming.DefaultHorizontal;
+    public float ShoulderFlightVerticalPercent = ShoulderFlightFraming.DefaultVertical;
+    public float ShoulderFlightFramingSeconds = ShoulderFlightFraming.DefaultSeconds;
+    public float ShoulderFlightLevelPercent = ShoulderFlightFraming.DefaultLevel;
+    public float ShoulderFlightAimPercent = ShoulderFlightFraming.DefaultAim;
+    public float ShoulderFlightPullback = ShoulderFlightFraming.DefaultPullback;
+    internal ShoulderFlightFraming.Settings FlightComposition => new(
+        ShoulderFlightHorizontalPercent, ShoulderFlightVerticalPercent, ShoulderFlightFramingSeconds,
+        ShoulderFlightLevelPercent, ShoulderFlightAimPercent, ShoulderFlightPullback);
+    public bool ShoulderFlightMotionEnabled = true;
+    public float ShoulderFlightSwayPercent = ShoulderFlightMotion.DefaultSway;
+    public float ShoulderFlightBankDegrees = ShoulderFlightMotion.DefaultBankDegrees;
+    public float ShoulderFlightWeatherPercent;
+    public bool ShoulderGlideFovEnabled;
+    public float ShoulderGlideFovDegrees = ShoulderLens.DefaultGlideDegrees;
+    public float ShoulderGlideEnterDelay;
+    public float ShoulderGlideEnterSeconds = ShoulderGlideTransition.DefaultEnterSeconds;
+    public float ShoulderGlideExitDelay;
+    public float ShoulderGlideExitSeconds = ShoulderGlideTransition.DefaultExitSeconds;
+
+    internal MountProfile Copy() => this with { MountedShoulder = MountedShoulder with { } };
+}
+
+// The sheet row ID is stable across summons, character models and client languages.
+// An unedited mount gets an isolated working copy, but never pins the shared defaults.
+internal sealed class MountProfiles
+{
+    internal readonly MountProfile Shared = new();
+    internal Dictionary<ushort, MountProfile> Saved { get; set; } = new();
+    internal MountProfile Current { get; private set; }
+    internal ushort Id { get; private set; }
+    internal bool Riding { get; private set; }
+    internal bool Pending => Riding && Id == 0;
+    internal bool Dedicated => Id != 0 && Saved.TryGetValue(Id, out var saved) && saved != null;
+
+    internal MountProfiles() => Current = Shared;
+
+    internal void Select(bool riding, ushort id)
+    {
+        if (!riding) id = 0;
+        if (Riding == riding && Id == id) return;
+        // A wheel or 3D drag can still be waiting for its deferred disk write.
+        RememberChanges();
+        Riding = riding;
+        Id = id;
+        Refresh();
+    }
+
+    internal void Refresh()
+    {
+        if (!Riding) Current = Shared;
+        else if (Id != 0 && Saved.TryGetValue(Id, out var saved) && saved != null) Current = saved;
+        else Current = Shared.Copy();
+    }
+
+    internal void RememberChanges()
+    {
+        if (Id != 0 && !Dedicated && Current != Shared) Saved[Id] = Current;
+    }
+
+    internal void UseShared()
+    {
+        if (Id == 0) return;
+        Saved.Remove(Id);
+        Refresh();
+    }
+}

@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 1.8.9.4 — 2026-12-23
+
+- 骑乘越肩会自动识别坐骑。骑乘时调整构图、运动、飞行或滚轮距离，就会为这只坐骑单独保存整套设置。换回小坐骑时，镜头也会回到它自己的位置。<br>
+  POV+ now recognizes each mount. Change framing, motion, flight or wheel zoom while riding to save the full setup for that mount. Switch back to a smaller mount and its camera position returns automatically.
+
+- 骑乘构图的肩位可向左右各移 6 米，高度可向下调 4 米或向上调 6 米，基础距离可调 0.25–20 米。直接调整 Z 可扩展滚轮范围。步行越肩的范围保持不变。<br>
+  Move the mounted camera up to 6 m left or right, 4 m down or 6 m up. Base distance now ranges from 0.25 to 20 m. Editing Z directly can extend the wheel range. On-foot limits stay the same.
+
+- 未单独调整的坐骑沿用原有共用设置。下坐骑后可编辑共用设置。骑乘时在 `/pov` → 骑乘越肩选择「恢复共用」并确认，即可删除当前坐骑的专属设置。普通预设只包含骑乘共用设置。<br>
+  Mounts you haven’t customized use your existing shared settings. Dismount to edit them. To remove one mount’s profile, ride it and choose **Use shared** under `/pov` → Mounted camera, then confirm. Camera presets include only the shared mount settings.
+
 ## 1.8.9.3 — 2026-12-20
 
 - 骑乘越肩的「飞行电影镜头」在转弯、爬升和俯冲时会提前减速，减少接近留白边界时的急停和回弹。<br>

@@ -87,6 +87,7 @@ internal static class CameraPresets
     {
         using var reader = Normalize(settings).CreateReader();
         Serializer().Populate(reader, target);
+        target.Mounts.Refresh();
     }
 
     private static JObject Normalize(JObject settings)

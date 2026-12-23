@@ -18,32 +18,32 @@ public class Configuration : IPluginConfiguration
     public bool ThirdPersonFramingEnabled;
     public float ThirdPersonLeadPercent = ThirdPersonFraming.DefaultPercent;
     public float ThirdPersonReturnSeconds = ThirdPersonFraming.DefaultReturn;
-    public bool ShoulderFlightFramingEnabled;
-    private FlightReticleMode flightReticle;
-    public FlightReticleMode ShoulderFlightReticle
+    // The shared profile keeps its original flat keys in both Dalamud and preset files.
+    [JsonIgnore] internal readonly MountProfiles Mounts = new();
+    public Dictionary<ushort, MountProfile> MountOverrides
     {
-        get => flightReticle;
-        set => flightReticle = Enum.IsDefined(value) ? value : FlightReticleMode.Always;
+        get => Mounts.Saved;
+        set => Mounts.Saved = value ?? new();
     }
-    public float ShoulderFlightHorizontalPercent = ShoulderFlightFraming.DefaultHorizontal;
-    public float ShoulderFlightVerticalPercent = ShoulderFlightFraming.DefaultVertical;
-    public float ShoulderFlightFramingSeconds = ShoulderFlightFraming.DefaultSeconds;
-    public float ShoulderFlightLevelPercent = ShoulderFlightFraming.DefaultLevel;
-    public float ShoulderFlightAimPercent = ShoulderFlightFraming.DefaultAim;
-    public float ShoulderFlightPullback = ShoulderFlightFraming.DefaultPullback;
-    [JsonIgnore] internal ShoulderFlightFraming.Settings FlightComposition => new(
-        ShoulderFlightHorizontalPercent, ShoulderFlightVerticalPercent, ShoulderFlightFramingSeconds,
-        ShoulderFlightLevelPercent, ShoulderFlightAimPercent, ShoulderFlightPullback);
-    public bool ShoulderFlightMotionEnabled = true;
-    public float ShoulderFlightSwayPercent = ShoulderFlightMotion.DefaultSway;
-    public float ShoulderFlightBankDegrees = ShoulderFlightMotion.DefaultBankDegrees;
-    public float ShoulderFlightWeatherPercent;
-    public bool ShoulderGlideFovEnabled;
-    public float ShoulderGlideFovDegrees = ShoulderLens.DefaultGlideDegrees;
-    public float ShoulderGlideEnterDelay;
-    public float ShoulderGlideEnterSeconds = ShoulderGlideTransition.DefaultEnterSeconds;
-    public float ShoulderGlideExitDelay;
-    public float ShoulderGlideExitSeconds = ShoulderGlideTransition.DefaultExitSeconds;
+    public bool ShoulderFlightFramingEnabled { get => Mounts.Shared.ShoulderFlightFramingEnabled; set => Mounts.Shared.ShoulderFlightFramingEnabled = value; }
+    public FlightReticleMode ShoulderFlightReticle { get => Mounts.Shared.ShoulderFlightReticle; set => Mounts.Shared.ShoulderFlightReticle = value; }
+    public float ShoulderFlightHorizontalPercent { get => Mounts.Shared.ShoulderFlightHorizontalPercent; set => Mounts.Shared.ShoulderFlightHorizontalPercent = value; }
+    public float ShoulderFlightVerticalPercent { get => Mounts.Shared.ShoulderFlightVerticalPercent; set => Mounts.Shared.ShoulderFlightVerticalPercent = value; }
+    public float ShoulderFlightFramingSeconds { get => Mounts.Shared.ShoulderFlightFramingSeconds; set => Mounts.Shared.ShoulderFlightFramingSeconds = value; }
+    public float ShoulderFlightLevelPercent { get => Mounts.Shared.ShoulderFlightLevelPercent; set => Mounts.Shared.ShoulderFlightLevelPercent = value; }
+    public float ShoulderFlightAimPercent { get => Mounts.Shared.ShoulderFlightAimPercent; set => Mounts.Shared.ShoulderFlightAimPercent = value; }
+    public float ShoulderFlightPullback { get => Mounts.Shared.ShoulderFlightPullback; set => Mounts.Shared.ShoulderFlightPullback = value; }
+    public bool ShoulderFlightMotionEnabled { get => Mounts.Shared.ShoulderFlightMotionEnabled; set => Mounts.Shared.ShoulderFlightMotionEnabled = value; }
+    public float ShoulderFlightSwayPercent { get => Mounts.Shared.ShoulderFlightSwayPercent; set => Mounts.Shared.ShoulderFlightSwayPercent = value; }
+    public float ShoulderFlightBankDegrees { get => Mounts.Shared.ShoulderFlightBankDegrees; set => Mounts.Shared.ShoulderFlightBankDegrees = value; }
+    public float ShoulderFlightWeatherPercent { get => Mounts.Shared.ShoulderFlightWeatherPercent; set => Mounts.Shared.ShoulderFlightWeatherPercent = value; }
+    public bool ShoulderGlideFovEnabled { get => Mounts.Shared.ShoulderGlideFovEnabled; set => Mounts.Shared.ShoulderGlideFovEnabled = value; }
+    public float ShoulderGlideFovDegrees { get => Mounts.Shared.ShoulderGlideFovDegrees; set => Mounts.Shared.ShoulderGlideFovDegrees = value; }
+    public float ShoulderGlideEnterDelay { get => Mounts.Shared.ShoulderGlideEnterDelay; set => Mounts.Shared.ShoulderGlideEnterDelay = value; }
+    public float ShoulderGlideEnterSeconds { get => Mounts.Shared.ShoulderGlideEnterSeconds; set => Mounts.Shared.ShoulderGlideEnterSeconds = value; }
+    public float ShoulderGlideExitDelay { get => Mounts.Shared.ShoulderGlideExitDelay; set => Mounts.Shared.ShoulderGlideExitDelay = value; }
+    public float ShoulderGlideExitSeconds { get => Mounts.Shared.ShoulderGlideExitSeconds; set => Mounts.Shared.ShoulderGlideExitSeconds = value; }
+    public ShoulderProfile MountedShoulder { get => Mounts.Shared.MountedShoulder; set => Mounts.Shared.MountedShoulder = value; }
     private ShoulderCombatSettings combatShoulder = new();
     public ShoulderCombatSettings CombatShoulder
     {
@@ -52,12 +52,6 @@ public class Configuration : IPluginConfiguration
     }
     // Preserve the walking profile's original JSON keys and saved wheel position.
     internal readonly ShoulderProfile WalkingShoulder = new();
-    private ShoulderProfile mountedShoulder = ShoulderProfile.Riding();
-    public ShoulderProfile MountedShoulder
-    {
-        get => mountedShoulder;
-        set => mountedShoulder = value ?? ShoulderProfile.Riding();
-    }
     public float ShoulderSide { get => WalkingShoulder.Side; set => WalkingShoulder.Side = value; }
     public float ShoulderHeight { get => WalkingShoulder.Height; set => WalkingShoulder.Height = value; }
     public float ShoulderDistance { get => WalkingShoulder.Distance; set => WalkingShoulder.Distance = value; }
@@ -210,6 +204,7 @@ public class Configuration : IPluginConfiguration
 
 	public void Save()
 	{
+		Mounts.RememberChanges();
 		Service.PluginInterface.SavePluginConfig(this);
 	}
 }

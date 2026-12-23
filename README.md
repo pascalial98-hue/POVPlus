@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 1.8.9.3** · [English only](README.en.md)
+**中文 / English · 1.8.9.4** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服第一人称增强分支。<br>
 An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
@@ -30,6 +30,12 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 - 在 /pov → 通用 → 视角切换 中开启「上坐骑时自动切换到越肩」（默认关闭）。从第一人称或普通第三人称上坐骑时切到越肩，下坐骑时回到原视角。骑乘中手动切换过视角，就保留最后的选择。<br>
   Turn on Switch to shoulder view on mount under /pov → General → Perspective switching. This option is off by default. Mounting from first or third person switches to shoulder view. Dismounting restores your previous view unless you switched views manually during the ride.
 
+- 骑上坐骑后，在 /pov → 骑乘越肩 调整构图、运动、飞行或滚轮距离，整套设置会自动保存给这只坐骑。再次骑上时自动恢复。下坐骑后可编辑共用设置，未单独调整过的坐骑会沿用它。点击「恢复共用」并确认，可删除当前坐骑的专属设置。<br>
+  While mounted, change Framing, Motion or Flight in /pov → Mounted camera, or zoom with the wheel in shoulder view. POV+ saves the full setup for that mount and restores it the next time you ride it. Dismount to edit the shared settings for mounts you haven’t customized. Choose **Use shared** and confirm to remove the current mount’s profile.
+
+- 大型坐骑挡住画面时，可将肩位向左或向右移最多 6 米，高度向下调 4 米或向上调 6 米，基础距离可调 0.25–20 米。直接调整 Z 可扩展滚轮范围。游戏距离上限和墙体碰撞仍会限制实际距离。<br>
+  For large mounts, move the camera up to 6 m to either side, 4 m down or 6 m up. Base distance now ranges from 0.25 to 20 m. Editing Z directly can extend the wheel range. The game’s zoom limit and nearby walls can still bring the camera closer.
+
 - 在 /pov → 骑乘越肩 → 飞行 中开启「飞行电影镜头」（默认关闭）。镜头会提前看向弯道，俯冲时留出下方视野。滑翔时，镜头会根据视场角和距离调整移动幅度，在接近留白边界时平滑减速。准星的白点固定在画面中心，两侧短线随坐骑侧倾。可选始终显示、仅移动时显示或关闭。<br>
   Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns and opens up the view below during dives. During glides, it adjusts to your field of view and zoom so it slows smoothly near the edge of the frame. Two white lines tilt with your mount around a fixed center dot. Choose Always visible, Only while moving, or Off.
 
@@ -51,8 +57,8 @@ CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.1
 - 速度拉远新增独立的拉远和收回过渡时间，步行和骑乘各自保存，也可随镜头预设导入导出。<br>
   Speed-based zoom now has independent pullback and return times for on-foot and mounted cameras. Both settings are saved in camera presets and included in JSON import and export.
 
-- 在 /pov 的「预设」页管理多套镜头设置。预设包含视点校准、第一人称、步行和骑乘越肩参数。支持导入 JSON，以及导出单套或全部预设。<br>
-  Manage camera setups on the Presets page in /pov. Presets include viewpoint calibration and first-person, on-foot and mounted shoulder settings. Import JSON and export one preset or all of them.
+- 在 /pov 的「预设」页管理多套镜头设置。预设包含视点校准、第一人称、步行越肩和骑乘共用设置。坐骑专属设置单独保存在本机，应用或导入预设时会保留。支持导入 JSON，以及导出单套或全部预设。<br>
+  Manage camera setups under /pov → Presets. Presets include viewpoint calibration, first-person settings, the on-foot camera and shared mount settings. Individual mount profiles stay on your device and survive preset imports and changes. Import JSON and export one preset or all of them.
 
 - 在 /pov 的「骑乘越肩 → 飞行」中，可开启滑翔广角。额外视场角可调 0–60°，也可分别调整进出滑翔的延迟与过渡时间。<br>
   Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.

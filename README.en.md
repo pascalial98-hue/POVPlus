@@ -6,7 +6,7 @@
 
 See your body and mount in first person, turn and lean naturally, and keep your head's shadow.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.9.3**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.9.4**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
@@ -38,6 +38,8 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | 3D framing and animated help | Select the camera in Framing and drag its axes to set side, height and distance. Hover over Body-relative view to compare a standing bow with a running lean. |
 | Optional shoulder view | Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default. |
 | Shoulder view on mount | Turn on Switch to shoulder view on mount under /pov → General → Perspective switching. This option is off by default. Mounting from first or third person switches to shoulder view. Dismounting restores your previous view unless you switched views manually during the ride. |
+| Per-mount profiles | While mounted, change Framing, Motion or Flight in /pov → Mounted camera, or zoom with the wheel in shoulder view. POV+ saves the full setup for that mount and restores it the next time you ride it. Dismount to edit the shared settings for mounts you haven’t customized. Choose **Use shared** and confirm to remove the current mount’s profile. |
+| Large mounts | For large mounts, move the camera up to 6 m to either side, 4 m down or 6 m up. Base distance now ranges from 0.25 to 20 m. Editing Z directly can extend the wheel range. The game’s zoom limit and nearby walls can still bring the camera closer. |
 | Cinematic flight | Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns and opens up the view below during dives. During glides, it adjusts to your field of view and zoom so it slows smoothly near the edge of the frame. Two white lines tilt with your mount around a fixed center dot. Choose Always visible, Only while moving, or Off. |
 | Perspective transitions | Set one duration for all three views, with 1.20 seconds as the default. Enter from in front of the face and exit over the head. |
 | Speed-based first-person FOV | Add up to 30° of FOV during Peloton, Jog, Sprint and fast mounted travel. The extra FOV scales with actual speed. |
@@ -47,7 +49,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | Shoulder free look | Hold the left mouse button to look around in either shoulder view. On release, the camera eases back while your character keeps moving in the original direction. Hold the right button to steer during the return. |
 | Flight motion | Adjust camera sway, turn banking and weather sway. Gusts are strongest in level flight during gales, heavy rain and blizzards. |
 | Glide field of view | Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide. |
-| Camera presets | Manage camera setups on the Presets page in /pov. Presets include viewpoint calibration and first-person, on-foot and mounted shoulder settings. Import JSON and export one preset or all of them. |
+| Camera presets | Manage camera setups under /pov → Presets. Presets include viewpoint calibration, first-person settings, the on-foot camera and shared mount settings. Individual mount profiles stay on your device and survive preset imports and changes. Import JSON and export one preset or all of them. |
 | First-use guide | A movable window, FFXIV character front/side diagrams, live viewpoint marker and three-axis fine adjustment. Save to apply; closing or cancelling discards draft offsets. |
 | Head hiding and camera transitions | Hides the head as the camera approaches, and restores it only after the camera has moved away. Enabled by default for new configurations. |
 | Complete head shadow, on by default | Excludes face, hair, headgear and related models from the main view while keeping their native shadow rendering. No duplicate actor is created. |

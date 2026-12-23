@@ -5,6 +5,8 @@ namespace PovPlus;
 internal sealed class ShoulderZoom
 {
     internal const float SliderMin = 0.25f, SliderMax = 10, DefaultMin = 1.5f, DefaultMax = 4;
+    internal const float MountedMax = 20;
+    private bool mounted;
     internal float Selected { get; private set; }
     private float original, lastWritten;
     internal float LastWritten => lastWritten;
@@ -19,17 +21,19 @@ internal sealed class ShoulderZoom
         else owned.Restore(ref nativeMin);
     }
 
-    internal static (float Min, float Max) Range(float min, float max)
+    internal static (float Min, float Max) Range(float min, float max, bool mounted = false)
     {
-        min = ShoulderRig.Bound(min, SliderMin, SliderMax, DefaultMin);
-        max = ShoulderRig.Bound(max, SliderMin, SliderMax, DefaultMax);
+        var limit = mounted ? MountedMax : SliderMax;
+        min = ShoulderRig.Bound(min, SliderMin, limit, DefaultMin);
+        max = ShoulderRig.Bound(max, SliderMin, limit, DefaultMax);
         return (Math.Min(min, max), Math.Max(min, max));
     }
 
-    internal void Begin(float thirdPerson, float remembered)
+    internal void Begin(float thirdPerson, float remembered, bool mounted = false)
     {
+        this.mounted = mounted;
         original = lastWritten = thirdPerson;
-        Selected = ShoulderRig.Bound(remembered, SliderMin, SliderMax, ShoulderRig.DefaultDistance);
+        Selected = ShoulderRig.Bound(remembered, SliderMin, mounted ? MountedMax : SliderMax, ShoulderRig.DefaultDistance);
         wheelUsed = false;
     }
 
@@ -38,7 +42,7 @@ internal sealed class ShoulderZoom
     internal float Update(float nativeDistance, float nativeMin, float nativeMax, float min, float max, float blend,
         float offset = 0)
     {
-        (min, max) = Range(min, max);
+        (min, max) = Range(min, max, mounted);
         Selected = Math.Clamp(Selected, min, max);
         var low = Math.Clamp(PhysicalDistance(min, offset), nativeMin, nativeMax);
         var high = Math.Clamp(PhysicalDistance(max, offset), nativeMin, nativeMax);

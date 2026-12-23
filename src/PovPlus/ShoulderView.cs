@@ -67,7 +67,21 @@ internal sealed unsafe class ShoulderView : IDisposable
     private float combatPhase;
     private Vector3 combatOffset;
     private bool riding, processingWheel;
-    private ShoulderProfile Profile => riding ? Config.MountedShoulder : Config.WalkingShoulder;
+    // Retain the outgoing mount during the blend back to walking.
+    private MountProfile mountedSettings = new();
+    private Vector2 previousMountOffset;
+    private float mountChangeTime;
+    private Vector2 MountOffset
+    {
+        get
+        {
+            var p = mountedSettings.MountedShoulder;
+            var target = new Vector2(p.Side, p.Height);
+            return mountChangeTime >= ShoulderRig.DefaultEntryTime ? target :
+                Vector2.Lerp(previousMountOffset, target, ShoulderRig.EntryBlend(mountChangeTime, ShoulderRig.DefaultEntryTime));
+        }
+    }
+    private ShoulderProfile Profile => riding ? mountedSettings.MountedShoulder : Config.WalkingShoulder;
     private long? saveDistanceAt;
     private uint? motionFrame;
     private nint actor;
@@ -224,7 +238,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                     // Update consumes FoV as the target of the native lens
                     // interpolation. Keep the optical zoom value for UpdateState.
                     var weight = UpdateGlideWeight();
-                    fov.Apply(ref camera->FoV, ShoulderLens.Widen(camera->MaxFoV, weight, Config.ShoulderGlideFovDegrees));
+                    fov.Apply(ref camera->FoV, ShoulderLens.Widen(camera->MaxFoV, weight, mountedSettings.ShoulderGlideFovDegrees));
                 }
             }
             catch (Exception ex) { Stop(ex); }
@@ -251,7 +265,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     private float UpdateGlideWeight()
     {
-        if (!Config.ShoulderGlideFovEnabled || !IsRiding() || Service.Condition[ConditionFlag.Diving])
+        if (!mountedSettings.ShoulderGlideFovEnabled || !IsRiding() || Service.Condition[ConditionFlag.Diving])
         {
             glideFov = default;
             glideFrame = null;
@@ -266,8 +280,8 @@ internal sealed unsafe class ShoulderView : IDisposable
             var dt = ShoulderRig.Bound(framework->FrameDeltaTime, 0, 0.25f, 0);
             var gliding = IsGliding((NativeCharacter*)actor);
             glideFov.Update(gliding, dt,
-                gliding ? Config.ShoulderGlideEnterDelay : Config.ShoulderGlideExitDelay,
-                gliding ? Config.ShoulderGlideEnterSeconds : Config.ShoulderGlideExitSeconds);
+                gliding ? mountedSettings.ShoulderGlideEnterDelay : mountedSettings.ShoulderGlideExitDelay,
+                gliding ? mountedSettings.ShoulderGlideEnterSeconds : mountedSettings.ShoulderGlideExitSeconds);
         }
         return glideFov.Weight;
     }
@@ -395,7 +409,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         var player = Service.ObjectTable.LocalPlayer!;
         perspectiveActor = player.Address;
         var scene = &((CameraBase*)owner)->SceneCamera;
-        var side = IsRiding() ? Config.MountedShoulder.Side : Config.ShoulderSide;
+        var side = IsRiding() ? Config.Mounts.Current.MountedShoulder.Side : Config.ShoulderSide;
         var eye = (Vector3)scene->Position;
         var look = (Vector3)scene->LookAtVector;
         if (from == PovPerspective.Shoulder)
@@ -465,7 +479,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                     var origin = *eye + flightOrbitOffset;
                     var render = ((CameraBase*)camera)->SceneCamera.RenderCamera;
                     var baseFov = ((Camera*)camera)->MaxFoV;
-                    var lens = render != null && Config.ShoulderGlideFovEnabled ? render->FoV : baseFov;
+                    var lens = render != null && mountedSettings.ShoulderGlideFovEnabled ? render->FoV : baseFov;
                     var shift = ShoulderFlightFraming.Translation(flight.Sway, *lookAt - origin, baseFov, lens);
                     flightTranslation = ClearCameraPath(origin, shift * blend);
                 }
@@ -511,9 +525,9 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     private static bool IsRiding() => Service.Condition[ConditionFlag.Mounted] || Service.Condition[ConditionFlag.RidingPillion];
 
-    private static float FlightWeatherStrength(bool airborne)
+    private float FlightWeatherStrength(bool airborne)
     {
-        var percent = ShoulderRig.Bound(Config.ShoulderFlightWeatherPercent, 0, 100, 0);
+        var percent = ShoulderRig.Bound(mountedSettings.ShoulderFlightWeatherPercent, 0, 100, 0);
         if (!airborne || percent == 0 || EnvManager.StaticAddressPointers.ppInstance == null) return 0;
         var environment = EnvManager.Instance();
         return environment != null && environment->EnvScene != null
@@ -525,11 +539,13 @@ internal sealed unsafe class ShoulderView : IDisposable
         thirdPerson.Reset();
         actor = Service.ObjectTable.LocalPlayer!.Address;
         riding = IsRiding();
+        mountedSettings = Config.Mounts.Current;
+        mountChangeTime = ShoulderRig.DefaultEntryTime;
         mountWeight = riding ? 1 : 0;
         originalDistance = owner->currentZoom;
         entryTime = zoomTime = perspectiveOwnsEntry ? ShoulderRig.DefaultEntryTime : 0;
         blend = ShoulderRig.EntryBlend(entryTime, ShoulderRig.DefaultEntryTime);
-        zoom.Begin(originalDistance, Profile.Distance);
+        zoom.Begin(originalDistance, Profile.Distance, riding);
         UpdateDistance();
         rig.Reset();
     }
@@ -541,7 +557,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         var distanceOffset = combatOffset.Z + speedZoom.Offset + flightFraming.DistanceOffset;
         if (!processingWheel)
         {
-            var range = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance);
+            var range = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance, riding);
             ShoulderZoom.ApplyFloor(ref orbitFloor, ref owner->minZoom, ShoulderZoom.PhysicalDistance(range.Min, distanceOffset));
         }
         var inputDistance = owner->currentZoom;
@@ -556,7 +572,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             }
             if (profile.Distance != zoom.Selected)
             {
-                zoom.Begin(owner->currentZoom, profile.Distance);
+                zoom.Begin(owner->currentZoom, profile.Distance, riding);
                 inputDistance = zoom.LastWritten;
                 zoomTime = 0;
             }
@@ -564,7 +580,11 @@ internal sealed unsafe class ShoulderView : IDisposable
         owner->currentZoom = zoom.Update(inputDistance, owner->minZoom, owner->maxZoom,
             profile.MinDistance, profile.MaxDistance, ShoulderRig.EntryBlend(zoomTime, ShoulderRig.DefaultEntryTime), distanceOffset);
         if (profile.Distance == zoom.Selected) return;
+        // A hook may run between a native mount change and the next framework tick.
+        if (riding != IsRiding() || (riding && (Config.Mounts.Id == 0 ||
+            !ReferenceEquals(mountedSettings, Config.Mounts.Current)))) return;
         profile.Distance = zoom.Selected;
+        if (riding) Config.Mounts.RememberChanges();
         saveDistanceAt = Environment.TickCount64 + 450;
     }
 
@@ -628,15 +648,29 @@ internal sealed unsafe class ShoulderView : IDisposable
             var elapsed = (float)Service.Framework.UpdateDelta.TotalSeconds;
             var dt = ShoulderRig.Bound(elapsed, 0, 0.25f, 0);
             var mountedNow = IsRiding();
-            if (riding != mountedNow)
+            if (riding != mountedNow || (mountedNow && !ReferenceEquals(mountedSettings, Config.Mounts.Current)))
             {
                 walkingHeight.SuspendForAirOrMount();
+                if (mountedNow)
+                {
+                    previousMountOffset = MountOffset;
+                    mountChangeTime = mountWeight > 0 ? 0 : ShoulderRig.DefaultEntryTime;
+                    mountedSettings = Config.Mounts.Current;
+                    if (riding)
+                    {
+                        // A late mount ID, a direct swap or reverting to shared settings.
+                        speedZoom.Reset();
+                        rig.Reset();
+                        ResetFlight();
+                    }
+                }
                 riding = mountedNow;
-                zoom.Begin(owner->currentZoom, Profile.Distance);
+                zoom.Begin(owner->currentZoom, Profile.Distance, riding);
                 zoomTime = 0;
             }
             entryTime += dt;
             zoomTime += dt;
+            mountChangeTime += dt;
             blend = ShoulderRig.EntryBlend(entryTime, ShoulderRig.DefaultEntryTime);
             mountWeight = Math.Clamp(mountWeight + (riding ? dt : -dt) / 0.22f, 0, 1);
             combatOffset = Config.CombatShoulder.Advance(ref combatPhase, Service.Condition[ConditionFlag.InCombat], dt, riding);
@@ -649,24 +683,24 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     private void UpdateFlight(Vector3 position, float dt)
     {
-        var motion = Config.ShoulderFlightMotionEnabled;
-        var cinematic = Config.ShoulderFlightFramingEnabled;
+        var motion = mountedSettings.ShoulderFlightMotionEnabled;
+        var cinematic = mountedSettings.ShoulderFlightFramingEnabled;
         var mounted = riding && !Service.Condition[ConditionFlag.Diving];
         var airborne = mounted && Service.Condition[ConditionFlag.InFlight];
         var cinematicFlight = airborne && cinematic;
         if (!mounted || (!motion && !cinematic))
             flight.Reset();
-        else if (!flight.Update(position, dt, airborne, motion ? Config.ShoulderFlightSwayPercent : 0,
-                     motion ? Config.ShoulderFlightBankDegrees : 0, motion ? FlightWeatherStrength(airborne) : 0, cinematic))
+        else if (!flight.Update(position, dt, airborne, motion ? mountedSettings.ShoulderFlightSwayPercent : 0,
+                     motion ? mountedSettings.ShoulderFlightBankDegrees : 0, motion ? FlightWeatherStrength(airborne) : 0, cinematic))
             flightFraming.Reset();
 
-        reticle.Update(cinematicFlight, Config.ShoulderFlightReticle, flight.Travel.LengthSquared(), dt);
-        if (cinematicFlight && Config.ShoulderFlightReticle != FlightReticleMode.Off)
+        reticle.Update(cinematicFlight, mountedSettings.ShoulderFlightReticle, flight.Travel.LengthSquared(), dt);
+        if (cinematicFlight && mountedSettings.ShoulderFlightReticle != FlightReticleMode.Off)
             reticle.TrackBank(reticle.Opacity > 0 ? ReadFlightBank() : null, dt);
         if (!mounted) flightFraming.Reset();
         else if (cinematicFlight || flightFraming.Active)
             flightFraming.Update(flight.Travel, flight.Turn, owner->currentHRotation, dt,
-                cinematicFlight, freeLook.Active, Config.FlightComposition);
+                cinematicFlight, freeLook.Active, mountedSettings.FlightComposition);
     }
 
     internal void OffsetPivot(GameCamera* camera, nint target, Vector3* position)
@@ -698,7 +732,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (target != actor && !(riding && mount != null && target == (nint)mount)) return;
             var framework = Framework.Instance();
             var foot = Config.WalkingShoulder;
-            var mounted = Config.MountedShoulder;
+            var mounted = mountedSettings.MountedShoulder;
             float walkHeightCorrection = 0;
             if (framework != null)
             {
@@ -730,9 +764,10 @@ internal sealed unsafe class ShoulderView : IDisposable
                 }
                 *position = Vector3.Lerp(*position, anchor, blend);
             }
+            var framing = MountOffset;
             var offset = rig.Offset(camera->currentHRotation,
-                float.Lerp(Config.ShoulderSide, mounted.Side, mountWeight), float.Lerp(Config.ShoulderHeight, mounted.Height, mountWeight),
-                new Vector2(combatOffset.X, combatOffset.Y));
+                float.Lerp(Config.ShoulderSide, framing.X, mountWeight), float.Lerp(Config.ShoulderHeight, framing.Y, mountWeight),
+                new Vector2(combatOffset.X, combatOffset.Y), mounted: mountWeight > 0);
             if (flightFraming.Active)
             {
                 var scene = &((CameraBase*)camera)->SceneCamera;
@@ -794,6 +829,16 @@ internal sealed unsafe class ShoulderView : IDisposable
         return null;
     }
 
+    private void ResetFlight()
+    {
+        flight.Reset();
+        flightFraming.Reset();
+        flightOrbitOffset = flightTranslation = Vector3.Zero;
+        reticle = default;
+        glideFov = default;
+        glideFrame = null;
+    }
+
     private void RestoreZoom(bool preserveExternal = false)
     {
         if (actor != 0 && SameCamera())
@@ -810,12 +855,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         combatPhase = 0;
         combatOffset = Vector3.Zero;
         speedZoom.Reset();
-        flight.Reset();
-        flightFraming.Reset();
-        flightOrbitOffset = flightTranslation = Vector3.Zero;
-        reticle = default;
-        glideFov = default;
-        glideFrame = null;
+        ResetFlight();
         orbitFloor = default;
         rig.Reset();
         mountAnchor.Reset();

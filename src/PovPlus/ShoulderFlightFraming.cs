@@ -219,7 +219,7 @@ internal sealed class ShoulderFlightFraming
 
         // Replace just the base shoulder framing. Preserve the mounted rig's
         // full lag and turn inertia until the rider approaches a screen edge.
-        var height = 2 * ShoulderRig.Bound(distance, 0.25f, 12, 3.5f)
+        var height = 2 * ShoulderRig.Bound(distance, ShoulderZoom.SliderMin, ShoulderZoom.MountedMax, 3.5f)
             * MathF.Tan(0.5f * ShoulderRig.Bound(verticalFov, 0.1f, 2.96f, 0.78f));
         var width = height * ShoulderRig.Bound(aspect, 0.5f, 4, 16f / 9);
         // Preserve all configured resting positions (±25% horizontally, -25%

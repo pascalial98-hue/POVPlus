@@ -143,6 +143,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         if (!initialization.Ensure(Environment.TickCount64, RuntimeAvailable, Initialize, CleanupRuntime,
             ex => Service.Log.Error(ex, "POV+ runtime initialization failed; retrying after login readiness."))) return;
         headVisibility?.Restore();
+        TrackMount();
         UpdateCalibration();
         UpdateShoulder();
 		tickManager.TickUpdate();
@@ -223,6 +224,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 
     private void OnLogout(int type, int code)
     {
+        Configuration.Mounts.Select(false, 0);
         MainWindow.EndCalibration(false);
         shoulderCycle.Reset();
     }
@@ -330,6 +332,16 @@ public class Plugin : IDalamudPlugin, IDisposable
             return;
         }
         if (Configuration.HasSeenCalibrationGuide == false && CanStartCalibration) StartCalibration();
+    }
+
+    private unsafe void TrackMount()
+    {
+        var riding = Service.Condition[ConditionFlag.Mounted] || Service.Condition[ConditionFlag.RidingPillion];
+        ushort id = 0;
+        if (riding && Service.ClientState.IsLoggedIn && !Service.Condition[ConditionFlag.BetweenAreas] &&
+            !Service.Condition[ConditionFlag.BetweenAreas51] && Service.ObjectTable.LocalPlayer is { } player && player.Address != 0)
+            id = ((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)player.Address)->Mount.MountId;
+        Configuration.Mounts.Select(riding, id);
     }
 
     private unsafe void UpdateShoulder()

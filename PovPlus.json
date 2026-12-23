@@ -2,7 +2,7 @@
   "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
   "Name": "POV+ Enhanced",
   "InternalName": "PovPlus",
-  "AssemblyVersion": "1.8.9.3",
+  "AssemblyVersion": "1.8.9.4",
   "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -20,7 +20,7 @@
   "CanUnloadAsync": false,
   "LoadPriority": 0,
   "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-  "Changelog": "1.8.9.3\n飞行电影镜头接近留白边界时会平滑减速，减轻滑翔冲刺中转弯、升降时的急停和回弹。沿用现有设置，自动生效。\nCinematic flight now eases near the edge of the frame, reducing sudden stops and bounce when turning, climbing or diving during a fast glide. No setup required.",
+  "Changelog": "1.8.9.4\n骑乘越肩会按坐骑自动记住构图、运动、飞行和滚轮距离。左右各可调 6 米，高度可调 −4 至 +6 米，最远可拉到 20 米。下坐骑后可编辑共用设置。\nPOV+ now remembers framing, motion, flight and wheel zoom for each mount. Adjust the camera up to 6 m to either side, 4 m down or 6 m up, and up to 20 m back. Dismount to edit shared settings.",
   "AcceptsFeedback": false,
   "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
   "ImageUrls": [

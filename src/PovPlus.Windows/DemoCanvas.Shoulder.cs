@@ -77,7 +77,7 @@ internal readonly partial struct DemoCanvas
 
     private void Motion(Configuration c, bool riding, bool speed, DemoPart focus, double seconds)
     {
-        var p = riding ? c.MountedShoulder : c.WalkingShoulder;
+        var p = riding ? c.Mounts.Current.MountedShoulder : c.WalkingShoulder;
         var d = riding ? Defaults.MountedShoulder : Defaults.WalkingShoulder;
         var enter = speed ? p.SpeedZoomEnterSeconds : 0;
         var exit = speed ? p.SpeedZoomExitSeconds : (riding ? p.RecoverySeconds : .42f);
@@ -135,7 +135,7 @@ internal readonly partial struct DemoCanvas
         }
     }
 
-    private void FlightFraming(Configuration c, DemoPart focus, double seconds)
+    private void FlightFraming(MountProfile c, DemoPart focus, double seconds)
     {
         var duration = ShoulderRig.Bound(c.ShoulderFlightFramingSeconds, ShoulderFlightFraming.MinSeconds,
             ShoulderFlightFraming.MaxSeconds, ShoulderFlightFraming.DefaultSeconds);
@@ -160,7 +160,7 @@ internal readonly partial struct DemoCanvas
         var factor = new Vector2(-size.X, size.Y);
         var pulse = Pulse(elapsed / leg);
         var rider = center + factor * ShoulderFlightFraming.Preview(from, to, settings, elapsed);
-        var guide = center + factor * ShoulderFlightFraming.Preview(from, to, Defaults.FlightComposition, elapsed);
+        var guide = center + factor * ShoulderFlightFraming.Preview(from, to, Defaults.Mounts.Shared.FlightComposition, elapsed);
         if (focus == DemoPart.Vertical)
         {
             rider = Vector2.Lerp(center, rider, pulse);
@@ -222,7 +222,7 @@ internal readonly partial struct DemoCanvas
         Poly([hip + new Vector2(-5, 10 - stride), hip, hip + new Vector2(5, 10 + stride)], Head);
     }
 
-    private void Flight(Configuration c, bool glide, DemoPart focus, double seconds)
+    private void Flight(MountProfile c, bool glide, DemoPart focus, double seconds)
     {
         var phase = (float)(seconds % 2.6 / 2.6);
         var wave = MathF.Sin(phase * MathF.Tau);
