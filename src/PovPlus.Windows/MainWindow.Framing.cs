@@ -8,205 +8,217 @@ public partial class MainWindow
 {
     private const float DefaultYaw = .73f, DefaultPitch = .47f;
     private float previewYaw = DefaultYaw, previewPitch = DefaultPitch;
-    private bool cameraSelected, orbiting, framingDirty, previewCombat;
+    private bool cameraSelected, orbiting, framingDirty;
+    private ShoulderProfile dragProfile;
     private int dragAxis = -1;
     private Vector2 grabBasis, mouseStart, orbitStart;
     private float grabValue;
+    private FramingScene grabScene;
+    private Vector2 grabPlane;
 
     private void FinishFramingEdit()
     {
         dragAxis = -1;
+        dragProfile = null;
         orbiting = false;
         if (!framingDirty) return;
         Config.Save();
         framingDirty = false;
     }
 
-    private void DrawFramingPlot(ShoulderProfile profile, ShoulderProfile defaults, float sideLimit,
-        float minHeight, float maxHeight, bool riding)
+    private void ResetRigOrbit()
+    {
+        previewYaw = DefaultYaw;
+        previewPitch = DefaultPitch;
+    }
+
+    private void DrawStudioRig(string scene, float seconds, bool original, bool guides, Vector2 size)
     {
         var em = ImGui.GetFontSize();
-        var width = ImGui.GetContentRegionAvail().X;
-        if (width < 7 * em) return;
-        var sideLabel = SettingsUi.Text("肩位");
-        var heightLabel = SettingsUi.Text("高度");
-        var distanceLabel = SettingsUi.Text("基础距离");
-        var legendWidth = Math.Max(7 * em, ImGui.CalcTextSize(distanceLabel).X + em);
-        bool beside = width > 19 * em + legendWidth;
-        var size = new Vector2(width, (riding ? 19f : 14.5f) * em);
-        var plotSize = new Vector2(beside ? width - legendWidth - SettingsUi.Sm : width, size.Y);
-        var right = ImGui.GetCursorScreenPos().X + width;
-        SettingsUi.Caption(!riding && previewCombat ? "虚线为战斗偏移" : "仅基础构图");
-        SettingsUi.Tip(SettingsUi.Both("仅显示基础位置，不含战斗、速度或飞行叠加。"));
-        if (!riding)
-        {
-            ImGui.SameLine(0, SettingsUi.Md);
-            if (SettingsUi.Button("预览战斗偏移", previewCombat ? SettingsUi.ButtonKind.Primary : SettingsUi.ButtonKind.Secondary))
-                previewCombat = !previewCombat;
-        }
-        SettingsUi.SameLineAt(right - 2 * ImGui.GetFrameHeight() - SettingsUi.Sm);
-        if (SettingsUi.IconButton("mirror", SettingsUi.Mirror, SettingsUi.Both("左右肩镜像")))
-        { profile.Side = -profile.Side; Config.Save(); }
-        ImGui.SameLine(0, SettingsUi.Sm);
-        if (SettingsUi.IconButton("resetOrbit", SettingsUi.Undo, SettingsUi.Both("复位观察角度")))
-        { previewYaw = DefaultYaw; previewPitch = DefaultPitch; }
         var start = ImGui.GetCursorScreenPos();
-        ImGui.InvisibleButton("##framingVolume", plotSize);
-        var visible = ImGui.IsItemVisible();
-
-        var (near, far) = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance, riding);
-        var anchorHeight = riding ? 2.12f : 1.55f;
-        var value = new Vector3(ShoulderRig.Bound(profile.Side, -sideLimit, sideLimit, defaults.Side),
-            ShoulderRig.Bound(profile.Height, minHeight, maxHeight, defaults.Height),
-            ShoulderRig.Bound(profile.Distance, near, far, Math.Clamp(defaults.Distance, near, far)));
+        bool mounted = scene is "mounted" or "rideMotion" or "film" or "bank" or "glide";
+        bool framing = scene is "mounted" or "walk";
+        bool editable = framing && !original && !(mounted && Config.Mounts.Pending);
+        var cfg = original ? PreviewBaseline : Config;
+        var profile = mounted ? cfg.Mounts.Current.MountedShoulder : cfg.WalkingShoulder;
+        // A preview tab, mount or preset can change while the mouse is down.
+        // Never let a held gizmo take ownership of the replacement profile.
+        if (dragAxis >= 0 && (!editable || !ReferenceEquals(dragProfile, profile)))
+            FinishFramingEdit();
+        if (size.X <= 0 || size.Y <= 0) return;
+        ImGui.PushID(scene);
+        ImGui.PushID(mounted ? Config.Mounts.Id : -1);
+        ImGui.InvisibleButton("##framingVolume", size);
+        ImGui.PopID();
+        ImGui.PopID();
+        if (!ImGui.IsItemVisible()) return;
         var mouse = ImGui.GetMousePos();
-        var mouseDelta = mouse - mouseStart;
         if (ImGui.IsItemActive() && orbiting)
         {
-            previewYaw = MathF.IEEERemainder(orbitStart.X + mouseDelta.X / em * .085f, MathF.Tau);
-            previewPitch = Math.Clamp(orbitStart.Y + mouseDelta.Y / em * .06f, .28f, 1.05f);
+            var delta = (mouse - mouseStart) / em;
+            previewYaw = MathF.IEEERemainder(orbitStart.X + delta.X * .085f, MathF.Tau);
+            previewPitch = Math.Clamp(orbitStart.Y + delta.Y * .06f, .28f, 1.05f);
         }
-        // Frame the selected mount, not the entire volume a large mount could use.
-        var stageSide = riding ? Math.Min(sideLimit, Math.Max(2, Math.Abs(value.X) + .5f)) : sideLimit;
-        var stageLow = riding ? Math.Max(minHeight, Math.Min(-1.5f, value.Y - .5f)) : minHeight;
-        var stageHigh = riding ? Math.Min(maxHeight, Math.Max(2, value.Y + .5f)) : maxHeight;
-        var scene = new FramingScene(start, plotSize, em, previewYaw, previewPitch, stageSide,
-            anchorHeight + stageLow, anchorHeight + stageHigh, near, far, riding);
-        demoScene = scene;
-        demoPlotMin = start;
-        demoPlotMax = start + plotSize;
-        hoverDemo.FramingBottom = demoPlotMax.Y;
-        demoPlotFrame = ImGui.GetFrameCount();
-        var camera = scene.Project(value + new Vector3(0, anchorHeight, 0));
-        var overPlot = ImGui.IsItemHovered() && mouse.X < start.X + plotSize.X;
-        var overCamera = overPlot && Vector2.Distance(mouse, camera) <= .75f * em;
-        var hoverAxis = cameraSelected && overPlot && !overCamera ? HitAxis(scene, camera, mouse, em) : -1;
+
+        var (near, far) = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance, mounted);
+        var anchorHeight = mounted ? 2.12f : 1.55f;
+        var sideLimit = mounted ? ShoulderRig.RidingSideLimit : 1;
+        var minHeight = mounted ? ShoulderRig.RidingMinHeight : -.6f;
+        var maxHeight = mounted ? ShoulderRig.RidingMaxHeight : .8f;
+        var defaults = mounted ? RidingDefaults : WalkingDefaults;
+        var basis = new Vector3(ShoulderRig.Bound(profile.Side, -sideLimit, sideLimit, defaults.Side),
+            anchorHeight + ShoulderRig.Bound(profile.Height, minHeight, maxHeight, defaults.Height),
+            ShoulderRig.Bound(profile.Distance, near, far, Math.Clamp(defaults.Distance, near, far)));
+        seconds = float.IsFinite(seconds) ? Math.Max(0, seconds) % 12 : 0;
+        var pose = PreviewAt(scene, seconds);
+        var arm = Vector3.Normalize(pose.Eye - pose.Target);
+        var extent = MeasureRig(scene, pose, near, far, mounted, arm);
+        var projection = dragAxis >= 0 ? grabScene : new FramingScene(start, size, em, previewYaw, previewPitch, extent.Side,
+            extent.Low, extent.High, extent.Near, extent.Far, mounted, framing, arm);
+        if (editable)
+        {
+            demoScene = projection;
+            demoMounted = mounted;
+            demoList = ImGui.GetWindowDrawList();
+            demoPlotMin = start;
+            demoPlotMax = start + size;
+            hoverDemo.FramingBottom = demoPlotMax.Y;
+            demoPlotFrame = ImGui.GetFrameCount();
+        }
+        var camera = projection.Project(pose.Eye);
+        var overPlot = ImGui.IsItemHovered();
+        var overCamera = editable && overPlot && Vector2.Distance(mouse, camera) <= .75f * em;
+        var hoverAxis = editable && cameraSelected && overPlot && !overCamera
+            ? HitAxis(projection, camera, mouse, em) : -1;
         if (ImGui.IsItemActivated() && overPlot)
         {
             mouseStart = mouse;
             if (hoverAxis >= 0)
             {
+                grabScene = projection;
                 dragAxis = hoverAxis;
-                grabBasis = scene.Basis(dragAxis);
-                grabValue = value[dragAxis];
+                dragProfile = profile;
+                grabBasis = projection.Basis(dragAxis);
+                grabValue = dragAxis == 1 ? profile.Height : basis[dragAxis];
             }
             else if (overCamera)
+            {
                 cameraSelected = true;
+                dragAxis = 3;
+                dragProfile = profile;
+                grabScene = projection;
+                grabPlane = new(basis.X, profile.Height);
+            }
             else
             {
-                if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
-                {
-                    previewYaw = DefaultYaw;
-                    previewPitch = DefaultPitch;
-                }
+                if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) ResetRigOrbit();
                 orbitStart = new(previewYaw, previewPitch);
                 orbiting = true;
             }
         }
-        if (dragAxis >= 0 && ImGui.IsItemActive() && !ImGui.IsItemActivated())
+
+        if (editable && dragAxis >= 0 && ImGui.IsItemActive() && !ImGui.IsItemActivated())
         {
-            var change = Vector2.Dot(mouse - mouseStart, grabBasis) / grabBasis.LengthSquared();
-            var next = grabValue + change;
-            float before;
+            var delta = mouse - mouseStart;
+            float next = 0, before = 0;
+            if (dragAxis < 3) next = grabValue + Vector2.Dot(delta, grabBasis) / grabBasis.LengthSquared();
             switch (dragAxis)
             {
+                case 3:
+                    if (ImGui.IsMouseDragging(ImGuiMouseButton.Left, -1f))
+                    {
+                        // Invert the projected XY plane. At a side view the X
+                        // axis is edge-on, so a vertical drag affects only Y.
+                        var x = grabScene.X;
+                        var y = grabScene.Y;
+                        float dx = MathF.Abs(x.X) > .14f * y.Length() ? delta.X / x.X : 0;
+                        float dy = (delta.Y - x.Y * dx) / y.Y;
+                        float side = Math.Clamp(grabPlane.X + dx, -sideLimit, sideLimit);
+                        float height = Math.Clamp(grabPlane.Y + dy, minHeight, maxHeight);
+                        framingDirty |= side != profile.Side || height != profile.Height;
+                        profile.Side = side;
+                        profile.Height = height;
+                    }
+                    break;
                 case 0: before = profile.Side; next = Math.Clamp(next, -sideLimit, sideLimit); profile.Side = next; break;
                 case 1: before = profile.Height; next = Math.Clamp(next, minHeight, maxHeight); profile.Height = next; break;
                 default:
                     before = profile.Distance;
-                    profile.SetBaseDistance(next, riding);
+                    profile.SetBaseDistance(next, mounted);
                     next = profile.Distance;
                     break;
             }
             framingDirty |= next != before;
-            value[dragAxis] = next;
-            camera = scene.Project(value + new Vector3(0, anchorHeight, 0));
+            pose = PreviewAt(scene, seconds);
+            camera = projection.Project(pose.Eye);
         }
+        if (editable) demoPose = pose;
         if (dragAxis >= 0 || orbiting || hoverAxis >= 0) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
         else if (overCamera) ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 
         var draw = ImGui.GetWindowDrawList();
-        draw.AddRectFilled(start, start + plotSize, SettingsTheme.Surface, .45f * em);
-        draw.PushClipRect(start, start + plotSize, true);
-        if (visible) scene.DrawStage(draw, stageSide, near, far, riding);
-        var ground = scene.Project(new(value.X, 0, value.Z));
-        draw.AddLine(camera, ground, SettingsTheme.Track, .09f * em);
-        draw.AddCircleFilled(ground, .16f * em, SettingsTheme.Gold, 16);
-        var zNear = scene.Project(new(value.X, anchorHeight + value.Y, near));
-        var zFar = scene.Project(new(value.X, anchorHeight + value.Y, far));
-        draw.AddLine(zNear, zFar, 0x9863482c, .30f * em);
-        var tick = new Vector2(0, .28f * em);
-        draw.AddLine(zNear - tick, zNear + tick, FramingScene.AxisZ, .10f * em);
-        draw.AddLine(zFar - tick, zFar + tick, FramingScene.AxisZ, .10f * em);
-        if (!riding && previewCombat)
+        draw.AddRectFilled(start, start + size, SettingsTheme.Surface, .45f * em);
+        draw.PushClipRect(start, start + size, true);
+        projection.DrawStage(draw, extent.Side, extent.Near, extent.Far, mounted, guides,
+            pose.Rotation, pose.Stride, pose.Travel);
+        if (guides)
         {
-            var combat = Config.CombatShoulder;
-            var shift = new Vector3(combat.Side, combat.Height, combat.Distance);
-            var ghost = scene.Project(value + new Vector3(0, anchorHeight, 0) + shift);
-            DrawCombatGhost(draw, camera, ghost, em);
+            var ground = projection.Project(new(pose.Eye.X, 0, pose.Eye.Z));
+            draw.AddLine(camera, ground, SettingsTheme.Track, .09f * em);
+            draw.AddCircleFilled(ground, .16f * em, SettingsTheme.Gold, 16);
+            if (framing)
+            {
+                var zNear = projection.Project(pose.Target + arm * near);
+                var zFar = projection.Project(pose.Target + arm * far);
+                draw.AddLine(zNear, zFar, 0x7debba87, .24f * em);
+                var dir = projection.HandleDirection(2);
+                var tick = new Vector2(-dir.Y, dir.X) * (.28f * em);
+                draw.AddLine(zNear - tick, zNear + tick, FramingScene.AxisZ, .10f * em);
+                draw.AddLine(zFar - tick, zFar + tick, FramingScene.AxisZ, .10f * em);
+            }
+            else DrawRigTrail(draw, projection, scene, seconds, pose, camera, em);
         }
-        DrawCamera(draw, scene, camera, em, cameraSelected || overCamera);
-        if (cameraSelected)
+        if (framing && size.Y >= em * 13 && size.X >= em * 16)
+        {
+            // An optical inset follows the edited pose within the same UI frame.
+            // Leave the camera, handles and the mouse drag target unobstructed.
+            var inset = LensPreview.Fit(new Vector2(size.X*.40f, size.Y*.26f),pose.Aspect);
+            var corner = start + new Vector2(size.X-inset.X-.55f*em,.55f*em);
+            bool Clear(Vector2 point, float margin) => point.X < corner.X-margin || point.Y > corner.Y+inset.Y+margin;
+            if (Clear(camera,3*em) && Clear(projection.Project(new Vector3(0,anchorHeight,0)),1.5f*em))
+            {
+                draw.PushClipRect(corner,corner+inset,true);
+                var optical = new PreviewCamera(pose,corner,inset,.025f);
+                LensPreview.Draw(draw,optical,cfg,scene,seconds,pose,original ? beforeRoute : previewRoute,
+                    optics.BaseFov,optics.Pitch,false,null);
+                draw.PopClipRect();
+                draw.AddRect(corner,corner+inset,SettingsTheme.Edge,3);
+            }
+        }
+        DrawCamera(draw, projection, camera, em, editable && (cameraSelected || overCamera), pose);
+        if (editable && cameraSelected)
             for (var axis = 0; axis < 3; axis++)
-                DrawHandle(draw, scene, camera, axis, em, axis == dragAxis || axis == hoverAxis);
-        var hint = SettingsUi.Text("拖空白旋转 · 双击复位 · 点相机出轴");
-        if (ImGui.CalcTextSize(hint).X + 2 * SettingsUi.Sm > plotSize.X)
-            hint = SettingsUi.Text("点相机出轴 · 双击复位");
-        var hintSize = ImGui.CalcTextSize(hint);
-        var hintPos = start + new Vector2(SettingsUi.Sm, plotSize.Y - em - SettingsUi.Sm);
-        draw.AddRectFilled(hintPos - new Vector2(3, 2), hintPos + hintSize + new Vector2(3, 2), SettingsTheme.Overlay, 3);
-        draw.AddText(hintPos, SettingsTheme.Muted, hint);
+                DrawHandle(draw, projection, camera, axis, em, axis == dragAxis || axis == hoverAxis);
         draw.PopClipRect();
-        if (beside) ImGui.SameLine(0, SettingsUi.Sm);
-        ImGui.BeginGroup();
-        var legend = beside ? legendWidth : width;
-        bool row = !beside && ImGui.BeginTable("##threeValues", 3, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings);
-        if (row) ImGui.TableNextColumn();
-        if (Coordinate("X", "肩位偏移（负值左肩，正值右肩）", sideLabel, ref profile.Side, -sideLimit, sideLimit, defaults.Side, legend, row)) Config.Save();
-        if (row) ImGui.TableNextColumn();
-        if (Coordinate("Y", "肩位高度", heightLabel, ref profile.Height, minHeight, maxHeight, defaults.Height, legend, row)) Config.Save();
-        if (row) ImGui.TableNextColumn();
-        var distance = profile.Distance;
-        if (Coordinate("Z", "基础距离", distanceLabel, ref distance, riding ? ShoulderZoom.SliderMin : near,
-            riding ? ShoulderZoom.MountedMax : far, riding ? defaults.Distance : Math.Clamp(defaults.Distance, near, far), legend, row))
-        {
-            profile.SetBaseDistance(distance, riding);
-            Config.Save();
-        }
-        if (row) ImGui.EndTable();
-        ImGui.EndGroup();
-    }
-
-    private bool Coordinate(string axis, string key, string caption, ref float value, float min, float max, float reset, float width, bool inRow)
-    {
-        ImGui.PushID(key);
-        SettingsUi.Note(axis + "  " + caption);
-        if (!hoverDemo.Offer(key)) SettingsUi.Tip(SettingsUi.Both(key));
-        float available = inRow ? ImGui.GetContentRegionAvail().X : width;
-        ImGui.SetNextItemWidth(Math.Max(SettingsUi.Em, available - ImGui.GetFrameHeight() - SettingsUi.Xs));
-        ImGui.BeginDisabled(min == max);
-        float edit = Math.Clamp(value, min, max);
-        var changed = ImGui.DragFloat("##value", ref edit, .01f, min, max, "%.2f m", ImGuiSliderFlags.AlwaysClamp);
-        if (changed) value = ShoulderRig.Bound(edit, min, max, reset);
-        ImGui.EndDisabled();
-        hoverDemo.Offer(key);
-        if (value != reset)
-        {
-            ImGui.SameLine(0, SettingsUi.Xs);
-            if (SettingsUi.IconButton("重置", SettingsUi.Undo, SettingsUi.Both("重置") + " · " + reset.ToString("F2") + " m"))
-            { value = reset; changed = true; }
-        }
-        ImGui.PopID();
-        return changed;
     }
 
     private FramingScene demoScene;
+    private PreviewFrame demoPose;
     private Vector2 demoPlotMin, demoPlotMax;
     private int demoPlotFrame = -1;
 
-    private void DrawFramingDemo(ShoulderProfile profile, ShoulderProfile defaults, bool riding)
+    // Right-hand controls report hover after the monitor child ends. Its draw
+    // list is still owned by this ImGui frame. Never reuse it in another frame.
+    private ImDrawListPtr demoList;
+    private bool demoMounted;
+
+    private void DrawStudioRigDemo()
     {
-        if (demoPlotFrame != ImGui.GetFrameCount()) return;
+        if (demoPlotFrame != ImGui.GetFrameCount() || !Config.HoverDemosEnabled ||
+            !hoverDemo.Inline(demoMounted)) return;
+        var riding = demoMounted;
+        var profile = riding ? Config.Mounts.Current.MountedShoulder : Config.WalkingShoulder;
+        var defaults = riding ? RidingDefaults : WalkingDefaults;
         var focus = hoverDemo.Part;
         float phase = (float)(hoverDemo.Seconds % 2.6 / 2.6);
         int axis = focus switch { DemoPart.X => 0, DemoPart.Y => 1, DemoPart.All => (int)(hoverDemo.Seconds / 2.6) % 3, _ => 2 };
@@ -225,21 +237,25 @@ public partial class MainWindow
             end[axis] += .18f;
         }
         var ghost = new Vector3(defaults.Side, anchor + defaults.Height, defaults.Distance);
-        var draw = ImGui.GetWindowDrawList();
+        var draw = demoList;
         var em = SettingsUi.Em;
-        var a = demoScene.Project(start);
-        var b = demoScene.Project(end);
-        var moving = Vector2.Lerp(a, b, DemoCanvas.Pulse(phase));
+        Vector2 ProjectOffset(Vector3 v) => demoScene.Project(new Vector3(v.X, v.Y, 0) + demoScene.Arm * v.Z);
+        var a = ProjectOffset(start);
+        var b = ProjectOffset(end);
+        var offset = Vector3.Lerp(start, end, DemoCanvas.Pulse(phase));
+        var target = new Vector3(offset.X, offset.Y, 0);
+        var sample = demoPose with { Target = target, Eye = target + demoScene.Arm * offset.Z };
+        var moving = demoScene.Project(sample.Eye);
         var color = FramingScene.AxisColor(axis);
-        draw.PushClipRect(demoPlotMin, demoPlotMax, true);
-        draw.AddCircle(demoScene.Project(ghost), .72f * em, SettingsTheme.Ghost, 24, 1.5f);
+        draw.PushClipRect(demoPlotMin, demoPlotMax, false);
+        draw.AddCircle(ProjectOffset(ghost), .72f * em, SettingsTheme.Ghost, 24, 1.5f);
         draw.AddLine(a, b, color, 2.4f);
         var d = demoScene.HandleDirection(axis);
         var tip = moving + d * em * 1.6f;
         var normal = new Vector2(-d.Y, d.X) * em * .2f;
         draw.AddLine(moving, tip, color, 1.5f);
         draw.AddTriangleFilled(tip, tip - d * em * .45f + normal, tip - d * em * .45f - normal, color);
-        DrawCamera(draw, demoScene, moving, em, true);
+        DrawCamera(draw, demoScene, moving, em, true, sample);
         draw.PopClipRect();
     }
 
@@ -268,6 +284,7 @@ public partial class MainWindow
         for (int axis = 0; axis < 3; ++axis)
         {
             var u = scene.HandleDirection(axis);
+            if (u == Vector2.Zero) continue;
             var t = Math.Clamp(Vector2.Dot(mouse - camera, u), .84f * em, 2.22f * em);
             var d = Vector2.Distance(mouse, camera + t * u);
             if (d >= best) continue;
@@ -280,6 +297,7 @@ public partial class MainWindow
     private static void DrawHandle(ImDrawListPtr draw, FramingScene scene, Vector2 camera, int axis, float em, bool active)
     {
         var dir = scene.HandleDirection(axis);
+        if (dir == Vector2.Zero) return;
         var color = active ? SettingsTheme.Paper : FramingScene.AxisColor(axis);
         var tip = camera + dir * (2.17f * em);
         var basePoint = tip - dir * (.50f * em);
@@ -290,16 +308,31 @@ public partial class MainWindow
         draw.AddText(tip + dir * (.53f * em) - ImGui.CalcTextSize(label) / 2, color, label);
     }
 
-    private static void DrawCamera(ImDrawListPtr draw, FramingScene scene, Vector2 camera, float em, bool selected)
+    private static void DrawCamera(ImDrawListPtr draw, FramingScene scene, Vector2 camera, float em,
+        bool selected, PreviewFrame pose)
     {
-        // The lens faces forward (-Z). The wireframe is a direction cue, independent of game FOV.
-        var front = camera - scene.Z * .86f;
-        var dx = scene.X * .34f; var dy = scene.Y * .22f;
+        // Draw a section of the real optical cone. Shorten the section for
+        // wide lenses without changing aperture, optical axis or roll.
+        var optical = pose.Target - pose.Eye;
+        var distance = optical.Length();
+        var forward = optical / distance;
+        var right = Vector3.Normalize(Vector3.Cross(forward, pose.Up));
+        var up = Vector3.Cross(right, forward);
+        var tangent = MathF.Tan(pose.Fov * .5f);
+        var length = Math.Min(distance, Math.Min(1.65f, 1.6f / (tangent * Math.Max(1, pose.Aspect))));
+        var target = camera + scene.Direction(optical);
+        var front = camera + scene.Direction(forward) * length;
+        var dx = scene.Direction(right) * (length * tangent * pose.Aspect);
+        var dy = scene.Direction(up) * (length * tangent);
+        draw.AddLine(camera, target, 0x7669ccf5);
+        draw.AddCircle(target, .15f * em, SettingsTheme.Gold, 12);
         Span<Vector2> corners = [front - dx - dy, front + dx - dy, front + dx + dy, front - dx + dy];
         for (int i = 0; i < corners.Length; ++i)
         {
-            draw.AddLine(camera, corners[i], 0xff5685aa);
-            draw.AddLine(corners[i], corners[(i + 1) % 4], 0xff5685aa);
+            var next = corners[(i + 1) % 4];
+            draw.AddTriangleFilled(camera, corners[i], next, 0x1069ccf5);
+            draw.AddLine(camera, corners[i], 0x9669ccf5);
+            draw.AddLine(corners[i], next, i == 2 ? SettingsTheme.Gold : 0xb769ccf5, 1.25f);
         }
         draw.AddCircleFilled(camera, .63f * em, SettingsTheme.Navigation, 28);
         draw.AddCircle(camera, .63f * em, selected ? SettingsTheme.Gold : SettingsTheme.Track, 28, .09f * em);

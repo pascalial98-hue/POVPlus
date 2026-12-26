@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 2.0.0.0 — 2026-12-26
+
+- 打开 `/pov`，在「步行越肩」或「骑乘越肩」中选择「构图 → 外部视角」。直接拖动相机调整肩位和高度，点选相机后可沿 X、Y、Z 轴单独调整。右上角小窗同步显示取景，松手时保存。<br>
+  Open `/pov` and choose **Framing → External view** under On-foot camera or Mounted camera. Drag the camera to set side and height, or click it to reveal the X, Y and Z handles. The inset updates while you drag. Release to save.
+
+- 「镜头视角」与「外部视角」共用三维场景和镜头参数。可以暂停、拖动时间轴，或对比进入分组时的设置。预览尽量读取游戏镜头的视场角、画幅和俯仰角。纸飞机、人物与路线用于演示，实际坐骑大小和场景碰撞请在游戏中确认。<br>
+  **Camera view** and **External view** share the same 3D scene and camera settings. Pause, scrub or compare with the settings you had when you opened the section. The preview uses the game's field of view, aspect ratio and pitch when available. The models and route are illustrative. Check mount size and terrain clearance in game.
+
+- 在设置窗口按 `Ctrl+K` 搜索选项。点击滑条旁的星标，在「实景调节 → 常用」里边看游戏画面边调参数。已有镜头预设和坐骑配置继续可用。<br>
+  Press `Ctrl+K` in settings to find an option. Star sliders and open **Live tuning → Favorites** to adjust them while watching the game. Existing presets and mount profiles carry over.
+
 ## 1.8.9.5 — 2026-12-26
 
 - 骑乘越肩新增「滑翔速度感」。滑翔加速时，画面边缘出现径向模糊，镜头轻微上下震动。滑翔结束后两项效果逐渐淡出，飞行方向不受影响。<br>

@@ -48,6 +48,13 @@ internal sealed unsafe class ShoulderView : IDisposable
     private readonly ShoulderFlightMotion flight = new();
     private readonly ShoulderFlightFraming flightFraming = new();
     private readonly ThirdPersonFraming thirdPerson = new();
+    private long previewRequestedUntil;
+    private (float BaseFov, float Aspect, float Pitch, float ThirdDistance, float ThirdFov, bool Valid) PreviewLens;
+    internal (float BaseFov, float Aspect, float Pitch, float ThirdDistance, float ThirdFov, bool Valid) ReadPreviewLens()
+    {
+        previewRequestedUntil = Environment.TickCount64 + 200;
+        return PreviewLens;
+    }
     private Vector3 flightOrbitOffset, flightTranslation;
     private bool RenderSway => flightFraming.Active && finishPerspective != null && BodyRelativeLook.RenderAvailable;
     private FlightReticle reticle;
@@ -606,19 +613,57 @@ internal sealed unsafe class ShoulderView : IDisposable
         }
     }
 
+    // Framework thread only. The UI receives values, never a camera pointer. Keep the
+    // last stable orbit through first person, transitions and temporary loss of the lens.
+    private void CapturePreviewLens(bool worldChecked)
+    {
+        if (processingWheel || perspective.Active) return;
+        if (!worldChecked)
+        {
+            // An optional preview check must not disable the camera when no rig is running.
+            try { if (!InWorld()) return; }
+            catch (Exception) { return; }
+        }
+        if (owner->mode != 1 || cycle.Active != (actor != 0)) return;
+        var camera = (Camera*)owner;
+        var render = ((CameraBase*)owner)->SceneCamera.RenderCamera;
+        if (render == null || !ShoulderLens.Valid(camera->FoV, camera->MinFoV, camera->MaxFoV)) return;
+        var aspect = render->AspectRatio;
+        var pitch = owner->currentVRotation;
+        if (!float.IsFinite(aspect) || aspect <= 0 || !float.IsFinite(pitch)) return;
+
+        var distance = PreviewLens.ThirdDistance;
+        var thirdFov = PreviewLens.ThirdFov;
+        if (!cycle.Active)
+        {
+            // Same interpolated orbit and optical zoom consumed by ThirdPersonFraming.
+            var zoom = owner->interpolatedZoom;
+            if (float.IsFinite(zoom) && zoom > 0) distance = zoom;
+            var fov = render->FoV;
+            if (fov > 0 && fov < MathF.PI) thirdFov = fov;
+        }
+        else if (distance == 0 && float.IsFinite(originalDistance) && originalDistance > 0)
+            distance = originalDistance;
+
+        // UpdateCamera widens MaxFoV. The rendered lens may already include that boost.
+        PreviewLens = (camera->MaxFoV, aspect, pitch, distance, thirdFov, true);
+    }
+
     internal void Update()
     {
         if (saveDistanceAt <= Environment.TickCount64) SaveDistance();
         if (Failed) return;
         try
         {
-            if ((cycle.Active || Config.ShoulderOnMount || Config.ShoulderOnMove || Config.ThirdPersonFramingEnabled) && !InWorld())
+            bool checkWorld = cycle.Active || Config.ShoulderOnMount || Config.ShoulderOnMove || Config.ThirdPersonFramingEnabled;
+            if (checkWorld && !InWorld())
             {
                 // The destination can replace both the local actor and the world
                 // camera. Keep only the mode selection while no player camera is ready.
                 Suspend();
                 return;
             }
+            if (previewRequestedUntil > Environment.TickCount64) CapturePreviewLens(checkWorld);
             if (Config.ShoulderOnMount) UpdateMountSwitch();
             if (Config.ShoulderOnMove) UpdateMovementSwitch((float)Service.Framework.UpdateDelta.TotalSeconds);
             if (!cycle.Active)

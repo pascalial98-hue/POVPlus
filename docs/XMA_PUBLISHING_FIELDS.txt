@@ -1,13 +1,14 @@
-POV+ Enhanced — XMA 发布字段建议（未提交 XMA）
+POV+ Enhanced — XMA 发布字段建议
 
 Name: POV+ Enhanced
-Version: 1.8.9.5
+Version: 2.0.0.0
+Display version: 2.0
 Type: Dalamud Plugin
 Author display name: Pascalial
 Genders: Unisex
 Races: Unknown / Not applicable（镜头插件不替换指定种族模型；正文说明种族及改模适配需自行校准，不把标签写成已全种族实测。）
-Affects / Replaces: First-person and over-the-shoulder cameras
-Tags: plugin, dalamud, camera, first person, immersion, body visibility, free look, leaning, roleplay
+Affects / Replaces: First-person, third-person and over-the-shoulder cameras
+Tags: plugin, dalamud, camera, first person, third person, shoulder view, mounts, immersion, body visibility, free look, leaning, roleplay
 Primary File or Link label: Repository (copy link into Dalamud settings)
 Primary URL: https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/repo.json
 Other link — Source & documentation: https://github.com/pascalial98-hue/POVPlus
@@ -31,4 +32,4 @@ Instant Edit: https://www.xivmodarchive.com/modid/168028
 PoseKit: https://www.xivmodarchive.com/modid/169887
 Starflow: https://www.xivmodarchive.com/modid/171835
 
-以上页面常见结构：独立 Dalamud Plugin 分类、简短用途说明、功能、仓库安装路径、命令/要求、作者署名与 AI Usage、下载/反馈链接。本文件是填写建议，尚未在 XMA 建立或提交条目。
+以上页面常见结构：独立 Dalamud Plugin 分类、简短用途说明、功能、仓库安装路径、命令/要求、作者署名与 AI Usage、下载/反馈链接。

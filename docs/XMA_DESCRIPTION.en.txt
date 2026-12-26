@@ -1,49 +1,56 @@
-POV+ Enhanced
+POV+ Enhanced 2.0
 
-An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
-Look down to see your body and clothes, look around naturally, and adjust the viewpoint to your own character.
+A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
 
-CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.5.0. International clients have not been verified.
+For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
+
+CAMERA STUDIO
+
+• Open /pov and choose First person, Third person, On-foot camera or Mounted camera. To find a setting, click the magnifier or press Ctrl+K in the window. Choose the Large mounts or Combat zoom shortcut.
+
+• Under either shoulder camera, open Framing → External view. Drag the camera to adjust side and height. Click it to reveal the axes and drag Z to change distance. The inset shows the shot as you edit. Drag empty space to orbit or double-click to reset. In Camera view, drag the crosshair to fine-tune framing.
+
+• The 12-second sample shows acceleration, turns and altitude changes. Drag the timeline to pause and choose Before to compare. First person shows eye position and field of view. Check actual gear and collisions in game.
+
+• Star a slider, then open Live tuning → Favorites to adjust it while watching the game. Use Back to studio to return to the studio. In narrow windows, the preview button switches between controls and preview.
 
 FEATURES
 
-• Turn on Switch to shoulder view on mount under /pov → General → Perspective switching. This option is off by default. Mounting from first or third person switches to shoulder view. Dismounting restores your previous view unless you switched views manually during the ride.
+• Look down to see your body, outfit and mount. New configurations hide your head as the camera approaches, retain its shadow and restore the head as the camera moves away.
 
-• While mounted, change Framing, Motion or Flight in /pov → Mounted camera, or zoom with the wheel in shoulder view. POV+ saves the full setup for that mount and restores it the next time you ride it. Dismount to edit the shared settings for mounts you haven’t customized.
+• Set separate yaw, upward and downward limits, with up to 90° of upward travel and optional soft braking. Keep dragging at a limit to lean forward or sideways. Adjust distance, sensitivity and extra rotation. Stop to hold the lean or reverse to retract.
 
-• Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns and opens up the view below during dives. Two white lines tilt with your mount around a fixed center dot. Choose Always visible, Only while moving, or Off.
+• Direct mouse look lets you steer without holding the right button. Hold the left button for free look and use a custom hold or toggle shortcut to release the cursor. Right-drag, right-stick look and direct mouse look preserve sitting and dozing. Movement keys and the left stick still end the pose.
 
-• Manage camera setups under /pov → Presets. Presets include viewpoint calibration, first-person settings, the on-foot camera and shared mount settings. Individual mount profiles stay on your device and survive preset imports and changes. Import JSON and export one preset or all of them.
+• Under First person → Viewpoint → View, add up to 30° of field of view during Peloton, Jog, Sprint or fast mounted travel. The increase scales with speed. Under Follow, adjust yaw, pitch and roll weights and smoothing independently.
 
-• Under /pov → Mounted camera → Flight → Glide speed effects, adjust radial edge blur and vibration separately for each mount. Both scale with speed and default to 35%. Set either to 0% to turn it off. Blur may soften the game HUD at the edges.
+• Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds.
 
-• Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.
+• In General → Perspective switching, include shoulder view in the cycle to use the game’s perspective key for third person, shoulder view and first person. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head.
 
-• Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default.
-• Set one transition duration for all three views. The camera enters first person from in front of the face and exits over the head.
-• First person can widen its FOV with actual speed during Peloton, Jog, Sprint and fast mounted travel.
-• On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway.
+• Under General → Perspective switching, enable Switch to shoulder view while moving. Start moving in third person to enter shoulder view and stop to return. Manual shoulder view and first person are unaffected. Pause in combat is on by default and restores the previous third-person distance when combat starts.
 
-• On foot, set shoulder position, height and distance offsets for combat, with separate transition times for entering and leaving combat.
+• In the same section, enable Switch to shoulder view on mount to enter shoulder view when mounting from first or third person. Dismounting restores the previous view unless you switched manually. Both automatic rules start off. The mount rule takes priority while riding.
 
-• Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop.
+• On-foot and mounted cameras remember separate zoom distances, wheel limits and tracking lag. Both can pull back with speed, with independent pullback and return times. Mounts also support stop recovery and turn inertia.
 
-• Adjust camera sway, turn banking and weather sway on flying mounts. Gusts are strongest in level flight during gales, heavy rain and blizzards.
+• On-foot camera → Combat adds side, height and distance offsets with separate entry and exit times. In either shoulder view, hold the left mouse button to look around. Release to recenter while maintaining your heading, or hold the right button to steer.
 
-• Visible body in first person. Head hiding and full head shadows are enabled by default; the head disappears as the camera approaches and returns after it moves away.
-• Adjustable horizontal and vertical look limits, with gentle slowdown near the edge.
-• Lean forward or sideways by continuing to move the mouse at a look limit. Distance, sensitivity and extra viewing angle are adjustable. Lean holds when input stops and retracts with reverse input.
-• Optional direct mouse look. Hold the left mouse button to look around without turning your character; use a configurable held or toggled shortcut to release the cursor.
-• Gamepad right-stick look, ordinary right-drag and direct mouse look preserve sitting, dozing and similar fixed/looped poses. The left stick and movement keys still end the pose normally.
-• First-use calibration with front/side diagrams, a live viewpoint marker and fine adjustment. Reopen it from /pov anytime outside combat during normal gameplay.
-• Independent yaw, pitch and roll follow weights, plus optional nearby object visibility and attenuation of close self-effects.
-• New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering over a setting shows help in both languages. Change the language under General → Interface.
+• Changing framing, motion, flight or shoulder zoom while mounted saves all three groups for that mount. They return when you ride it again. Dismount to edit shared settings. Choose Use shared and confirm to remove the current override.
+
+• Enable Mounted camera → Flight → Cinematic to look into turns and leave room below during dives. In Camera view, drag the gold line to place the rider in level flight and the blue handles to adjust lead room. The reticle banks with your mount and can show always, only while moving or never.
+
+• Adjust flight sway, banking and weather response. Gusts in gales, heavy rain and blizzards are easiest to see in level flight.
+
+• Under Mounted camera → Flight → Glide, adjust radial edge blur and vibration independently. Both scale with speed and default to 35%. Set either to 0% to disable it. Blur may soften the HUD at screen edges. Optional glide FOV adds up to 60° with separate entry and exit delays and transition times.
+
+• Use the bookmark in the top bar to manage presets. Import JSON or export one preset or all of them. Presets include calibration, first-person and third-person options, on-foot and shared mounted settings. Switching or importing presets preserves individual mount profiles.
+
+• New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering reveals bilingual help. Change the language under General → Interface.
 
 BODY-RELATIVE VIEW
 
-Add an independent, default-off Body-relative view and look limits option. The torso defines the neutral view: a 90° bow looks at the ground, while looking up 90° reaches the horizon. Look limits and leaning directions follow body posture.
-
-While moving, sustained forward lean pulls the view down less. Full posture tracking returns when you stop.
+Enable Body-relative view and look limits under First person → Follow → Body-relative view. It starts off. With a 90° bow, looking straight ahead points at the ground. Looking up 90° reaches the horizon. Movement reduces the effect of sustained forward lean. Full tracking returns when you stop.
 
 INSTALLATION
 

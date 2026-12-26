@@ -4,9 +4,9 @@
 
 [中文 / English](README.md) · **English**
 
-See your body and mount in first person, turn and lean naturally, and keep your head's shadow.
+See your body and mount in first person and tune your camera for travel, combat and flight.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Current version **1.8.9.5**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **2.0**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
@@ -27,51 +27,46 @@ See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instruc
 
 Manual packages are available in [Releases](https://github.com/pascalial98-hue/POVPlus/releases/latest). The custom repository is recommended for normal installation. `PovPlus.Enhanced.zip` in the repository root is the current installer package; the other old ZIPs and `SamplePlugin` are inherited upstream files, not current fork releases.
 
+## Camera studio in 2.0
+
+1. Open /pov and choose First person, Third person, On-foot camera or Mounted camera. To find a setting, click the magnifier or press Ctrl+K in the window. Choose the Large mounts or Combat zoom shortcut.
+
+2. Under either shoulder camera, open Framing → External view. Drag the camera to adjust side and height. Click it to reveal the axes and drag Z to change distance. The inset shows the shot as you edit. Drag empty space to orbit or double-click to reset. In Camera view, drag the crosshair to fine-tune framing.
+
+3. The preview runs a 12-second example using your settings. Motion accelerates, turns and stops. Flight climbs and descends. Glide simulates gliding from 1 to 6 seconds. Drag the timeline to pause. Select Before to compare with the settings you had when you opened the section. Your edits stay in place.
+
+4. Third-person and shoulder previews use game camera measurements when available and sample values otherwise. The first-person diagram shows eye position and field of view from the side. Models and paths are illustrative. Check gear, obstructions and camera collision in game.
+
+5. Star a slider, then open Live tuning → Favorites to adjust it while watching the game. Use Back to studio to return to the studio. In narrow windows, the preview button switches between controls and preview.
+
 ## Features
 
 | Feature | Behavior |
 | --- | --- |
-| Cinematic third person | Enable **Cinematic third person** under `/pov` → General. The camera pans gently into turns and recenters as you straighten out or stop. This option is off by default. Adjust horizontal shift (5% of screen width by default) and recenter time (0.70 seconds). |
-| Shoulder view while moving | Enable **Switch to shoulder view while moving** under `/pov` → General → Perspective switching. This option is off by default. Start moving in third person to enter shoulder view and stop to return. Manually selected shoulder view stays on. First person is unaffected. The mount option takes priority while riding if both are enabled. |
-| Pause in combat | On by default under **Switch to shoulder view while moving**. If movement switched you to shoulder view, entering combat restores your previous third-person distance. Manual shoulder view stays active. Automatic switching resumes after combat. |
-| GPose camera binding | Enable **Bind camera position in GPose** under `/pov` → General → Advanced. Select yourself to follow your posed character’s head or select another character to use the game camera. This option is off by default and saved with presets. |
-| 3D framing and animated help | Select the camera in Framing and drag its axes to set side, height and distance. Hover over Body-relative view to compare a standing bow with a running lean. |
-| Optional shoulder view | Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default. |
-| Shoulder view on mount | Turn on Switch to shoulder view on mount under /pov → General → Perspective switching. This option is off by default. Mounting from first or third person switches to shoulder view. Dismounting restores your previous view unless you switched views manually during the ride. |
-| Per-mount profiles | While mounted, change Framing, Motion or Flight in /pov → Mounted camera, or zoom with the wheel in shoulder view. POV+ saves the full setup for that mount and restores it the next time you ride it. Dismount to edit the shared settings for mounts you haven’t customized. Choose **Use shared** and confirm to remove the current mount’s profile. |
-| Large mounts | For large mounts, move the camera up to 6 m to either side, 4 m down or 6 m up. Base distance now ranges from 0.25 to 20 m. Editing Z directly can extend the wheel range. The game’s zoom limit and nearby walls can still bring the camera closer. |
-| Cinematic flight | Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns and opens up the view below during dives. During glides, it adjusts to your field of view and zoom so it slows smoothly near the edge of the frame. Two white lines tilt with your mount around a fixed center dot. Choose Always visible, Only while moving, or Off. |
-| Perspective transitions | Set one duration for all three views, with 1.20 seconds as the default. Enter from in front of the face and exit over the head. |
-| Speed-based first-person FOV | Add up to 30° of FOV during Peloton, Jog, Sprint and fast mounted travel. The extra FOV scales with actual speed. |
-| On-foot and mounted cameras | On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway. |
-| Combat framing | On foot, set shoulder position, height and distance offsets for combat, with separate transition times for entering and leaving combat. |
-| Speed-based zoom | Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop. Pullback and return times are adjustable. |
-| Shoulder free look | Hold the left mouse button to look around in either shoulder view. On release, the camera eases back while your character keeps moving in the original direction. Hold the right button to steer during the return. |
-| Flight motion | Adjust camera sway, turn banking and weather sway. Gusts are strongest in level flight during gales, heavy rain and blizzards. |
-| Glide speed effects | Under /pov → Mounted camera → Flight → Glide speed effects, adjust radial edge blur and vibration separately for each mount. Both scale with speed and default to 35%. Set either to 0% to turn it off. Blur may soften the game HUD at the edges. |
-| Glide field of view | Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide. |
-| Camera presets | Manage camera setups under /pov → Presets. Presets include viewpoint calibration, first-person settings, the on-foot camera and shared mount settings. Individual mount profiles stay on your device and survive preset imports and changes. Import JSON and export one preset or all of them. |
-| First-use guide | A movable window, FFXIV character front/side diagrams, live viewpoint marker and three-axis fine adjustment. Save to apply; closing or cancelling discards draft offsets. |
-| Head hiding and camera transitions | Hides the head as the camera approaches, and restores it only after the camera has moved away. Enabled by default for new configurations. |
-| Complete head shadow, on by default | Excludes face, hair, headgear and related models from the main view while keeping their native shadow rendering. No duplicate actor is created. |
-| Natural look limits | Separate horizontal, upward (up to 90°) and downward limits with gentle slowdown near the boundary. |
-| Body-relative view, optional | The torso defines neutral view, look limits and leaning directions. Sustained forward lean pulls the moving camera down less. |
-| Lean beyond the boundary | Continue moving the mouse at a limit to lean forward or sideways. Adjustable distance, sensitivity and extra angle; translation and rotation blend together. Holds when input stops, retracts with reverse input. |
-| Direct mouse look, optional | Turn without holding RMB; hold LMB to look around without turning the character. Release the cursor with a customizable held or toggled key/chord. |
-| Stationary-pose protection | Gamepad right-stick look, ordinary RMB and direct mouse look preserve sitting, dozing and similar looped poses. The left stick and movement keys still end the pose. |
-| Head-animation weights | Independent 0–100% yaw, pitch and roll weights, separate from smoothing. |
-| Close-up visibility | NearPlane defaults to 0.015 for new configurations and supports values down to 0.001; optional near-object visibility, selected hair/ear details and attenuation of nearby self-targeted effects. |
-| Bilingual settings | New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering over a setting shows help in both languages. Change the language under General → Interface. |
+| First person | Look down to see your body, outfit and mount. New configurations hide your head as the camera approaches, retain its shadow and restore the head as the camera moves away. |
+| Controls & lean | Set separate yaw, upward and downward limits, with up to 90° of upward travel and optional soft braking. Keep dragging at a limit to lean forward or sideways. Adjust distance, sensitivity and extra rotation. Stop to hold the lean or reverse to retract. |
+| Mouse and gamepad | Direct mouse look lets you steer without holding the right button. Hold the left button for free look and use a custom hold or toggle shortcut to release the cursor. Right-drag, right-stick look and direct mouse look preserve sitting and dozing. Movement keys and the left stick still end the pose. |
+| Viewpoint and follow | Under First person → Viewpoint → View, add up to 30° of field of view during Peloton, Jog, Sprint or fast mounted travel. The increase scales with speed. Under Follow, adjust yaw, pitch and roll weights and smoothing independently. |
+| Third person | Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds. |
+| Perspective switching | In General → Perspective switching, include shoulder view in the cycle to use the game’s perspective key for third person, shoulder view and first person. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head. |
+| Movement switching | Under General → Perspective switching, enable Switch to shoulder view while moving. Start moving in third person to enter shoulder view and stop to return. Manual shoulder view and first person are unaffected. Pause in combat is on by default and restores the previous third-person distance when combat starts. |
+| Mount switching | In the same section, enable Switch to shoulder view on mount to enter shoulder view when mounting from first or third person. Dismounting restores the previous view unless you switched manually. Both automatic rules start off. The mount rule takes priority while riding. |
+| Shoulder movement | On-foot and mounted cameras remember separate zoom distances, wheel limits and tracking lag. Both can pull back with speed, with independent pullback and return times. Mounts also support stop recovery and turn inertia. |
+| Combat and free look | On-foot camera → Combat adds side, height and distance offsets with separate entry and exit times. In either shoulder view, hold the left mouse button to look around. Release to recenter while maintaining your heading, or hold the right button to steer. |
+| Mount profiles | Changing framing, motion, flight or shoulder zoom while mounted saves all three groups for that mount. They return when you ride it again. Dismount to edit shared settings. Choose Use shared and confirm to remove the current override. |
+| Large mounts | Move up to 6 m left or right, 4 m down or 6 m up. Mounted base distance ranges from 0.25 to 20 m. Editing Z can extend wheel limits. Game zoom limits and wall collisions still apply. |
+| Cinematic flight | Enable Mounted camera → Flight → Cinematic to look into turns and leave room below during dives. In Camera view, drag the gold line to place the rider in level flight and the blue handles to adjust lead room. The reticle banks with your mount and can show always, only while moving or never. |
+| Sway & bank | Adjust flight sway, banking and weather response. Gusts in gales, heavy rain and blizzards are easiest to see in level flight. |
+| Glide | Under Mounted camera → Flight → Glide, adjust radial edge blur and vibration independently. Both scale with speed and default to 35%. Set either to 0% to disable it. Blur may soften the HUD at screen edges. Optional glide FOV adds up to 60° with separate entry and exit delays and transition times. |
+| Presets | Use the bookmark in the top bar to manage presets. Import JSON or export one preset or all of them. Presets include calibration, first-person and third-person options, on-foot and shared mounted settings. Switching or importing presets preserves individual mount profiles. |
+| GPose | In General → Advanced, enable Bind camera position in GPose. Select yourself to follow your posed character’s head or another character to use the game camera. This option starts off and is saved with presets. |
+| Language | New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering reveals bilingual help. Change the language under General → Interface. |
 
 Use `/pov toggle` to enable or disable the plugin. Ordinary settings save automatically; calibration offsets require **Save and finish**. Existing configurations are not interrupted with automatic onboarding, and their offsets and NearPlane remain unchanged. Head hiding and full head shadows default to on for new configurations. Existing choices, including language selections, are retained. You can turn full head shadows off. Near-object visibility, appearance details and self-effect attenuation default to off.
 
 ## Body-relative view
 
-Add an independent, default-off Body-relative view and look limits option. The torso defines the neutral view: a 90° bow looks at the ground, while looking up 90° reaches the horizon. Look limits and leaning directions follow body posture.
-
-While moving, sustained forward lean pulls the view down less. Torso yaw, roll and head tracking remain active. Full posture tracking returns when you stop.
-
-Enable under `/pov → View & tracking → Body-relative view → Body-relative view and look limits`.
+Enable Body-relative view and look limits under First person → Follow → Body-relative view. It starts off. With a 90° bow, looking straight ahead points at the ground. Looking up 90° reaches the horizon. Movement reduces the effect of sustained forward lean. Full tracking returns when you stop.
 
 ## Compatibility and limitations
 

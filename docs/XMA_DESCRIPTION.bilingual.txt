@@ -1,86 +1,79 @@
-POV+ Enhanced
+POV+ Enhanced 2.0
 
-基于 Tiraesias 的 POV+ Beta 制作的国服第一人称增强分支。
-An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
+基于 Tiraesias 的 POV+ Beta 制作的国服镜头插件。低头看见自己的身体和坐骑，分别为步行、战斗和飞行调整镜头。
+A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
 
-低头看见自己的身体和衣服，自然地观察、探头，并把视点调整到适合自己角色的位置。
-Look down to see your body and clothes, look around naturally, and adjust the viewpoint to your own character.
+适用于国服和 Dalamud API 15。编译基线为国服 2026.11.25.0000.0000 和 Dalamud 15.0.5.0。国际服尚未验证。
+For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
 
-当前面向国服 / Dalamud API 15。最近编译基线：国服 2026.11.25.0000.0000 / Dalamud 15.0.5.0。国际服尚未验证。
-CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.5.0. International clients have not been verified.
+镜头工作台 / CAMERA STUDIO
 
-功能 / Features
+• 输入 /pov，在顶部选择第一人称、第三人称、步行越肩或骑乘越肩。找不到某项时，点放大镜或在设置窗口内按 Ctrl+K，试搜「坐骑太大」或「战斗拉近」。
+  Open /pov and choose First person, Third person, On-foot camera or Mounted camera. To find a setting, click the magnifier or press Ctrl+K in the window. Choose the Large mounts or Combat zoom shortcut.
 
-• 在 /pov → 通用 → 视角切换 中开启「上坐骑时自动切换到越肩」（默认关闭）。从第一人称或普通第三人称上坐骑时切到越肩，下坐骑时回到原视角。骑乘中手动切换过视角，就保留最后的选择。
-  Turn on Switch to shoulder view on mount under /pov → General → Perspective switching. This option is off by default. Mounting from first or third person switches to shoulder view. Dismounting restores your previous view unless you switched views manually during the ride.
+• 在「步行越肩」或「骑乘越肩」的「构图」页，切到「外部视角」。直接拖相机调肩位和高度，或点相机显示三轴，拖 Z 轴调距离。右上角小窗同步显示取景。拖空白处旋转，双击复位。切回「镜头视角」可拖十字微调构图。
+  Under either shoulder camera, open Framing → External view. Drag the camera to adjust side and height. Click it to reveal the axes and drag Z to change distance. The inset shows the shot as you edit. Drag empty space to orbit or double-click to reset. In Camera view, drag the crosshair to fine-tune framing.
 
-• 骑上坐骑后，在 /pov → 骑乘越肩 调整构图、运动、飞行或滚轮距离，整套设置会自动保存给这只坐骑。再次骑上时自动恢复。下坐骑后可编辑共用设置，未单独调整过的坐骑会沿用它。
-  While mounted, change Framing, Motion or Flight in /pov → Mounted camera, or zoom with the wheel in shoulder view. POV+ saves the full setup for that mount and restores it the next time you ride it. Dismount to edit the shared settings for mounts you haven’t customized.
+• 12 秒示例轨迹会演示加速、转弯和升降。拖时间轴暂停，点「对比调整前」查看修改前的效果。第一人称可查看眼位和视野。示例模型无法完全反映实际装备和碰撞。
+  The 12-second sample shows acceleration, turns and altitude changes. Drag the timeline to pause and choose Before to compare. First person shows eye position and field of view. Check actual gear and collisions in game.
 
-• 在 /pov → 骑乘越肩 → 飞行 中开启「飞行电影镜头」（默认关闭）。镜头会提前看向弯道，俯冲时留出下方视野。准星的白点固定在画面中心，两侧短线随坐骑侧倾。可选始终显示、仅移动时显示或关闭。
-  Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns and opens up the view below during dives. Two white lines tilt with your mount around a fixed center dot. Choose Always visible, Only while moving, or Off.
+• 点滑条旁的星标，再打开「实景调节 → 常用」，就能边看游戏画面边细调。点「返回工作台」返回工作台。窗口较窄时，用预览按钮在参数与画面之间切换。
+  Star a slider, then open Live tuning → Favorites to adjust it while watching the game. Use Back to studio to return to the studio. In narrow windows, the preview button switches between controls and preview.
 
-• 在 /pov 的「预设」页管理多套镜头设置。预设包含视点校准、第一人称、步行越肩和骑乘共用设置。坐骑专属设置单独保存在本机，应用或导入预设时会保留。支持导入 JSON，以及导出单套或全部预设。
-  Manage camera setups under /pov → Presets. Presets include viewpoint calibration, first-person settings, the on-foot camera and shared mount settings. Individual mount profiles stay on your device and survive preset imports and changes. Import JSON and export one preset or all of them.
+功能 / FEATURES
 
-• 在 /pov → 骑乘越肩 → 飞行 →「滑翔速度感」中，可分别调整边缘径向模糊和滑翔微震。两项默认均为 35%，设为 0% 可单独关闭。效果随速度增强，设置按坐骑保存。模糊可能使屏幕边缘的游戏界面略微变软。
-  Under /pov → Mounted camera → Flight → Glide speed effects, adjust radial edge blur and vibration separately for each mount. Both scale with speed and default to 35%. Set either to 0% to turn it off. Blur may soften the game HUD at the edges.
+• 低头可看到身体、衣服和坐骑。新配置默认隐藏自己的头部并保留完整头影。镜头靠近时隐藏头部，离开后恢复。
+  Look down to see your body, outfit and mount. New configurations hide your head as the camera approaches, retain its shadow and restore the head as the camera moves away.
 
-• 在 /pov 的「骑乘越肩 → 飞行」中，可开启滑翔广角。额外视场角可调 0–60°，也可分别调整进出滑翔的延迟与过渡时间。
-  Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.
+• 可分别设置左右、抬头和低头限位，抬头上限为 90°。接近边界时可柔和减速。到达限位后继续拖动可前伸或侧伸，距离、灵敏度与额外转角可调。停手保持，反向拖动收回。
+  Set separate yaw, upward and downward limits, with up to 90° of upward travel and optional soft braking. Keep dragging at a limit to lean forward or sideways. Adjust distance, sensitivity and extra rotation. Stop to hold the lean or reverse to retract.
 
-• 在 /pov 的「通用」页开启越肩后，用游戏原有的视角切换键依次切换第三人称、越肩和第一人称。越肩默认关闭。
-  Enable shoulder view in the General page of /pov to cycle through third person, shoulder view and first person with the game's perspective toggle. Shoulder view is off by default.
+• 可选鼠标直控，按住左键自由观察，按住或切换自定义快捷键呼出鼠标。右键、右摇杆和鼠标直控转镜头时保留坐下、躺下等固定姿势。移动键和左摇杆仍可起身。
+  Direct mouse look lets you steer without holding the right button. Hold the left button for free look and use a custom hold or toggle shortcut to release the cursor. Right-drag, right-stick look and direct mouse look preserve sitting and dozing. Movement keys and the left stick still end the pose.
 
-• 三种视角共用切换时长。镜头从脸前进入第一人称，退出时先抬过头顶再后移。
-  Set one transition duration for all three views. The camera enters first person from in front of the face and exits over the head.
+• 在「第一人称 → 视点 → 画面」设置加速时最多 30° 的额外视场角，随速行、慢跑增益、疾跑或快速骑乘的实际速度变化。在「跟随」中分别调整左右、上下和侧倾的关联度与平滑。
+  Under First person → Viewpoint → View, add up to 30° of field of view during Peloton, Jog, Sprint or fast mounted travel. The increase scales with speed. Under Follow, adjust yaw, pitch and roll weights and smoothing independently.
 
-• 第一人称可随速行、慢跑增益、冲刺和快速骑乘的实际速度拉宽视场角。
-  First person can widen its FOV with actual speed during Peloton, Jog, Sprint and fast mounted travel.
+• 在「第三人称」页开启「第三人称电影镜头」。镜头向转弯方向轻移，直行或停步后回中。默认关闭，横移幅度默认 5%，回中时间默认 0.70 秒。
+  Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds.
 
-• 步行和骑乘分别记住滚轮距离，可独立调整肩位和缩放范围。骑乘时还可调整跟随滞后、停步回正和转弯惯性。
-  On-foot and mounted views remember their own zoom distance and have separate framing and zoom limits. Mounts also have adjustable tracking lag, recovery when stopping, and cornering sway.
+• 在「通用 → 视角切换」将越肩加入循环后，用游戏原有切换键依次切换第三人称、越肩和第一人称。三种视角共用切换时长，默认 1.20 秒。进入第一人称时绕到脸前，退出时先抬过头顶再后移。
+  In General → Perspective switching, include shoulder view in the cycle to use the game’s perspective key for third person, shoulder view and first person. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head.
 
-• 步行越肩可单独设置战斗肩位、高度和距离，并分别调整进战、脱战的过渡时间。
-  On foot, set shoulder position, height and distance offsets for combat, with separate transition times for entering and leaving combat.
+• 在「通用 → 视角切换」可开启「移动时自动切换到越肩」。从第三人称起步会切入越肩，停稳后返回。手动选择的越肩会保留，第一人称不受影响。「战斗时不生效」默认开启，进战会恢复自动切换前的第三人称距离。
+  Under General → Perspective switching, enable Switch to shoulder view while moving. Start moving in third person to enter shoulder view and stop to return. Manual shoulder view and first person are unaffected. Pause in combat is on by default and restores the previous third-person distance when combat starts.
 
-• 步行和骑乘可分别开启随速度拉远。常速移动时只稍微拉远，加速后变化更明显，停稳后回到滚轮选定的距离。
-  Enable speed-based zoom separately on foot and on mounts. The camera pulls back slightly at cruising speed and farther as you accelerate, then returns to your chosen zoom when you stop.
+• 可在同一页开启「上坐骑时自动切换到越肩」。从第一或第三人称上坐骑时切入越肩，下坐骑时恢复，骑乘中手动切换过则保留手动选择。两种自动切换默认关闭，骑乘时优先使用坐骑规则。
+  In the same section, enable Switch to shoulder view on mount to enter shoulder view when mounting from first or third person. Dismounting restores the previous view unless you switched manually. Both automatic rules start off. The mount rule takes priority while riding.
 
-• 飞行坐骑可调镜头晃动、转弯侧倾和天气晃动。强风、暴雨和暴雪的阵风晃动在平飞时最明显。
-  Adjust camera sway, turn banking and weather sway on flying mounts. Gusts are strongest in level flight during gales, heavy rain and blizzards.
+• 步行和骑乘分别记住滚轮距离、缩放范围和跟随滞后。两者都能随速度拉远镜头，拉远与收回时长可分别调整。骑乘还可调停步回正和转弯惯性。
+  On-foot and mounted cameras remember separate zoom distances, wheel limits and tracking lag. Both can pull back with speed, with independent pullback and return times. Mounts also support stop recovery and turn inertia.
 
-• 第一人称显示身体，默认隐藏自己的头部并保留完整头影；镜头接近头部后才隐藏，切回第三人称、离开头部后再恢复。
-  Visible body in first person. Head hiding and full head shadows are enabled by default; the head disappears as the camera approaches and returns after it moves away.
+• 「步行越肩 → 战斗」可叠加肩位、高度和距离，分别设置进战和脱战过渡。两种越肩视角都可按住左键自由观察。松开后镜头回位，人物保持移动方向，途中可按右键接管。
+  On-foot camera → Combat adds side, height and distance offsets with separate entry and exit times. In either shoulder view, hold the left mouse button to look around. Release to recenter while maintaining your heading, or hold the right button to steer.
 
-• 左右、抬头、低头范围分别可调，接近边界时柔和减速。
-  Adjustable horizontal and vertical look limits, with gentle slowdown near the edge.
+• 骑乘时改动构图、运动、飞行或越肩滚轮距离，会为当前坐骑保存整套设置，再次骑上时自动恢复。下坐骑后可改共用设置。点「恢复共用」并确认可删除当前专属设置。
+  Changing framing, motion, flight or shoulder zoom while mounted saves all three groups for that mount. They return when you ride it again. Dismount to edit shared settings. Choose Use shared and confirm to remove the current override.
 
-• 顶到转头限位后继续拖动可前伸或侧伸；距离、灵敏度与额外转角可调，停止输入保持，反向拖动收回。
-  Lean forward or sideways by continuing to move the mouse at a look limit. Distance, sensitivity and extra viewing angle are adjustable. Lean holds when input stops and retracts with reverse input.
+• 在「骑乘越肩 → 飞行 → 电影镜头」开启后，镜头会提前看向弯道，俯冲时留出下方视野。在「镜头视角」拖金线调平飞位置、拖蓝框手柄调留白。准星短线随坐骑侧倾，可选始终显示、仅移动时显示或关闭。
+  Enable Mounted camera → Flight → Cinematic to look into turns and leave room below during dives. In Camera view, drag the gold line to place the rider in level flight and the blue handles to adjust lead room. The reticle banks with your mount and can show always, only while moving or never.
 
-• 可选鼠标直控。按住左键自由观察，不带动人物转身；自定义按住或按下切换的快捷键呼出鼠标。
-  Optional direct mouse look. Hold the left mouse button to look around without turning your character; use a configurable held or toggled shortcut to release the cursor.
+• 可调飞行晃动、转弯侧倾和天气晃动。强风、暴雨和暴雪带来的阵风晃动在平飞时最明显。
+  Adjust flight sway, banking and weather response. Gusts in gales, heavy rain and blizzards are easiest to see in level flight.
 
-• 手柄右摇杆、普通右键和鼠标直控转镜头均保护坐下、躺下等固定循环动作；左摇杆和移动键仍可正常结束动作。
-  Gamepad right-stick look, ordinary right-drag and direct mouse look preserve sitting, dozing and similar fixed/looped poses. The left stick and movement keys still end the pose normally.
+• 在「骑乘越肩 → 飞行 → 滑翔效果」分别调整边缘径向模糊和微震。两项默认均为 35%，随速度增强，设为 0% 可单独关闭。模糊可能影响画面边缘的游戏界面。另可开启滑翔广角，增加 0–60° 视场角，分别设置进出延迟和过渡时间。
+  Under Mounted camera → Flight → Glide, adjust radial edge blur and vibration independently. Both scale with speed and default to 35%. Set either to 0% to disable it. Blur may soften the HUD at screen edges. Optional glide FOV adds up to 60° with separate entry and exit delays and transition times.
 
-• 首次使用提供正侧面图示、实时视点标记和微调引导；正常场景、非战斗状态下，可从 /pov 的「通用」页重新进入。
-  First-use calibration with front/side diagrams, a live viewpoint marker and fine adjustment. Reopen it from /pov anytime outside combat during normal gameplay.
+• 点击顶栏书签图标管理预设，支持导入 JSON、导出单套或全部。预设包含视点校准、第一人称、第三人称、步行越肩和骑乘共用设置。切换或导入预设会保留坐骑专属设置。
+  Use the bookmark in the top bar to manage presets. Import JSON or export one preset or all of them. Presets include calibration, first-person and third-person options, on-foot and shared mounted settings. Switching or importing presets preserves individual mount profiles.
 
-• 左右、上下、侧倾分别设置跟随关联度；另有可选近物体保留和近处自身特效减弱。
-  Independent yaw, pitch and roll follow weights, plus optional nearby object visibility and attenuation of close self-effects.
+• 新配置默认中英对照。标签随 Dalamud 的界面语言显示，悬停可查看双语说明。可在「通用 → 界面」切换语言。
+  New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering reveals bilingual help. Change the language under General → Interface.
 
-• 新配置默认中英对照。界面随 Dalamud 语言显示中文或英文，悬停设置可查看双语说明。可在「通用 → 界面」切换语言。
-  New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering over a setting shows help in both languages. Change the language under General → Interface.
+身体姿态视角 / BODY-RELATIVE VIEW
 
-身体姿态视角 / Body-relative view
-
-“视角与限位跟随身体姿态”可独立开启，默认关闭。以躯干作为正视基准，弯腰 90° 时正视地面，抬头 90° 可看向前方；转头范围和探头方向随身体姿态变化。
-Add an independent, default-off Body-relative view and look limits option. The torso defines the neutral view: a 90° bow looks at the ground, while looking up 90° reaches the horizon. Look limits and leaning directions follow body posture.
-
-移动时减弱持续前倾造成的低头，停下后恢复完整姿态跟随。
-While moving, sustained forward lean pulls the view down less. Full posture tracking returns when you stop.
+在「第一人称 → 跟随 → 身体姿态」可开启「视角与限位跟随身体姿态」，默认关闭。弯腰 90° 时平视方向朝地面，抬头 90° 可看到前方。移动时减弱持续前倾的影响，停稳后恢复完整跟随。
+Enable Body-relative view and look limits under First person → Follow → Body-relative view. It starts off. With a 90° bow, looking straight ahead points at the ground. Looking up 90° reaches the horizon. Movement reduces the effect of sustained forward lean. Full tracking returns when you stop.
 
 安装 / Installation
 

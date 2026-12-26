@@ -5,6 +5,7 @@ internal static partial class Program
 {
     private static void TestShoulder()
     {
+        TestPreview();
         TestShoulderZoom();
         TestMountProfiles();
         TestShoulderCombat();

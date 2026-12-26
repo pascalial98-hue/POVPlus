@@ -7,31 +7,30 @@ namespace PovPlus.Windows;
 
 public partial class MainWindow
 {
-    private void ShoulderPage(bool riding)
-    {
-        bool included = Config.ShoulderCycleEnabled;
-        var cycle = "将越肩视角加入视角切换循环";
-        bool touched = false;
-        var pressed = SettingsUi.Row(included ? "已加入视角循环" : "加入视角循环", () =>
-            touched = SettingsUi.Pill("###" + cycle, included, cycle), SettingsUi.Em * 2.05f);
-        if (touched || pressed) { Config.ShoulderCycleEnabled = !included; Config.Save(); }
-        if (plugin.ShoulderUnavailable) Status(SettingsUi.Text("当前客户端无法启用越肩视角，请查看 Dalamud 日志。"));
-        else if (plugin.Shoulder?.FreeLookUnavailable == true)
-            Status(SettingsUi.Text("越肩自由镜头的移动方向保护不可用，请查看 Dalamud 日志。"));
-        if (riding) MountProfileBar();
-        var p = riding ? Config.Mounts.Current.MountedShoulder : Config.WalkingShoulder;
-        var d = riding ? RidingDefaults : WalkingDefaults;
-        if (!ImGui.BeginTabBar("##shoulderSections")) return;
-        ImGui.BeginDisabled(riding && Config.Mounts.Pending);
-        Tab("构图", () => DrawShoulderFraming(p, d, riding));
-        Tab("运动", () => DrawShoulderMotion(p, d, riding));
-        Tab(riding ? "飞行" : "战斗", () => { if (riding) DrawShoulderFlight(Config.Mounts.Current); else DrawShoulderCombat(); });
-        ImGui.EndDisabled();
-        ImGui.EndTabBar();
-    }
-
     private ushort shownMount;
     private string shownMountName = "";
+
+    private static string MountCaption(string name, string status, string full, float available)
+    {
+        if (ImGui.CalcTextSize(full).X <= available) return full;
+        const string dots = "…";
+        var suffix = dots + " · " + status;
+        if (ImGui.CalcTextSize(suffix).X > available)
+        {
+            if (ImGui.CalcTextSize(dots + status).X <= available) return dots + status;
+            name = status;
+            suffix = dots;
+        }
+        var starts = System.Globalization.StringInfo.ParseCombiningCharacters(name);
+        int lo = 0, hi = starts.Length;
+        while (hi - lo > 1)
+        {
+            int mid = (lo + hi) / 2;
+            if (ImGui.CalcTextSize(name[..starts[mid]] + suffix).X <= available) lo = mid;
+            else hi = mid;
+        }
+        return lo == 0 ? suffix : name[..starts[lo]] + suffix;
+    }
 
     private void MountProfileBar()
     {
@@ -59,16 +58,16 @@ public partial class MainWindow
             return;
         }
         var label = profiles.Dedicated ? "专属设置" : profiles.Riding ? "调整后单独保存" : "骑乘共用设置";
-        var caption = SettingsUi.Text(label);
-        if (profiles.Riding) caption = shownMountName + " · " + caption;
+        var status = SettingsUi.Text(label);
+        var caption = profiles.Riding ? shownMountName + " · " + status : status;
         var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
         var action = "恢复共用";
         var actionWidth = ImGui.CalcTextSize(SettingsUi.Text(action)).X + 2 * ImGui.GetStyle().FramePadding.X;
         var available = ImGui.GetContentRegionAvail().X - SettingsUi.Em * 2 - (profiles.Dedicated ? actionWidth : 0);
         ImGui.AlignTextToFramePadding();
-        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + Math.Max(SettingsUi.Em * 4, available));
-        ImGui.TextUnformatted(caption);
-        ImGui.PopTextWrapPos();
+        var visible = MountCaption(shownMountName, status, caption, available);
+        ImGui.TextUnformatted(visible);
+        if (visible != caption) SettingsUi.Tip(caption);
         SettingsUi.Help("骑乘时修改构图、运动、飞行或滚轮距离，会自动为当前坐骑保存整套设置。下坐骑后可编辑共用设置。普通预设只读写共用设置。");
         if (!profiles.Dedicated) return;
         SettingsUi.SameLineAt(right - actionWidth);
@@ -94,26 +93,14 @@ public partial class MainWindow
         ImGui.PopID();
     }
 
-    private void Tab(string key, Action draw)
-    {
-        var open = ImGui.BeginTabItem(SettingsUi.Id(key));
-        SettingsUi.Translation(key);
-        if (!open) return;
-        // Drop any active drag on a mount swap without changing the selected tab.
-        if (page == Page.Mounted) ImGui.PushID(Config.Mounts.Id);
-        draw();
-        if (page == Page.Mounted) ImGui.PopID();
-        ImGui.EndTabItem();
-    }
-
     private void DrawShoulderFraming(ShoulderProfile p, ShoulderProfile d, bool riding)
     {
         Card("肩位与距离", () =>
         {
-            DrawFramingPlot(p, d, riding ? ShoulderRig.RidingSideLimit : 1,
-                riding ? ShoulderRig.RidingMinHeight : -.6f, riding ? ShoulderRig.RidingMaxHeight : .8f, riding);
+            Tune("肩位");
+            Tune("高度");
+            Tune("基础距离");
             WheelRange(p, d, riding);
-            if (Config.HoverDemosEnabled && hoverDemo.Inline(riding)) DrawFramingDemo(p, d, riding);
         }, () => { p.Side = d.Side; p.Height = d.Height; p.MinDistance = d.MinDistance; p.MaxDistance = d.MaxDistance; p.Distance = d.Distance; },
         riding ? "直接调整 Z 可扩展滚轮范围。滚轮只在范围内缩放，两端相同可固定距离。靠墙时镜头仍会自动收近。"
             : "越肩时用滚轮在区间内拉近或拉远，下次进入时沿用上次的距离。两个值相同可固定距离，靠墙时镜头仍会自动收近。", demo: DemoGroup.Framing);
@@ -166,19 +153,19 @@ public partial class MainWindow
     {
         Card(riding ? "跟随与回正" : "移动跟随", () =>
         {
-            Slider("移动跟随滞后（秒）", ref p.Lag, 0, riding ? ShoulderRig.MaxRidingLagTime : .4f, d.Lag, "%.2f s");
+            Tune("移动跟随滞后（秒）");
             if (riding)
             {
-                Slider("减速与停步回正时间（秒）", ref p.RecoverySeconds, ShoulderRig.MinRecovery, ShoulderRig.MaxRecovery, d.RecoverySeconds, "%.2f s");
-                Slider("转弯惯性强度", ref p.TurnInertiaPercent, 0, 100, d.TurnInertiaPercent, "%.0f%%");
+                Tune("减速与停步回正时间（秒）");
+                Tune("转弯惯性强度");
             }
-            Slider("最大滞后距离", ref p.MaxLag, 0, riding ? ShoulderRig.MaxRidingLagDistance : .8f, d.MaxLag, "%.2f m");
-            Slider("上下滞后权重", ref p.VerticalLagPercent, 0, 100, d.VerticalLagPercent, "%.0f%%");
+            Tune("最大滞后距离");
+            Tune("上下滞后权重");
         }, () => { p.Lag = d.Lag; p.MaxLag = d.MaxLag; p.VerticalLagPercent = d.VerticalLagPercent; if (riding) { p.RecoverySeconds = d.RecoverySeconds; p.TurnInertiaPercent = d.TurnInertiaPercent; } },
         "移动滞后保留前后与左右的跟随感。上下滞后影响跳跃和坐骑升降，设为零时镜头同步升降。", demo: DemoGroup.Motion);
         Card("速度与距离", () =>
         {
-            Slider("速度产生的最大额外距离", ref p.SpeedZoomDistance, 0, ShoulderSpeedZoom.MaxDistance, d.SpeedZoomDistance, "%.2f m");
+            Tune("速度产生的最大额外距离");
             Times("过渡", "速度拉远过渡（秒）", ref p.SpeedZoomEnterSeconds, d.SpeedZoomEnterSeconds,
                 "速度收回过渡（秒）", ref p.SpeedZoomExitSeconds, d.SpeedZoomExitSeconds, ShoulderSpeedZoom.MaxSeconds);
         }, () => { p.SpeedZoomEnabled = d.SpeedZoomEnabled; p.SpeedZoomDistance = d.SpeedZoomDistance; p.SpeedZoomEnterSeconds = d.SpeedZoomEnterSeconds; p.SpeedZoomExitSeconds = d.SpeedZoomExitSeconds; },
@@ -187,6 +174,13 @@ public partial class MainWindow
     }
     private void Times(string row, string enterKey, ref float enter, float enterDefault, string exitKey, ref float exit, float exitDefault, float max)
     {
+        if (ImGui.GetContentRegionAvail().X < 26 * SettingsUi.Em)
+        {
+            SettingsUi.Label(row);
+            StackedNumber("进入", enterKey, ref enter, max, enterDefault, "%.2f s");
+            StackedNumber("退出", exitKey, ref exit, max, exitDefault, "%.2f s");
+            return;
+        }
         if (!ImGui.BeginTable("##times" + row, 3, ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings)) return;
         ImGui.TableSetupColumn("##kind", ImGuiTableColumnFlags.WidthFixed, 4 * SettingsUi.Em);
         ImGui.TableSetupColumn("##in"); ImGui.TableSetupColumn("##out");
@@ -202,9 +196,9 @@ public partial class MainWindow
         var p = Config.CombatShoulder; var d = Factory.CombatShoulder;
         Card("战斗镜头", () =>
         {
-            Slider("额外肩位（左 / 右）", ref p.Side, -ShoulderCombatSettings.MaxSide, ShoulderCombatSettings.MaxSide, d.Side, "%.2f m");
-            Slider("额外高度（降低 / 抬高）", ref p.Height, -ShoulderCombatSettings.MaxHeight, ShoulderCombatSettings.MaxHeight, d.Height, "%.2f m");
-            Slider("额外距离（拉近 / 拉远）", ref p.Distance, -ShoulderCombatSettings.MaxDistance, ShoulderCombatSettings.MaxDistance, d.Distance, "%.2f m");
+            Tune("额外肩位（左 / 右）");
+            Tune("额外高度（降低 / 抬高）");
+            Tune("额外距离（拉近 / 拉远）");
             Times("过渡", "进战过渡时间（秒）", ref p.EnterSeconds, d.EnterSeconds, "脱战过渡时间（秒）", ref p.ExitSeconds, d.ExitSeconds, ShoulderCombatSettings.MaxSeconds);
         }, () => { p.Enabled = d.Enabled; p.Side = d.Side; p.Height = d.Height; p.Distance = d.Distance; p.EnterSeconds = d.EnterSeconds; p.ExitSeconds = d.ExitSeconds; },
         "战斗中滚轮范围随额外距离平移。脱战时移除偏移，保留你手动滚轮调整的距离。", p.Enabled, () => { p.Enabled = !p.Enabled; Config.Save(); }, "进战时叠加越肩镜头调整", demo: DemoGroup.Combat);
@@ -258,19 +252,17 @@ public partial class MainWindow
 
     private void DrawShoulderFlight(MountProfile flight)
     {
-        Card("飞行电影镜头", () =>
+        if (studioScene == "film") Card("飞行电影镜头", () =>
         {
-            Slider("平飞时人物位置", ref flight.ShoulderFlightLevelPercent, ShoulderFlightFraming.MinLevel,
-                ShoulderFlightFraming.MaxLevel, ShoulderFlightFraming.DefaultLevel, "%.0f%%");
-            Slider("水平留白", ref flight.ShoulderFlightHorizontalPercent, 0, ShoulderFlightFraming.MaxPercent,
-                ShoulderFlightFraming.DefaultHorizontal, "%.0f%%");
-            Slider("垂直留白", ref flight.ShoulderFlightVerticalPercent, 0, ShoulderFlightFraming.MaxPercent,
-                ShoulderFlightFraming.DefaultVertical, "%.0f%%");
-            Slider("构图过渡时间", ref flight.ShoulderFlightFramingSeconds, ShoulderFlightFraming.MinSeconds,
-                ShoulderFlightFraming.MaxSeconds, ShoulderFlightFraming.DefaultSeconds, "%.2f s");
-            Slider("镜头前瞻强度", ref flight.ShoulderFlightAimPercent, 0, 100, ShoulderFlightFraming.DefaultAim, "%.0f%%");
-            Slider("机动额外拉远", ref flight.ShoulderFlightPullback, 0, ShoulderFlightFraming.MaxPullback,
-                ShoulderFlightFraming.DefaultPullback, "%.2f m");
+            Tune("平飞时人物位置");
+            Tune("水平留白");
+            Tune("垂直留白");
+            if (Reveal("前瞻与过渡", ref showCameraTiming))
+            {
+            Tune("构图过渡时间");
+            Tune("镜头前瞻强度");
+            Tune("机动额外拉远");
+            }
             SettingsUi.Row("飞行准星", () => FlightReticlePicker(flight), 14 * SettingsUi.Em,
                 "白点固定在画面中心，两侧短线随骑乘模型侧倾。选择“仅移动时显示”后，升降时也会显示，悬停时淡出。关闭准星不影响电影镜头或飞控引导线。");
         }, () =>
@@ -286,17 +278,18 @@ public partial class MainWindow
         }, "平飞位置从画面顶部算起，50% 为居中。转弯和升降时镜头先看向前方，人物随后摆动。准星固定在中央，自由观察暂停换边，悬停回到原肩位。",
         flight.ShoulderFlightFramingEnabled, () => { flight.ShoulderFlightFramingEnabled = !flight.ShoulderFlightFramingEnabled; Config.Save(); },
         demo: DemoGroup.FlightFraming);
-        Card("启用飞行晃动与侧倾", () =>
+        if (studioScene == "bank") Card("启用飞行晃动与侧倾", () =>
         {
-            Slider("飞行晃动强度", ref flight.ShoulderFlightSwayPercent, 0, 100, ShoulderFlightMotion.DefaultSway, "%.0f%%");
-            Slider("转弯最大侧倾角", ref flight.ShoulderFlightBankDegrees, 0, ShoulderFlightMotion.MaxBankDegrees, ShoulderFlightMotion.DefaultBankDegrees, "%.1f°");
-            Slider("天气额外晃动强度", ref flight.ShoulderFlightWeatherPercent, 0, 100, 0, "%.0f%%");
+            Tune("飞行晃动强度");
+            Tune("转弯最大侧倾角");
+            Tune("天气额外晃动强度");
         }, () => { flight.ShoulderFlightMotionEnabled = true; flight.ShoulderFlightSwayPercent = Factory.ShoulderFlightSwayPercent; flight.ShoulderFlightBankDegrees = Factory.ShoulderFlightBankDegrees; flight.ShoulderFlightWeatherPercent = 0; },
         "强风、暴雪、暴雨等天气会叠加阵风晃动，平飞时最明显。0% 关闭。", flight.ShoulderFlightMotionEnabled, () => { flight.ShoulderFlightMotionEnabled = !flight.ShoulderFlightMotionEnabled; Config.Save(); }, demo: DemoGroup.Flight);
+        if (studioScene != "glide") return;
         Card("滑翔速度感", () =>
         {
-            Slider("边缘径向模糊", ref flight.ShoulderGlideBlurPercent, 0, 100, GlideEffects.DefaultBlur, "%.0f%%");
-            Slider("滑翔微震", ref flight.ShoulderGlideVibrationPercent, 0, 100, GlideEffects.DefaultVibration, "%.0f%%");
+            Tune("边缘径向模糊");
+            Tune("滑翔微震");
         }, () =>
         {
             flight.ShoulderGlideBlurPercent = GlideEffects.DefaultBlur;
@@ -304,7 +297,8 @@ public partial class MainWindow
         }, "滑翔时随速度增强，设为 0% 可分别关闭。模糊保留画面中央，可能影响边缘的游戏界面。微震以上下为主，不改变飞行方向。无需开启滑翔广角。");
         Card("滑翔时扩大视场角", () =>
         {
-            Slider("滑翔额外视场角", ref flight.ShoulderGlideFovDegrees, 0, ShoulderLens.MaxGlideDegrees, ShoulderLens.DefaultGlideDegrees, "%.0f°");
+            Tune("滑翔额外视场角");
+            if (!Reveal("进入与退出时间", ref showGlideTiming)) return;
             Times("延迟", "滑翔进入延迟（秒）", ref flight.ShoulderGlideEnterDelay, 0, "滑翔退出延迟（秒）", ref flight.ShoulderGlideExitDelay, 0, ShoulderGlideTransition.MaxSeconds);
             Times("过渡", "滑翔进入过渡（秒）", ref flight.ShoulderGlideEnterSeconds, ShoulderGlideTransition.DefaultEnterSeconds, "滑翔退出过渡（秒）", ref flight.ShoulderGlideExitSeconds, ShoulderGlideTransition.DefaultExitSeconds, ShoulderGlideTransition.MaxSeconds);
         }, () => { flight.ShoulderGlideFovEnabled = false; flight.ShoulderGlideFovDegrees = Factory.ShoulderGlideFovDegrees; flight.ShoulderGlideEnterDelay = flight.ShoulderGlideExitDelay = 0; flight.ShoulderGlideEnterSeconds = Factory.ShoulderGlideEnterSeconds; flight.ShoulderGlideExitSeconds = Factory.ShoulderGlideExitSeconds; },

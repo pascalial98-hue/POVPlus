@@ -11,19 +11,19 @@ public partial class MainWindow
     {
         Card("画面", () =>
         {
-            Slider("视野（FOV）", ref Config.Setting_FOV, 0, 5, .75f, "%.1f°", unitScale: Degrees, help: "以度数设置基础视野。");
-            Slider("加速时的最大额外视场角", ref Config.FirstPersonSpeedFovDegrees, 0, FirstPersonSpeedFov.MaxDegrees, 0, "%.0f°",
+            Tune("视野（FOV）", help: "以度数设置基础视野。");
+            Tune("加速时的最大额外视场角",
                 help: "步行和普通跑步保持原视场角。速行、慢跑、冲刺或快速骑乘时，视场角随实际速度拉宽。0° 关闭。");
-            Slider("近裁剪距离（NearPlane）", ref Config.CameraNearPlane, .001f, 1, NearPlanePatch.Default, "%.3f m",
+            Tune("近裁剪距离（NearPlane）",
                 help: "数值越小，近处衣服越完整；水雾等粒子可能穿过地形显示。此项只作用于第一人称。",
                 accessory: () => { if (SettingsUi.IconButton("设为 0.001", "\uf078", SettingsUi.Both("设为 0.001"))) { Config.CameraNearPlane = .001f; Config.Save(); } });
         }, () => { Config.Setting_FOV = Factory.Setting_FOV; Config.FirstPersonSpeedFovDegrees = 0; Config.CameraNearPlane = NearPlanePatch.Default; });
         Card("视点偏移", () =>
         {
-            Slider("左右偏移", ref Config.SETTINGS_CameraOffsetX, -1, 1, 0, "%.3f m");
-            Slider("上下偏移", ref Config.SETTINGS_CameraOffsetY, -1, 1, 0, "%.3f m");
-            Slider("前后偏移", ref Config.SETTINGS_CameraOffsetZ, -1, 1, 0, "%.3f m");
-            Slider("额外倾斜", ref Config.CameraTiltOffset, -3, 3, 0, "%.1f°", unitScale: Degrees);
+            Tune("左右偏移");
+            Tune("上下偏移");
+            Tune("前后偏移");
+            Tune("额外倾斜");
 
         }, () => Config.SETTINGS_CameraOffsetX = Config.SETTINGS_CameraOffsetY = Config.SETTINGS_CameraOffsetZ = Config.CameraTiltOffset = 0, help: "十字是眼位。正面看左右和高度，侧面看前后；画框表示镜头倾斜。", demo: DemoGroup.Offset, headerAction: () =>
         {
@@ -31,18 +31,26 @@ public partial class MainWindow
             if (SettingsUi.IconButton("重新校准", "\uf05b", SettingsUi.Both("重新校准"))) plugin.StartCalibration();
             ImGui.EndDisabled();
         });
+    }
+
+    private void FollowSettings()
+    {
         Card("跟随头部旋转", () =>
         {
-            if (!ImGui.BeginTable("##axes", 4, ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings)) return;
-            ImGui.TableSetupColumn("##axis", ImGuiTableColumnFlags.WidthFixed, 2.8f * SettingsUi.Em);
-            ImGui.TableSetupColumn("##active", ImGuiTableColumnFlags.WidthFixed, 2.2f * SettingsUi.Em);
-            ImGui.TableSetupColumn("##weight"); ImGui.TableSetupColumn("##smoothing");
-            ImGui.TableNextRow();
-            foreach (var key in new[] { "方向", "启用", "关联度", "平滑" }) { ImGui.TableNextColumn(); SettingsUi.Note(SettingsUi.Text(key)); SettingsUi.Translation(key); }
-            Axis("左右", "跟随左右转动", "左右关联度", "左右平滑", ref Config.YawEnabled, ref Config.HeadYawWeight, ref Config.Settings_YawSmoothing);
-            Axis("上下", "跟随上下转动", "上下关联度", "上下平滑", ref Config.PitchEnabled, ref Config.HeadPitchWeight, ref Config.Settings_PitchSmoothing);
-            Axis("侧倾", "跟随侧倾", "侧倾关联度", "侧倾平滑", ref Config.RollEnabled, ref Config.HeadRollWeight, ref Config.Settings_RollSmoothing);
-            ImGui.EndTable();
+            var stacked = ImGui.GetContentRegionAvail().X < 27 * SettingsUi.Em;
+            if (!stacked)
+            {
+                if (!ImGui.BeginTable("##axes", 4, ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings)) return;
+                ImGui.TableSetupColumn("##axis", ImGuiTableColumnFlags.WidthFixed, 2.8f * SettingsUi.Em);
+                ImGui.TableSetupColumn("##active", ImGuiTableColumnFlags.WidthFixed, 2.2f * SettingsUi.Em);
+                ImGui.TableSetupColumn("##weight"); ImGui.TableSetupColumn("##smoothing");
+                ImGui.TableNextRow();
+                foreach (var key in new[] { "方向", "启用", "关联度", "平滑" }) { ImGui.TableNextColumn(); SettingsUi.Note(SettingsUi.Text(key)); SettingsUi.Translation(key); }
+            }
+            Axis(stacked, "左右", "跟随左右转动", "左右关联度", "左右平滑", ref Config.YawEnabled, ref Config.HeadYawWeight, ref Config.Settings_YawSmoothing);
+            Axis(stacked, "上下", "跟随上下转动", "上下关联度", "上下平滑", ref Config.PitchEnabled, ref Config.HeadPitchWeight, ref Config.Settings_PitchSmoothing);
+            Axis(stacked, "侧倾", "跟随侧倾", "侧倾关联度", "侧倾平滑", ref Config.RollEnabled, ref Config.HeadRollWeight, ref Config.Settings_RollSmoothing);
+            if (!stacked) ImGui.EndTable();
         }, () =>
         {
             Config.YawEnabled = Config.PitchEnabled = Config.RollEnabled = false;
@@ -55,8 +63,21 @@ public partial class MainWindow
             Config.FirstPersonBodyRelativeLook, () => { Config.FirstPersonBodyRelativeLook = !Config.FirstPersonBodyRelativeLook; Config.Save(); }, "视角与限位跟随身体姿态", demo: DemoGroup.BodyPose);
     }
 
-    private void Axis(string label, string toggle, string weightKey, string smoothKey, ref bool active, ref float weight, ref float smooth)
+    private void Axis(bool stacked, string label, string toggle, string weightKey, string smoothKey, ref bool active, ref float weight, ref float smooth)
     {
+        if (stacked)
+        {
+            var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+            SettingsUi.Label(label, hoverDemo);
+            SettingsUi.SameLineAt(right - SettingsUi.Em * 2.05f);
+            if (SettingsUi.Pill("###" + toggle, active, toggle)) { active = !active; Config.Save(); }
+            ImGui.BeginDisabled(!active);
+            StackedNumber("关联度", weightKey, ref weight, 100, 100, "%.0f%%");
+            StackedNumber("平滑", smoothKey, ref smooth, 100, 60, "%.0f%%");
+            ImGui.EndDisabled();
+            ImGui.Spacing();
+            return;
+        }
         ImGui.TableNextRow();
         ImGui.TableNextColumn(); SettingsUi.Label(label, hoverDemo);
         ImGui.TableNextColumn();
@@ -67,6 +88,19 @@ public partial class MainWindow
         ImGui.TableNextColumn();
         if (SettingsUi.Number(smoothKey, ref smooth, 0, 100, 60, "%.0f%%", ImGui.GetContentRegionAvail().X, hoverDemo)) Config.Save();
         ImGui.EndDisabled();
+    }
+
+    private void StackedNumber(string label, string key, ref float value, float max, float reset, string format)
+    {
+        var x = ImGui.GetCursorScreenPos().X;
+        var width = ImGui.GetContentRegionAvail().X;
+        var widest = label is "进入" or "退出" ? "进入" : "平滑";
+        var labelWidth = Math.Max(3.5f * SettingsUi.Em, ImGui.CalcTextSize(SettingsUi.Text(widest)).X + SettingsUi.Sm);
+        ImGui.AlignTextToFramePadding();
+        SettingsUi.Note(SettingsUi.Text(label));
+        if (!hoverDemo.Offer(key)) SettingsUi.Tip(SettingsUi.Both(key));
+        if (width >= labelWidth + 9 * SettingsUi.Em) SettingsUi.SameLineAt(x + labelWidth);
+        if (SettingsUi.Number(key, ref value, 0, max, reset, format, ImGui.GetContentRegionAvail().X, hoverDemo)) Config.Save();
     }
 
     private static bool Segment(string key, string left, string right, bool second)
@@ -109,20 +143,20 @@ public partial class MainWindow
         Config.FirstPersonMouseLook, () => { Config.FirstPersonMouseLook = !Config.FirstPersonMouseLook; recordingKey = false; Config.Save(); }, "第一人称下，移动鼠标直接转动视角");
         Card("转头范围", () =>
         {
-            Slider("左右各", ref Config.FirstPersonYawDegrees, 5, 85, 80, "%.0f°");
-            Slider("向上", ref Config.FirstPersonLookUpDegrees, 5, 90, 60, "%.0f°");
-            Slider("向下", ref Config.FirstPersonLookDownDegrees, 5, 85, 75, "%.0f°");
+            Tune("左右各");
+            Tune("向上");
+            Tune("向下");
             Toggle("接近边界时柔和减速", ref Config.FirstPersonSoftLimits);
-            if (Config.FirstPersonSoftLimits) Slider("提前减速的角度", ref Config.FirstPersonSoftZoneDegrees, 5, 25, 12, "%.0f°");
+            if (Config.FirstPersonSoftLimits) Tune("提前减速的角度");
         }, () => { Config.FirstPersonLimitLook = true; Config.FirstPersonYawDegrees = 80; Config.FirstPersonLookUpDegrees = 60; Config.FirstPersonLookDownDegrees = 75; Config.FirstPersonSoftLimits = true; Config.FirstPersonSoftZoneDegrees = 12; },
         "只在继续向外转头时减速，往回看不减速。角度上限仍然有效。", Config.FirstPersonLimitLook, () => { Config.FirstPersonLimitLook = !Config.FirstPersonLimitLook; Config.Save(); }, "限制转头角度", demo: DemoGroup.Limits);
         Card("限位探头", () =>
         {
-            Slider("前伸幅度", ref Config.FirstPersonLeanForward, 0, LookDownLean.Maximum, LookDownLean.DefaultForward, "%.3f m");
-            Slider("侧伸幅度（左右共用）", ref Config.FirstPersonLeanSide, 0, LookDownLean.Maximum, LookDownLean.DefaultSide, "%.3f m");
-            Slider("伸展灵敏度", ref Config.FirstPersonLeanSensitivity, .1f, 1, BoundaryLookAxis.DefaultSensitivity, "%.0f%%", unitScale: 100);
-            Slider("前伸时额外低头", ref Config.FirstPersonLeanExtraDownDegrees, 0, 20, 10, "%.0f°");
-            Slider("侧伸时额外转头（左右各）", ref Config.FirstPersonLeanExtraSideDegrees, 0, 20, 10, "%.0f°");
+            Tune("前伸幅度");
+            Tune("侧伸幅度（左右共用）");
+            Tune("伸展灵敏度");
+            Tune("前伸时额外低头");
+            Tune("侧伸时额外转头（左右各）");
             Status(FirstPersonLimits.LeanStatus);
         }, () => { Config.FirstPersonLookDownLean = true; Config.FirstPersonLeanForward = LookDownLean.DefaultForward; Config.FirstPersonLeanSide = LookDownLean.DefaultSide; Config.FirstPersonLeanSensitivity = BoundaryLookAxis.DefaultSensitivity; Config.FirstPersonLeanExtraDownDegrees = Config.FirstPersonLeanExtraSideDegrees = 10; },
         "顶到向下或左右上限后，继续拖动才伸展。位移直接跟随鼠标，停下保持，反向拖动先收回。伸展灵敏度只影响伸展和回收，正常转头速度不变；35% 时约需额外 43° 的拖动量伸到最大。",
@@ -141,7 +175,7 @@ public partial class MainWindow
             if (!details) Status(plugin.HeadShadowStatus);
             Toggle("进入时，镜头接近后再隐藏", ref Config.FirstPersonDelayHeadHide);
             if (Config.FirstPersonDelayHeadHide) HeadDistances();
-            else Slider("退出恢复距离", ref Config.FirstPersonHeadShowDistance, .2f, 1, .35f, "%.2f m");
+            else Tune("退出恢复距离");
         }, () => { Config.FirstPersonHideHead = Config.FirstPersonFullHeadShadow = Config.FirstPersonDelayHeadHide = true; Config.FirstPersonHeadHideDistance = .25f; Config.FirstPersonHeadShowDistance = .35f; },
         "请在游戏中开启自身阴影。主画面会隐藏整张脸、头发和头饰，影子保留完整轮廓。脸部模型自带的颈部也会一并隐藏。独立兔耳按模型识别，部分改模仍可能遮挡视线。",
         Config.FirstPersonHideHead, () => { Config.FirstPersonHideHead = !Config.FirstPersonHideHead; Config.Save(); }, "隐藏自己的头部");
@@ -150,7 +184,7 @@ public partial class MainWindow
             Toggle("保留远离镜头的发梢", ref Config.FirstPersonPreserveHair);
             Toggle("保留远离镜头的耳部及关联饰物", ref Config.FirstPersonPreserveEars);
             if (Config.FirstPersonPreserveHair || Config.FirstPersonPreserveEars)
-                Slider("镜头周围的隐藏范围", ref Config.FirstPersonDetailHideRadius, .15f, .6f, .25f, "%.2f m");
+                Tune("镜头周围的隐藏范围");
         }, () => { Config.FirstPersonPreserveHair = Config.FirstPersonPreserveEars = false; Config.FirstPersonDetailHideRadius = .25f; },
         blocked: Config.FirstPersonHideHead ? null : "需开启隐藏自己的头部。", jump: () => jumpTo = "头部显隐");
         Card("近处物件", () => { SettingsUi.Caption("保留近镜头的其他角色与物件"); Status(plugin.NearObjectsStatus); },
@@ -159,8 +193,8 @@ public partial class MainWindow
             Config.FirstPersonKeepNearObjects, () => { Config.FirstPersonKeepNearObjects = !Config.FirstPersonKeepNearObjects; Config.Save(); }, "保留近镜头的其他角色与物件");
         Card("近处自身特效", () =>
         {
-            Slider("减弱范围", ref Config.FirstPersonVfxRadius, .2f, 3, 1.2f, "%.2f m");
-            Slider("贴近时保留强度", ref Config.FirstPersonVfxOpacity, .05f, 1, .25f, "%.0f%%", unitScale: 100);
+            Tune("减弱范围");
+            Tune("贴近时保留强度");
             Status(plugin.VfxStatus);
         }, () => { Config.FirstPersonReduceSelfVfx = false; Config.FirstPersonVfxRadius = 1.2f; Config.FirstPersonVfxOpacity = .25f; },
         "0.25 表示最贴近时保留四分之一强度。仅处理施放者和目标均为自己的可识别效果，按整个效果的位置判断远近；部分武器光效可能不在此范围。",

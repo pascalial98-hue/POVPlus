@@ -124,8 +124,8 @@ internal sealed class HoverDemo
 
     private static DemoPart Focus(string key) => key switch
     {
-        "左右偏移" or "肩位偏移（负值左肩，正值右肩）" or "额外肩位（左 / 右）" or "侧伸幅度（左右共用）" or "左右各" or "左右" or "左右关联度" or "左右平滑" => DemoPart.X,
-        "上下偏移" or "肩位高度" or "额外高度（降低 / 抬高）" or "上下" or "上下关联度" or "上下平滑" => DemoPart.Y,
+        "肩位" or "左右偏移" or "肩位偏移（负值左肩，正值右肩）" or "额外肩位（左 / 右）" or "侧伸幅度（左右共用）" or "左右各" or "左右" or "左右关联度" or "左右平滑" => DemoPart.X,
+        "高度" or "上下偏移" or "肩位高度" or "额外高度（降低 / 抬高）" or "上下" or "上下关联度" or "上下平滑" => DemoPart.Y,
         "前后偏移" or "基础距离" or "额外距离（拉近 / 拉远）" or "前伸幅度" => DemoPart.Z,
         "额外倾斜" or "侧倾" or "侧倾关联度" or "侧倾平滑" or "转弯最大侧倾角" => DemoPart.Roll,
         "滚轮范围" or "滚轮最近距离" or "滚轮最远距离" => DemoPart.Range,

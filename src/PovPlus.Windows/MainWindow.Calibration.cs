@@ -20,6 +20,8 @@ public partial class MainWindow
     {
         if (!calibration.Begin(new Vector3(Config.SETTINGS_CameraOffsetX, Config.SETTINGS_CameraOffsetY, Config.SETTINGS_CameraOffsetZ))) return;
         returnToSettings = IsOpen;
+        quickMode = quickFolded = false;
+        FinishGuideEdit();
         calibrationActor = actor;
         calibrationCamera = camera;
         frameValid = pointVisible = false;

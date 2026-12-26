@@ -9,6 +9,9 @@ namespace PovPlus;
 public class Configuration : IPluginConfiguration
 {
     public bool HoverDemosEnabled = true;
+    // Interface preference only. The preset contract intentionally excludes the quick panel.
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    public List<string>? StudioFavorites { get; set; }
     public PluginLanguage Language = PluginLanguage.Bilingual;
     public List<CameraPreset> Presets { get; set; } = new();
     public bool ShoulderCycleEnabled;

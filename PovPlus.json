@@ -2,7 +2,7 @@
   "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
   "Name": "POV+ Enhanced",
   "InternalName": "PovPlus",
-  "AssemblyVersion": "1.8.9.5",
+  "AssemblyVersion": "2.0.0.0",
   "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -20,7 +20,7 @@
   "CanUnloadAsync": false,
   "LoadPriority": 0,
   "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-  "Changelog": "1.8.9.5\n骑乘越肩新增滑翔速度感。边缘径向模糊和微震随速度增强，可分别调节，默认各 35%，设为 0% 即可关闭。设置按坐骑保存。\nMounted camera adds radial edge blur and subtle vibration during glides. Both scale with speed and default to 35%. Adjust each per mount or set it to 0% to turn it off.",
+  "Changelog": "2.0.0.0\n在步行或骑乘越肩的「构图 → 外部视角」中，拖动相机调肩位和高度，拖 Z 轴调距离。小窗同步预览。新增实景调节、常用收藏和 Ctrl+K 搜索。\nIn either shoulder view, open Framing → External view. Drag the camera to adjust side and height, or drag Z for distance. Watch the inset update as you drag. New tools include Live tuning, Favorites and Ctrl+K search.",
   "AcceptsFeedback": false,
   "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
   "ImageUrls": [

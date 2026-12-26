@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\src\PovPlus\ShoulderRig.cs" Link="ShoulderRig.cs" />
+    <Compile Include="..\src\PovPlus.Windows\PreviewSimulation.cs" Link="PreviewSimulation.cs" />
+    <Compile Include="..\src\PovPlus.Windows\PreviewCamera.cs" Link="PreviewCamera.cs" />
     <Compile Include="..\src\PovPlus\MountProfiles.cs" Link="MountProfiles.cs" />
     <Compile Include="..\src\PovPlus\ShoulderMovementSwitch.cs" Link="ShoulderMovementSwitch.cs" />
     <Compile Include="..\src\PovPlus\ThirdPersonFraming.cs" Link="ThirdPersonFraming.cs" />
