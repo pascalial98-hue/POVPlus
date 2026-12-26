@@ -21,6 +21,154 @@ public class Configuration : IPluginConfiguration
     public bool ThirdPersonFramingEnabled;
     public float ThirdPersonLeadPercent = ThirdPersonFraming.DefaultPercent;
     public float ThirdPersonReturnSeconds = ThirdPersonFraming.DefaultReturn;
+    public bool ImmersiveThirdPersonEnabled = false;
+    public bool ImmersiveShoulderEnabled = false;
+    public ImmersiveAlgorithmMode ImmersiveMode = ImmersiveAlgorithmMode.BasePlusBlm;
+    public ImmersiveMotionStyle ImmersiveStyle = ImmersiveMotionStyle.Natural;
+    public float ImmersiveThirdPersonStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+    public float ImmersiveShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+    public float ImmersiveGentleThirdPersonStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+    public float ImmersiveGentleShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+    public float ImmersiveNaturalThirdPersonStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+    public float ImmersiveNaturalShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+    public float ImmersiveStrongThirdPersonStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+    public float ImmersiveStrongShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+    public bool ImmersiveStyleStrengthsInitialized;
+    public float ImmersiveSoftnessMs = ImmersiveMotionDefaults.DefaultSoftnessMs;
+    public bool ImmersiveAttenuateOnTurn = true;
+    public bool ImmersiveAttenuateInCombat = true;
+
+    internal static ImmersiveMotionStyle NormalizeImmersiveStyle(ImmersiveMotionStyle style) =>
+        Enum.IsDefined(style) ? style : ImmersiveMotionStyle.Natural;
+
+    internal static float SanitizeImmersiveStrength(float value) => float.IsFinite(value)
+        ? Math.Clamp(value, ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent)
+        : ImmersiveMotionDefaults.DefaultStrengthPercent;
+
+    internal (float ThirdPerson, float Shoulder) GetImmersiveStyleStrengths(ImmersiveMotionStyle style) =>
+        NormalizeImmersiveStyle(style) switch
+        {
+            ImmersiveMotionStyle.Gentle => (ImmersiveGentleThirdPersonStrength, ImmersiveGentleShoulderStrength),
+            ImmersiveMotionStyle.Strong => (ImmersiveStrongThirdPersonStrength, ImmersiveStrongShoulderStrength),
+            _ => (ImmersiveNaturalThirdPersonStrength, ImmersiveNaturalShoulderStrength),
+        };
+
+    internal void SetImmersiveStyleStrengths(ImmersiveMotionStyle style, float thirdPerson, float shoulder)
+    {
+        var tp = SanitizeImmersiveStrength(thirdPerson);
+        var sh = SanitizeImmersiveStrength(shoulder);
+        switch (NormalizeImmersiveStyle(style))
+        {
+            case ImmersiveMotionStyle.Gentle:
+                ImmersiveGentleThirdPersonStrength = tp;
+                ImmersiveGentleShoulderStrength = sh;
+                break;
+            case ImmersiveMotionStyle.Strong:
+                ImmersiveStrongThirdPersonStrength = tp;
+                ImmersiveStrongShoulderStrength = sh;
+                break;
+            default:
+                ImmersiveNaturalThirdPersonStrength = tp;
+                ImmersiveNaturalShoulderStrength = sh;
+                break;
+        }
+    }
+
+    private void SanitizeImmersiveStyleSlots()
+    {
+        ImmersiveGentleThirdPersonStrength = SanitizeImmersiveStrength(ImmersiveGentleThirdPersonStrength);
+        ImmersiveGentleShoulderStrength = SanitizeImmersiveStrength(ImmersiveGentleShoulderStrength);
+        ImmersiveNaturalThirdPersonStrength = SanitizeImmersiveStrength(ImmersiveNaturalThirdPersonStrength);
+        ImmersiveNaturalShoulderStrength = SanitizeImmersiveStrength(ImmersiveNaturalShoulderStrength);
+        ImmersiveStrongThirdPersonStrength = SanitizeImmersiveStrength(ImmersiveStrongThirdPersonStrength);
+        ImmersiveStrongShoulderStrength = SanitizeImmersiveStrength(ImmersiveStrongShoulderStrength);
+    }
+
+    private void LoadActiveImmersiveStyleStrengths()
+    {
+        var (tp, sh) = GetImmersiveStyleStrengths(ImmersiveStyle);
+        ImmersiveThirdPersonStrength = SanitizeImmersiveStrength(tp);
+        ImmersiveShoulderStrength = SanitizeImmersiveStrength(sh);
+    }
+
+    internal void EnsureImmersiveStyleStrengthsInitialized()
+    {
+        ImmersiveStyle = NormalizeImmersiveStyle(ImmersiveStyle);
+        SanitizeImmersiveStyleSlots();
+        if (!ImmersiveStyleStrengthsInitialized)
+        {
+            ImmersiveThirdPersonStrength = SanitizeImmersiveStrength(ImmersiveThirdPersonStrength);
+            ImmersiveShoulderStrength = SanitizeImmersiveStrength(ImmersiveShoulderStrength);
+            SetImmersiveStyleStrengths(ImmersiveStyle, ImmersiveThirdPersonStrength, ImmersiveShoulderStrength);
+            ImmersiveStyleStrengthsInitialized = true;
+            return;
+        }
+        LoadActiveImmersiveStyleStrengths();
+    }
+
+    internal void SyncCurrentImmersiveStyleStrengths()
+    {
+        ImmersiveStyle = NormalizeImmersiveStyle(ImmersiveStyle);
+        SanitizeImmersiveStyleSlots();
+        ImmersiveThirdPersonStrength = SanitizeImmersiveStrength(ImmersiveThirdPersonStrength);
+        ImmersiveShoulderStrength = SanitizeImmersiveStrength(ImmersiveShoulderStrength);
+        SetImmersiveStyleStrengths(ImmersiveStyle, ImmersiveThirdPersonStrength, ImmersiveShoulderStrength);
+        ImmersiveStyleStrengthsInitialized = true;
+    }
+
+    internal void SelectImmersiveStyle(ImmersiveMotionStyle next)
+    {
+        SyncCurrentImmersiveStyleStrengths();
+        ImmersiveStyle = NormalizeImmersiveStyle(next);
+        LoadActiveImmersiveStyleStrengths();
+    }
+
+    public void ResetImmersiveCameraDefaults()
+    {
+        ImmersiveThirdPersonEnabled = false;
+        ImmersiveShoulderEnabled = false;
+        ImmersiveMode = ImmersiveAlgorithmMode.BasePlusBlm;
+        ImmersiveStyle = ImmersiveMotionStyle.Natural;
+        ImmersiveThirdPersonStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+        ImmersiveShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+        ImmersiveGentleThirdPersonStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+        ImmersiveGentleShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+        ImmersiveNaturalThirdPersonStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+        ImmersiveNaturalShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+        ImmersiveStrongThirdPersonStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+        ImmersiveStrongShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
+        ImmersiveStyleStrengthsInitialized = true;
+        ImmersiveSoftnessMs = ImmersiveMotionDefaults.DefaultSoftnessMs;
+        ImmersiveAttenuateOnTurn = true;
+        ImmersiveAttenuateInCombat = true;
+    }
+
+    internal ImmersiveMotionSettings BuildImmersiveSettings(bool shoulder)
+    {
+        var style = Enum.IsDefined(ImmersiveStyle) ? ImmersiveStyle : ImmersiveMotionStyle.Natural;
+        var rawStrength = shoulder ? ImmersiveShoulderStrength : ImmersiveThirdPersonStrength;
+        var strength = float.IsFinite(rawStrength)
+            ? Math.Clamp(rawStrength, ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent)
+            : ImmersiveMotionDefaults.DefaultStrengthPercent;
+        var softness = float.IsFinite(ImmersiveSoftnessMs)
+            ? Math.Clamp(ImmersiveSoftnessMs, ImmersiveMotionDefaults.MinSoftnessMs, ImmersiveMotionDefaults.MaxSoftnessMs)
+            : ImmersiveMotionDefaults.DefaultSoftnessMs;
+        return new ImmersiveMotionSettings(style, strength, softness, ImmersiveAttenuateOnTurn, ImmersiveAttenuateInCombat);
+    }
+
+    internal BlmMotionSettings BuildBlmMotionSettings(bool shoulder)
+    {
+        var immersive = BuildImmersiveSettings(shoulder);
+        var mode = ImmersiveMotionRouter.NormalizeMode(ImmersiveMode);
+        return new BlmMotionSettings(
+            mode,
+            immersive.Style,
+            immersive.StrengthPercent,
+            immersive.SoftnessMs,
+            immersive.AttenuateOnTurn,
+            immersive.AttenuateInCombat,
+            JobStyleModifier: true);
+    }
     // The shared profile keeps its original flat keys in both Dalamud and preset files.
     [JsonIgnore] internal readonly MountProfiles Mounts = new();
     public Dictionary<ushort, MountProfile> MountOverrides

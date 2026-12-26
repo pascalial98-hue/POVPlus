@@ -56,6 +56,13 @@
     <Compile Include="..\src\PovPlus\HeadShadowMask.cs" Link="HeadShadowMask.cs" />
     <Compile Include="..\src\PovPlus\StationaryLook.cs" Link="StationaryLook.cs" />
     <Compile Include="..\src\PovPlus\HeadRotationWeight.cs" Link="HeadRotationWeight.cs" />
+    <Compile Include="..\src\PovPlus\ImmersiveMotionTypes.cs" Link="ImmersiveMotionTypes.cs" />
+    <Compile Include="..\src\PovPlus\BlmMotionTypes.cs" Link="BlmMotionTypes.cs" />
+    <Compile Include="..\src\PovPlus\JobSkillClassifier.cs" Link="JobSkillClassifier.cs" />
+    <Compile Include="..\src\PovPlus\BlmCastTracker.cs" Link="BlmCastTracker.cs" />
+    <Compile Include="..\src\PovPlus\BlmMotionEngine.cs" Link="BlmMotionEngine.cs" />
+    <Compile Include="..\src\PovPlus\ImmersiveCameraMotion.cs" Link="ImmersiveCameraMotion.cs" />
+    <Compile Include="..\src\PovPlus\ImmersiveMotionRouter.cs" Link="ImmersiveMotionRouter.cs" />
     <Reference Include="FFXIVClientStructs"><HintPath>$(DalamudLibPath)\FFXIVClientStructs.dll</HintPath></Reference>
     <Reference Include="InteropGenerator.Runtime"><HintPath>$(DalamudLibPath)\InteropGenerator.Runtime.dll</HintPath></Reference>
   </ItemGroup>

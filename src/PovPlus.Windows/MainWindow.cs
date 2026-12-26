@@ -117,6 +117,63 @@ public partial class MainWindow : Window, IDisposable
             Config.PerspectiveTransitionSeconds = Factory.PerspectiveTransitionSeconds;
         },
         "开启越肩后，按游戏的视角切换键可依次切换第三人称、越肩和第一人称。");
+        Card("沉浸式镜头", () =>
+        {
+            SettingsUi.Caption("为普通第三人称与越肩视角叠加轻柔的动作与技能镜头律动，不接管镜头旋转。");
+            var padX = ImGui.GetStyle().FramePadding.X * 2f;
+            if (Config.Setting_FirstPersonOnly && Config.ImmersiveThirdPersonEnabled)
+            {
+                Status(L.T("已开启旧版第三人称硬绑定，普通第三人称沉浸式运动将自动让位。"));
+                if (SettingsUi.Button("关闭第三人称视点绑定"))
+                {
+                    Config.Setting_FirstPersonOnly = false;
+                    Config.Save();
+                }
+            }
+            Toggle("普通第三人称", ref Config.ImmersiveThirdPersonEnabled);
+            Toggle("越肩视角", ref Config.ImmersiveShoulderEnabled);
+            var skillsEnabled = ImmersiveMotionRouter.NormalizeMode(Config.ImmersiveMode) == ImmersiveAlgorithmMode.BasePlusBlm;
+            if (Toggle("叠加技能镜头反馈", ref skillsEnabled,
+                "开启后在基础动作之上叠加全部战斗职业的 PvE 技能镜头反馈；关闭则仅保留基础动作响应。", save: false))
+            {
+                Config.ImmersiveMode = skillsEnabled
+                    ? ImmersiveAlgorithmMode.BasePlusBlm
+                    : ImmersiveAlgorithmMode.BaseOnly;
+                Config.Save();
+            }
+            var styleWidth = ImGui.CalcTextSize(SettingsUi.Text("轻柔")).X +
+                ImGui.CalcTextSize(SettingsUi.Text("自然")).X +
+                ImGui.CalcTextSize(SettingsUi.Text("强烈")).X + padX * 3f + SettingsUi.Xs * 2f;
+            SettingsUi.Row("运动风格", () =>
+            {
+                var next = StyleSegment("##immersiveStyle", Config.ImmersiveStyle, hoverDemo);
+                if (next != Config.ImmersiveStyle) { Config.SelectImmersiveStyle(next); Config.Save(); }
+            }, styleWidth, demo: hoverDemo);
+            if (Slider("第三人称强度", ref Config.ImmersiveThirdPersonStrength,
+                ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent,
+                ImmersiveMotionDefaults.DefaultStrengthPercent, "%.0f%%", save: false))
+            {
+                Config.SyncCurrentImmersiveStyleStrengths();
+                Config.Save();
+            }
+            if (Slider("越肩强度", ref Config.ImmersiveShoulderStrength,
+                ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent,
+                ImmersiveMotionDefaults.DefaultStrengthPercent, "%.0f%%", save: false))
+            {
+                Config.SyncCurrentImmersiveStyleStrengths();
+                Config.Save();
+            }
+            Slider("响应柔和度", ref Config.ImmersiveSoftnessMs,
+                ImmersiveMotionDefaults.MinSoftnessMs, ImmersiveMotionDefaults.MaxSoftnessMs,
+                ImmersiveMotionDefaults.DefaultSoftnessMs, "%.0f ms",
+                help: "数值越小越贴合动作细节，数值越大越平滑柔和。");
+            Toggle("主动转镜时减弱", ref Config.ImmersiveAttenuateOnTurn,
+                "转动镜头时自动减弱沉浸式位移，避免转镜发晃。");
+            Toggle("战斗时减弱", ref Config.ImmersiveAttenuateInCombat,
+                "进入战斗后自动降低沉浸式位移幅度，保证视野稳定。");
+        }, () => Config.ResetImmersiveCameraDefaults(),
+        "提取角色相对骨架根的动作动态与战斗技能节奏，轻柔叠加到普通第三人称与越肩镜头目标点；保留原有镜头旋转与碰撞。",
+        demo: DemoGroup.Immersive);
         InterfaceSettings();
     }
 
@@ -184,14 +241,57 @@ public partial class MainWindow : Window, IDisposable
         SettingsUi.Card(title, body, reset == null ? null : () => { reset(); Config.Save(); }, help, enabled, flip, switchKey, blocked, jump, headerAction, disclosure, demo == DemoGroup.None ? null : hoverDemo);
         hoverDemo.Bind(DemoGroup.None, false, null);
     }
-    private void Toggle(string key, ref bool value, string help = null)
+    private bool Toggle(string key, ref bool value, string help = null, bool save = true)
     {
         var current = value; bool clicked = false;
         ImGui.PushID(key);
         bool labelClicked = SettingsUi.Row(key, () => clicked = SettingsUi.Pill("##enabled", current, key), SettingsUi.Em * 2.05f, help, hoverDemo);
         clicked |= labelClicked;
         ImGui.PopID();
-        if (clicked) { value = !value; Config.Save(); }
+        if (clicked)
+        {
+            value = !value;
+            if (save) Config.Save();
+        }
+        return clicked;
+    }
+    private bool Slider(string key, ref float value, float low, float high, float reset, string format,
+        bool save = true, float unitScale = 1, string help = null, Action accessory = null)
+    {
+        float edited = value * unitScale;
+        bool changed = false;
+        var width = ImGui.GetContentRegionAvail().X * .53f;
+        SettingsUi.Row(key, () =>
+        {
+            var avail = ImGui.GetContentRegionAvail().X;
+            float extra = accessory == null ? 0 : ImGui.GetFrameHeight() + SettingsUi.Xs;
+            changed = SettingsUi.Number(key, ref edited, low * unitScale, high * unitScale, reset * unitScale, format, avail - extra, hoverDemo);
+            if (accessory != null) { ImGui.SameLine(0, SettingsUi.Xs); accessory(); }
+        }, width, help, hoverDemo);
+        if (changed)
+        {
+            value = edited == reset * unitScale ? reset : Math.Clamp(edited / unitScale, low, high);
+            if (save) Config.Save();
+        }
+        return changed;
+    }
+    private static ImmersiveMotionStyle StyleSegment(string key, ImmersiveMotionStyle current, HoverDemo? demo = null)
+    {
+        var style = Enum.IsDefined(current) ? current : ImmersiveMotionStyle.Natural;
+        ImGui.PushID(key);
+        if (SettingsUi.Button("轻柔", style == ImmersiveMotionStyle.Gentle ? SettingsUi.ButtonKind.Primary : SettingsUi.ButtonKind.Secondary))
+            style = ImmersiveMotionStyle.Gentle;
+        demo?.Offer("运动风格");
+        ImGui.SameLine(0, SettingsUi.Xs);
+        if (SettingsUi.Button("自然", style == ImmersiveMotionStyle.Natural ? SettingsUi.ButtonKind.Primary : SettingsUi.ButtonKind.Secondary))
+            style = ImmersiveMotionStyle.Natural;
+        demo?.Offer("运动风格");
+        ImGui.SameLine(0, SettingsUi.Xs);
+        if (SettingsUi.Button("强烈", style == ImmersiveMotionStyle.Strong ? SettingsUi.ButtonKind.Primary : SettingsUi.ButtonKind.Secondary))
+            style = ImmersiveMotionStyle.Strong;
+        demo?.Offer("运动风格");
+        ImGui.PopID();
+        return style;
     }
     private static void Status(string status)
     {
