@@ -60,6 +60,7 @@ internal static class CameraPresets
             nameof(Configuration.ShoulderFlightPullback), nameof(Configuration.ShoulderFlightReticle),
             nameof(Configuration.ShoulderFlightMotionEnabled), nameof(Configuration.ShoulderFlightSwayPercent), nameof(Configuration.ShoulderFlightBankDegrees),
             nameof(Configuration.ShoulderFlightWeatherPercent),
+            nameof(Configuration.ShoulderGlideBlurPercent), nameof(Configuration.ShoulderGlideVibrationPercent),
             nameof(Configuration.ShoulderGlideFovEnabled), nameof(Configuration.ShoulderGlideFovDegrees), nameof(Configuration.ShoulderGlideEnterDelay),
             nameof(Configuration.ShoulderGlideEnterSeconds), nameof(Configuration.ShoulderGlideExitDelay), nameof(Configuration.ShoulderGlideExitSeconds)
         };
@@ -114,6 +115,8 @@ internal static class CameraPresets
         config.CameraNearPlane = NearPlanePatch.Sanitize(config.CameraNearPlane);
         config.PerspectiveTransitionSeconds = ShoulderPerspectiveBlend.SanitizeDuration(config.PerspectiveTransitionSeconds);
         config.ShoulderFlightWeatherPercent = ShoulderRig.Bound(config.ShoulderFlightWeatherPercent, 0, 100, 0);
+        config.ShoulderGlideBlurPercent = ShoulderRig.Bound(config.ShoulderGlideBlurPercent, 0, 100, 0);
+        config.ShoulderGlideVibrationPercent = ShoulderRig.Bound(config.ShoulderGlideVibrationPercent, 0, 100, 0);
         config.ThirdPersonLeadPercent = ShoulderRig.Bound(config.ThirdPersonLeadPercent, 0, ThirdPersonFraming.MaxPercent, ThirdPersonFraming.DefaultPercent);
         config.ThirdPersonReturnSeconds = ShoulderRig.Bound(config.ThirdPersonReturnSeconds, ThirdPersonFraming.MinReturn,
             ThirdPersonFraming.MaxReturn, ThirdPersonFraming.DefaultReturn);

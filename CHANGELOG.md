@@ -1,5 +1,16 @@
 # Changelog / 更新记录
 
+## 1.8.9.5 — 2026-12-26
+
+- 骑乘越肩新增「滑翔速度感」。滑翔加速时，画面边缘出现径向模糊，镜头轻微上下震动。滑翔结束后两项效果逐渐淡出，飞行方向不受影响。<br>
+  **Glide speed effects** add radial edge blur and subtle, mostly vertical vibration as you pick up speed. Both fade out when the glide ends and leave steering unchanged.
+
+- 在 `/pov` → 骑乘越肩 → 飞行中分别调整两项强度，默认均为 35%，设为 0% 可单独关闭。设置按坐骑保存，无需开启飞行电影镜头或滑翔广角。<br>
+  Adjust each effect under `/pov` → Mounted camera → Flight. Both default to 35%. Set either to 0% to turn it off. Settings are saved per mount and work independently of Cinematic flight and glide FOV.
+
+- 径向模糊会保留画面中央的清晰度，屏幕边缘的游戏界面可能略显模糊。低帧率下会自动减弱微震。<br>
+  Radial blur keeps the center clear but may soften the game HUD near the edges. Vibration automatically eases off at low frame rates.
+
 ## 1.8.9.4 — 2026-12-23
 
 - 骑乘越肩会自动识别坐骑。骑乘时调整构图、运动、飞行或滚轮距离，就会为这只坐骑单独保存整套设置。换回小坐骑时，镜头也会回到它自己的位置。<br>

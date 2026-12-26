@@ -5,7 +5,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <DalamudLibPath Condition="'$(DalamudLibPath)' == ''">$(APPDATA)\XIVLauncherCN\addon\Hooks\15.0.4.2</DalamudLibPath>
+    <DalamudLibPath Condition="'$(DalamudLibPath)' == ''">$(APPDATA)\XIVLauncherCN\addon\Hooks\15.0.5.0</DalamudLibPath>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\src\PovPlus\ShoulderRig.cs" Link="ShoulderRig.cs" />
@@ -24,6 +24,7 @@
     <Compile Include="..\src\PovPlus\ShoulderFlightFraming.cs" Link="ShoulderFlightFraming.cs" />
     <Compile Include="..\src\PovPlus\ShoulderWheelScope.cs" Link="ShoulderWheelScope.cs" />
     <Compile Include="..\src\PovPlus\ShoulderLens.cs" Link="ShoulderLens.cs" />
+    <Compile Include="..\src\PovPlus\GlideEffects.cs" Link="GlideEffects.cs" />
     <Compile Include="..\src\PovPlus\CameraValueOverride.cs" Link="CameraValueOverride.cs" />
     <Compile Include="..\src\PovPlus\ShoulderMountAnchor.cs" Link="ShoulderMountAnchor.cs" />
     <Compile Include="..\src\PovPlus\ShoulderWalkingHeight.cs" Link="ShoulderWalkingHeight.cs" />

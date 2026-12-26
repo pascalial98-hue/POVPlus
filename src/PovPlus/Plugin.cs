@@ -27,6 +27,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 	private TickManager tickManager = new TickManager();
     private readonly DeferredInitialization initialization = new();
     internal ShoulderView? Shoulder { get; private set; }
+    private readonly GlideEdgeBlur glideBlur = new();
     private readonly ShoulderCycle shoulderCycle = new();
     private bool shoulderUnavailable;
     internal bool ShoulderUnavailable => shoulderUnavailable || Shoulder?.Failed == true;
@@ -146,6 +147,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         TrackMount();
         UpdateCalibration();
         UpdateShoulder();
+        glideBlur.ReleaseIfIdle(Shoulder?.GlideBlur ?? 0);
 		tickManager.TickUpdate();
         POVCameraFunctionality.RestoreFirstPersonEffectsIfInactive();
         POVCameraFunctionality.ResetLookDownLeanIfInactive();
@@ -197,6 +199,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 
     private void CleanupRuntime()
     {
+        glideBlur.Release();
         MainWindow.EndCalibration(false);
         Shoulder?.Dispose();
         Shoulder = null;
@@ -262,6 +265,7 @@ public class Plugin : IDalamudPlugin, IDisposable
     private void DrawUi()
     {
         pluginTextInput = Dalamud.Bindings.ImGui.ImGui.GetIO().WantTextInput;
+        glideBlur.Draw(Shoulder?.GlideBlur ?? 0);
         if (Shoulder is { Active: true, FlightReticleOpacity: > 0 } shoulder)
             MainWindow.DrawFlightReticle(shoulder.FlightReticleOpacity, shoulder.FlightReticleBank);
         if (MainWindow.IsOpen && CalibrationActive) MainWindow.DrawCalibrationMarker();

@@ -293,6 +293,15 @@ public partial class MainWindow
             Slider("天气额外晃动强度", ref flight.ShoulderFlightWeatherPercent, 0, 100, 0, "%.0f%%");
         }, () => { flight.ShoulderFlightMotionEnabled = true; flight.ShoulderFlightSwayPercent = Factory.ShoulderFlightSwayPercent; flight.ShoulderFlightBankDegrees = Factory.ShoulderFlightBankDegrees; flight.ShoulderFlightWeatherPercent = 0; },
         "强风、暴雪、暴雨等天气会叠加阵风晃动，平飞时最明显。0% 关闭。", flight.ShoulderFlightMotionEnabled, () => { flight.ShoulderFlightMotionEnabled = !flight.ShoulderFlightMotionEnabled; Config.Save(); }, demo: DemoGroup.Flight);
+        Card("滑翔速度感", () =>
+        {
+            Slider("边缘径向模糊", ref flight.ShoulderGlideBlurPercent, 0, 100, GlideEffects.DefaultBlur, "%.0f%%");
+            Slider("滑翔微震", ref flight.ShoulderGlideVibrationPercent, 0, 100, GlideEffects.DefaultVibration, "%.0f%%");
+        }, () =>
+        {
+            flight.ShoulderGlideBlurPercent = GlideEffects.DefaultBlur;
+            flight.ShoulderGlideVibrationPercent = GlideEffects.DefaultVibration;
+        }, "滑翔时随速度增强，设为 0% 可分别关闭。模糊保留画面中央，可能影响边缘的游戏界面。微震以上下为主，不改变飞行方向。无需开启滑翔广角。");
         Card("滑翔时扩大视场角", () =>
         {
             Slider("滑翔额外视场角", ref flight.ShoulderGlideFovDegrees, 0, ShoulderLens.MaxGlideDegrees, ShoulderLens.DefaultGlideDegrees, "%.0f°");

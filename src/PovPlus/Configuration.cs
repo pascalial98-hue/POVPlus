@@ -37,6 +37,8 @@ public class Configuration : IPluginConfiguration
     public float ShoulderFlightSwayPercent { get => Mounts.Shared.ShoulderFlightSwayPercent; set => Mounts.Shared.ShoulderFlightSwayPercent = value; }
     public float ShoulderFlightBankDegrees { get => Mounts.Shared.ShoulderFlightBankDegrees; set => Mounts.Shared.ShoulderFlightBankDegrees = value; }
     public float ShoulderFlightWeatherPercent { get => Mounts.Shared.ShoulderFlightWeatherPercent; set => Mounts.Shared.ShoulderFlightWeatherPercent = value; }
+    public float ShoulderGlideBlurPercent { get => Mounts.Shared.ShoulderGlideBlurPercent; set => Mounts.Shared.ShoulderGlideBlurPercent = value; }
+    public float ShoulderGlideVibrationPercent { get => Mounts.Shared.ShoulderGlideVibrationPercent; set => Mounts.Shared.ShoulderGlideVibrationPercent = value; }
     public bool ShoulderGlideFovEnabled { get => Mounts.Shared.ShoulderGlideFovEnabled; set => Mounts.Shared.ShoulderGlideFovEnabled = value; }
     public float ShoulderGlideFovDegrees { get => Mounts.Shared.ShoulderGlideFovDegrees; set => Mounts.Shared.ShoulderGlideFovDegrees = value; }
     public float ShoulderGlideEnterDelay { get => Mounts.Shared.ShoulderGlideEnterDelay; set => Mounts.Shared.ShoulderGlideEnterDelay = value; }

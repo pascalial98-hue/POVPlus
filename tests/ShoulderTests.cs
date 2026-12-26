@@ -18,6 +18,7 @@ internal static partial class Program
         TestCameraLensOwnership();
         TestGlideLens();
         TestGlideTiming();
+        TestGlideEffects();
         TestShoulderFlight();
         TestWalkingStairHeight();
         TestShoulderLandingRecovery();

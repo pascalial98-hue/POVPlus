@@ -3,7 +3,7 @@ POV+ Enhanced
 An immersive first-person camera for FFXIV CN, built on Tiraesias's POV+ Beta.
 Look down to see your body and clothes, look around naturally, and adjust the viewpoint to your own character.
 
-CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.4.2. International clients have not been verified.
+CURRENT TARGET: Chinese client, Dalamud API 15. Latest build baseline: CN 2026.11.25.0000.0000 / Dalamud 15.0.5.0. International clients have not been verified.
 
 FEATURES
 
@@ -14,6 +14,8 @@ FEATURES
 • Enable Cinematic flight under /pov → Mounted camera → Flight. It is off by default. The camera looks into turns and opens up the view below during dives. Two white lines tilt with your mount around a fixed center dot. Choose Always visible, Only while moving, or Off.
 
 • Manage camera setups under /pov → Presets. Presets include viewpoint calibration, first-person settings, the on-foot camera and shared mount settings. Individual mount profiles stay on your device and survive preset imports and changes. Import JSON and export one preset or all of them.
+
+• Under /pov → Mounted camera → Flight → Glide speed effects, adjust radial edge blur and vibration separately for each mount. Both scale with speed and default to 35%. Set either to 0% to turn it off. Blur may soften the game HUD at the edges.
 
 • Use Mounted camera → Flight in /pov to enable glide FOV. Add up to 60° of field of view, with separate delays and transition times for starting and ending a glide.
 

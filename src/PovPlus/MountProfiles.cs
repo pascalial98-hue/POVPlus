@@ -32,6 +32,8 @@ public sealed record MountProfile
     public float ShoulderFlightSwayPercent = ShoulderFlightMotion.DefaultSway;
     public float ShoulderFlightBankDegrees = ShoulderFlightMotion.DefaultBankDegrees;
     public float ShoulderFlightWeatherPercent;
+    public float ShoulderGlideBlurPercent = GlideEffects.DefaultBlur;
+    public float ShoulderGlideVibrationPercent = GlideEffects.DefaultVibration;
     public bool ShoulderGlideFovEnabled;
     public float ShoulderGlideFovDegrees = ShoulderLens.DefaultGlideDegrees;
     public float ShoulderGlideEnterDelay;

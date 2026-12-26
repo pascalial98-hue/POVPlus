@@ -29,9 +29,9 @@ internal readonly unsafe struct BodyViewScope
     }
 
     internal BodyViewScope(SceneCamera* camera, Vector3 flightBank, Vector3 orbitOffset = default,
-        Vector3 translation = default)
+        Vector3 translation = default, Vector2 vibration = default)
     {
-        if ((flightBank == Vector3.Zero && orbitOffset == Vector3.Zero && translation == Vector3.Zero) ||
+        if ((flightBank == Vector3.Zero && orbitOffset == Vector3.Zero && translation == Vector3.Zero && vibration == Vector2.Zero) ||
             camera == null || (camera->Flags & 1) == 0 || !float.IsFinite(translation.LengthSquared())) return;
         var eye = (Vector3)camera->Position + orbitOffset;
         var forward = (Vector3)camera->LookAtVector - eye;
@@ -39,19 +39,29 @@ internal readonly unsafe struct BodyViewScope
         var right = Vector3.Cross(forward, up);
         if (!float.IsFinite(right.LengthSquared()) || right.LengthSquared() < 1e-8f || forward.LengthSquared() < 1e-8f) return;
         var angle = Vector3.Dot(flightBank, Vector3.Normalize(right));
-        if (!float.IsFinite(angle) || (MathF.Abs(angle) < 1e-5f && orbitOffset == Vector3.Zero && translation == Vector3.Zero)) return;
-        // Only the orbit changes aim. Move both endpoints equally for sway,
-        // then restore the native frame before the next movement update.
+        if (!float.IsFinite(angle) || (MathF.Abs(angle) < 1e-5f && orbitOffset == Vector3.Zero &&
+            translation == Vector3.Zero && vibration == Vector2.Zero)) return;
+        // Sway translates both endpoints. Glide vibration only offsets the
+        // render target by a small fraction of the projected screen height.
+        var tremor = Vector3.Zero;
+        if (vibration != Vector2.Zero && float.IsFinite(vibration.LengthSquared()) && camera->RenderCamera != null)
+        {
+            var fov = ShoulderRig.Bound(camera->RenderCamera->FoV, .1f, 2.96f, .78f);
+            var height = 2 * forward.Length() * MathF.Tan(fov * .5f);
+            var screenRight = Vector3.Normalize(right);
+            var screenUp = Vector3.Normalize(Vector3.Cross(screenRight, forward));
+            tremor = height * (screenRight * vibration.X + screenUp * vibration.Y);
+        }
         originalEye = camera->Position;
         appliedEye = eye + translation;
         movedEye = orbitOffset != Vector3.Zero || translation != Vector3.Zero;
         originalLook = camera->LookAtVector;
-        appliedLook = (Vector3)originalLook + translation;
+        appliedLook = (Vector3)originalLook + translation + tremor;
         originalUp = camera->Vector_1;
         appliedUp = MathF.Abs(angle) < 1e-5f ? originalUp
             : Vector3.Transform(up, Quaternion.CreateFromAxisAngle(Vector3.Normalize(forward), angle));
         if (movedEye) camera->Position = appliedEye;
-        if (translation != Vector3.Zero) camera->LookAtVector = appliedLook;
+        if (translation != Vector3.Zero || tremor != Vector3.Zero) camera->LookAtVector = appliedLook;
         camera->Vector_1 = appliedUp;
         active = true;
     }

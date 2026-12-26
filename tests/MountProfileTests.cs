@@ -33,6 +33,8 @@ internal static partial class Program
         big.ShoulderFlightReticle = FlightReticleMode.MovingOnly;
         big.ShoulderFlightWeatherPercent = 80;
         big.ShoulderGlideFovEnabled = true;
+        big.ShoulderGlideBlurPercent = 68;
+        big.ShoulderGlideVibrationPercent = 0;
         big.ShoulderGlideEnterDelay = 1.8f;
         profiles.RememberChanges();
         Check(profiles.Dedicated && shared == initial && p.MaxDistance == 17 && p.MinDistance == 1.5f,

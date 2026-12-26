@@ -54,6 +54,9 @@ internal sealed unsafe class ShoulderView : IDisposable
     internal float FlightReticleOpacity => reticle.Opacity;
     internal float FlightReticleBank => reticle.Bank;
     private ShoulderGlideTransition glideFov;
+    private GlideEffects glideEffects;
+    internal float GlideBlur => glideEffects.Blur > 0 && Active && riding && InWorld() && owner->mode == 1
+        ? glideEffects.Blur * blend * perspective.ShoulderWeight : 0;
     private uint? glideFrame;
     private readonly ShoulderMountAnchor mountAnchor = new();
     private readonly ShoulderWalkingHeight walkingHeight = new();
@@ -688,12 +691,16 @@ internal sealed unsafe class ShoulderView : IDisposable
         var mounted = riding && !Service.Condition[ConditionFlag.Diving];
         var airborne = mounted && Service.Condition[ConditionFlag.InFlight];
         var cinematicFlight = airborne && cinematic;
-        if (!mounted || (!motion && !cinematic))
+        var gliding = airborne && (mountedSettings.ShoulderGlideBlurPercent > 0 || mountedSettings.ShoulderGlideVibrationPercent > 0)
+            && IsGliding((NativeCharacter*)actor);
+        if (!mounted || (!motion && !cinematic && !gliding))
             flight.Reset();
         else if (!flight.Update(position, dt, airborne, motion ? mountedSettings.ShoulderFlightSwayPercent : 0,
                      motion ? mountedSettings.ShoulderFlightBankDegrees : 0, motion ? FlightWeatherStrength(airborne) : 0, cinematic))
             flightFraming.Reset();
 
+        glideEffects.Update(airborne, gliding, flight.Travel.Length(), dt,
+            mountedSettings.ShoulderGlideBlurPercent, mountedSettings.ShoulderGlideVibrationPercent);
         reticle.Update(cinematicFlight, mountedSettings.ShoulderFlightReticle, flight.Travel.LengthSquared(), dt);
         if (cinematicFlight && mountedSettings.ShoulderFlightReticle != FlightReticleMode.Off)
             reticle.TrackBank(reticle.Opacity > 0 ? ReadFlightBank() : null, dt);
@@ -789,9 +796,10 @@ internal sealed unsafe class ShoulderView : IDisposable
     {
         var orbit = flightFraming.Active ? flightOrbitOffset * perspective.ShoulderWeight : Vector3.Zero;
         var shift = RenderSway ? flightTranslation * perspective.ShoulderWeight : Vector3.Zero;
-        if ((flight.Bank == Vector3.Zero && orbit == Vector3.Zero && shift == Vector3.Zero) || camera != owner || !Active || !riding ||
+        var vibration = glideEffects.Vibration * (blend * perspective.ShoulderWeight);
+        if ((flight.Bank == Vector3.Zero && orbit == Vector3.Zero && shift == Vector3.Zero && vibration == Vector2.Zero) || camera != owner || !Active || !riding ||
             camera->mode != 1 || !InWorld() || Service.ObjectTable.LocalPlayer!.Address != actor) return default;
-        return new BodyViewScope(scene, flight.Bank * blend, orbit, shift);
+        return new BodyViewScope(scene, flight.Bank * blend, orbit, shift, vibration);
     }
 
     private float? ReadFlightBank()
@@ -831,6 +839,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     private void ResetFlight()
     {
+        glideEffects = default;
         flight.Reset();
         flightFraming.Reset();
         flightOrbitOffset = flightTranslation = Vector3.Zero;
