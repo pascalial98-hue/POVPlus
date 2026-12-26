@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Numerics;
 using Dalamud.Game.ClientState.Conditions;
+using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Hooking;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
@@ -30,6 +31,7 @@ internal sealed unsafe class ShoulderView : IDisposable
     private const string FinishPerspectiveSignature = "4C 8B DC 49 89 5B ?? 49 89 73 ?? 55 57 41 56 49 8D 6B ?? 48 81 EC ?? ?? ?? ?? 45 0F 29 4B ?? 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 ?? F3 0F 10 81 A0 01 00 00";
     private const string PerspectiveSoundSignature = "E8 ?? ?? ?? ?? C7 87 A0 01 00 00 00 00 00 3F 85 DB";
     private const int PerspectiveSoundId = 30;
+    private const int MouseTurnButtons = (int)InputManager.MouseButtonHoldState.Left | (int)InputManager.MouseButtonHoldState.Right;
     private delegate byte CanChangePerspective(GameCamera* camera);
     private delegate float ReadMovementYaw(GameCamera* camera);
     private delegate void FinishPerspective(GameCamera* camera, Vector3* lookAt, Vector3* eye, byte changed);
@@ -48,6 +50,8 @@ internal sealed unsafe class ShoulderView : IDisposable
     private readonly ShoulderFlightMotion flight = new();
     private readonly ShoulderFlightFraming flightFraming = new();
     private readonly ThirdPersonFraming thirdPerson = new();
+    private readonly BlmSignalCollector? blmSignals;
+    private readonly ImmersiveMotionRouter immersiveRouter = new();
     private long previewRequestedUntil;
     private (float BaseFov, float Aspect, float Pitch, float ThirdDistance, float ThirdFov, bool Valid) PreviewLens;
     internal (float BaseFov, float Aspect, float Pitch, float ThirdDistance, float ThirdFov, bool Valid) ReadPreviewLens()
@@ -102,9 +106,10 @@ internal sealed unsafe class ShoulderView : IDisposable
     internal bool FreeLookUnavailable => movementYaw == null;
     private static Configuration Config => Plugin.P.Configuration;
 
-    internal ShoulderView(GameCamera* camera, ShoulderCycle cycle)
+    internal ShoulderView(GameCamera* camera, ShoulderCycle cycle, BlmSignalCollector? blmSignals = null)
     {
         this.cycle = cycle;
+        this.blmSignals = blmSignals;
         owner = camera;
         table = (nint)camera->vtbl;
         if (camera->vtbl[23] != Service.SigScanner.ScanText(GateSignature) ||
@@ -547,6 +552,7 @@ internal sealed unsafe class ShoulderView : IDisposable
     private void Attach(bool perspectiveOwnsEntry = false)
     {
         thirdPerson.Reset();
+        if (!immersiveRouter.IsActive) ResetImmersiveMotion();
         actor = Service.ObjectTable.LocalPlayer!.Address;
         riding = IsRiding();
         mountedSettings = Config.Mounts.Current;
@@ -649,13 +655,137 @@ internal sealed unsafe class ShoulderView : IDisposable
         PreviewLens = (camera->MaxFoV, aspect, pitch, distance, thirdFov, true);
     }
 
+    private void ResetImmersiveMotion()
+    {
+        immersiveRouter.Reset();
+    }
+
+    private static float ReadActualZoom(GameCamera* camera)
+    {
+        if (camera == null) return 0f;
+        if (float.IsFinite(camera->interpolatedZoom) && camera->interpolatedZoom > 0.05f)
+            return camera->interpolatedZoom;
+        return float.IsFinite(camera->currentZoom) && camera->currentZoom > 0f ? camera->currentZoom : 0f;
+    }
+
+    private static bool IsMouseTurningCamera()
+    {
+        var input = InputManager.Instance();
+        return input != null && ImmersiveCameraPolicy.IsMouseTurnDrag(
+            input->MouseButtonHoldStateRaw,
+            input->MouseDragActive,
+            MouseTurnButtons,
+            input->MouseDragDeltaX,
+            input->MouseDragDeltaY);
+    }
+
+    private Vector3 UpdateImmersiveOffset(
+        GameCamera* camera,
+        nint playerAddress,
+        Vector3 logicalRoot,
+        bool weaponDrawn,
+        bool shoulder)
+    {
+        var framework = Framework.Instance();
+        if (framework == null)
+        {
+            ResetImmersiveMotion();
+            return Vector3.Zero;
+        }
+
+        var mode = ImmersiveMotionRouter.NormalizeMode(Config.ImmersiveMode);
+        var enabled = shoulder ? Config.ImmersiveShoulderEnabled : Config.ImmersiveThirdPersonEnabled;
+        var c = Service.Condition;
+        var isRiding = (shoulder && riding) || IsRiding();
+        var inFlight = c[ConditionFlag.InFlight];
+        var isJumping = c[ConditionFlag.Jumping] || c[ConditionFlag.Jumping61];
+        var isSwimming = c[ConditionFlag.Swimming];
+        var isDiving = c[ConditionFlag.Diving];
+        var suspended = ImmersiveCameraPolicy.ShouldSuspendForMode(
+            mode,
+            compareBypass: false,
+            calibrationActive: Plugin.P.CalibrationActive,
+            isGPosing: Service.ClientState.IsGPosing,
+            riding: isRiding,
+            inFlight: inFlight,
+            jumping: isJumping,
+            swimming: isSwimming,
+            diving: isDiving);
+
+        if ((!enabled || suspended) && !immersiveRouter.IsActive)
+        {
+            ResetImmersiveMotion();
+            return Vector3.Zero;
+        }
+
+        var frame = framework->FrameCounter;
+        var dt = framework->FrameDeltaTime;
+        var valid = CalibrationViewpoint.TryReadHeadAndRoot(Vector3.Zero, out var headRoot);
+        if (valid && headRoot.ActorId != playerAddress)
+            valid = false;
+        var mouseTurning = IsMouseTurningCamera();
+
+        BlmSignalSnapshot signal = default;
+        var hasSignals = false;
+        if (blmSignals != null)
+        {
+            signal = blmSignals.Update(frame, dt);
+            hasSignals = signal.ActorId == playerAddress;
+        }
+
+        var actualZoom = ReadActualZoom(camera);
+        var render = ((CameraBase*)camera)->SceneCamera.RenderCamera;
+        var verticalFov = render != null && float.IsFinite(render->FoV) && render->FoV > 0.05f
+            ? render->FoV
+            : ((Camera*)camera)->FoV;
+        var blmSettings = Config.BuildBlmMotionSettings(shoulder);
+
+        return immersiveRouter.UpdateBlm(
+            frame: frame,
+            actorId: valid ? headRoot.ActorId : playerAddress,
+            skeletonId: valid ? headRoot.SkeletonId : 0,
+            drawnRoot: valid ? headRoot.DrawnRoot : Vector3.Zero,
+            logicalRoot: logicalRoot,
+            headWorld: valid ? headRoot.HeadWorld : Vector3.Zero,
+            characterYaw: valid ? headRoot.CharacterYaw : 0f,
+            modelYaw: valid ? headRoot.ModelYaw : 0f,
+            cameraYaw: camera->currentHRotation,
+            cameraPitch: camera->currentVRotation,
+            actualZoom: actualZoom,
+            verticalFovRadians: verticalFov,
+            rigLagMeters: shoulder ? rig.LagLength : 0f,
+            speedZoomRate: shoulder ? speedZoom.Rate : 0f,
+            mouseTurnDragging: mouseTurning,
+            valid: valid,
+            inCombat: hasSignals ? signal.InCombat : c[ConditionFlag.InCombat],
+            isJumping: isJumping,
+            isMountedOrFlying: isRiding || inFlight,
+            isSwimming: isSwimming || isDiving,
+            isWeaponDrawn: hasSignals ? signal.IsWeaponDrawn : weaponDrawn,
+            isCombatJobPve: hasSignals && signal.IsCombatJobPve,
+            isBlackMage: hasSignals && signal.IsBlackMagePve,
+            suspended: suspended,
+            enabled: enabled,
+            castingActive: hasSignals && signal.CastingActive,
+            castingActionId: hasSignals ? signal.CastingActionId : 0u,
+            castingFamily: hasSignals ? signal.CastingFamily : BlmSkillFamily.None,
+            castFraction: hasSignals ? signal.CastFraction : 0f,
+            castTotalSeconds: hasSignals ? signal.CastTotalSeconds : 0f,
+            latestEvent: hasSignals ? signal.LatestEvent : BlmActionEvent.None,
+            settings: blmSettings,
+            shoulder: shoulder,
+            deltaTime: dt);
+    }
+
     internal void Update()
     {
         if (saveDistanceAt <= Environment.TickCount64) SaveDistance();
         if (Failed) return;
         try
         {
-            bool checkWorld = cycle.Active || Config.ShoulderOnMount || Config.ShoulderOnMove || Config.ThirdPersonFramingEnabled;
+            bool checkWorld = ImmersiveCameraPolicy.ShouldWatchWorldReadiness(
+                cycle.Active, Config.ShoulderOnMount, Config.ShoulderOnMove, Config.ThirdPersonFramingEnabled,
+                Config.ImmersiveThirdPersonEnabled, Config.ImmersiveShoulderEnabled, immersiveRouter.IsActive);
             if (checkWorld && !InWorld())
             {
                 // The destination can replace both the local actor and the world
@@ -669,6 +799,12 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (!cycle.Active)
             {
                 if (actor != 0) RestoreZoom();
+                if (!SameCamera() || owner->mode != 1 ||
+                    ImmersiveCameraPolicy.ShouldResetForLegacyThirdPerson(false, Config.Setting_FirstPersonOnly) ||
+                    (!Config.ImmersiveThirdPersonEnabled && !immersiveRouter.IsActive))
+                {
+                    ResetImmersiveMotion();
+                }
                 if (Config.ThirdPersonFramingEnabled && owner->mode == 1)
                 {
                     var local = Service.ObjectTable.LocalPlayer!;
@@ -685,6 +821,10 @@ internal sealed unsafe class ShoulderView : IDisposable
             {
                 Reset();
                 return;
+            }
+            if (!Config.ImmersiveShoulderEnabled && !immersiveRouter.IsActive)
+            {
+                ResetImmersiveMotion();
             }
             var player = Service.ObjectTable.LocalPlayer!;
             if (actor != player.Address)
@@ -757,23 +897,45 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void OffsetPivot(GameCamera* camera, nint target, Vector3* position)
     {
-        if (camera != owner || camera->mode != 1 || position == null || Failed) return;
-        if (!Active && (!Config.ThirdPersonFramingEnabled || cycle.Active)) return;
+        if (camera != owner || Failed || camera->mode != 1 || position == null) return;
+        var active = Active;
+        var thirdPersonFraming = !active && !cycle.Active && Config.ThirdPersonFramingEnabled;
+        if (!active && ImmersiveCameraPolicy.ShouldResetForLegacyThirdPerson(false, Config.Setting_FirstPersonOnly))
+            ResetImmersiveMotion();
+        var thirdPersonImmersive = !active && ImmersiveCameraPolicy.ShouldRunThirdPerson(
+            Config.Setting_FirstPersonOnly, cycle.Active, Config.ImmersiveThirdPersonEnabled, immersiveRouter.IsActive);
+        if (!active && !cycle.Active && !thirdPersonImmersive)
+            ResetImmersiveMotion();
+        if (!active && !thirdPersonFraming && !thirdPersonImmersive) return;
         try
         {
-            if (!InWorld() || !float.IsFinite(position->X) || !float.IsFinite(position->Y) || !float.IsFinite(position->Z)) return;
+            if (!InWorld() || !float.IsFinite(position->X) || !float.IsFinite(position->Y) || !float.IsFinite(position->Z))
+            {
+                ResetImmersiveMotion();
+                return;
+            }
             var player = Service.ObjectTable.LocalPlayer!;
-            if (!Active)
+            if (!active)
             {
                 if (target != player.Address)
                 {
                     if (!IsRiding() || target == 0 || target != (nint)((NativeCharacter*)player.Address)->Mount.MountObject) return;
                 }
-                var lens = ((CameraBase*)camera)->SceneCamera.RenderCamera;
-                if (lens == null) return;
-                var pan = thirdPerson.Offset(player.Address, camera->currentHRotation, camera->interpolatedZoom,
-                    lens->FoV, lens->AspectRatio);
-                *position += ClearCameraPath(*position, pan);
+                var totalOffset = Vector3.Zero;
+                if (thirdPersonFraming)
+                {
+                    var lens = ((CameraBase*)camera)->SceneCamera.RenderCamera;
+                    if (lens != null)
+                        totalOffset += thirdPerson.Offset(player.Address, camera->currentHRotation, camera->interpolatedZoom,
+                            lens->FoV, lens->AspectRatio);
+                }
+                if (thirdPersonImmersive)
+                {
+                    totalOffset += UpdateImmersiveOffset(camera, player.Address, player.Position,
+                        player.StatusFlags.HasFlag(StatusFlags.WeaponOut), shoulder: false);
+                }
+                if (totalOffset != Vector3.Zero)
+                    *position += ClearCameraPath(*position, totalOffset);
                 return;
             }
             // The native camera reads its requested distance immediately after
@@ -832,6 +994,15 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (flight.Sway != Vector2.Zero && !RenderSway)
                 offset += Vector3.Transform(new Vector3(flight.Sway, 0), Quaternion.CreateFromAxisAngle(Vector3.UnitY, camera->currentHRotation));
             offset.Y += (1 - mountWeight) * walkHeightCorrection;
+            if (ImmersiveCameraPolicy.ShouldRunShoulder(true, Config.ImmersiveShoulderEnabled, immersiveRouter.IsActive))
+            {
+                offset += UpdateImmersiveOffset(camera, player.Address, player.Position,
+                    player.StatusFlags.HasFlag(StatusFlags.WeaponOut), shoulder: true);
+            }
+            else
+            {
+                ResetImmersiveMotion();
+            }
             *position += ClearCameraPath(*position, offset * blend);
         }
         catch (Exception ex) { Stop(ex); }
@@ -914,6 +1085,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         rig.Reset();
         mountAnchor.Reset();
         walkingHeight.Reset();
+        if (!immersiveRouter.IsActive) ResetImmersiveMotion();
         // Flush on the next framework tick, outside the native permission call.
         if (saveDistanceAt.HasValue) saveDistanceAt = Environment.TickCount64;
     }
@@ -921,6 +1093,7 @@ internal sealed unsafe class ShoulderView : IDisposable
     internal void Suspend()
     {
         thirdPerson.Reset();
+        ResetImmersiveMotion();
         cycle.SuspendMountDetection();
         perspective.Reset();
         if (actor != 0) RestoreZoom(preserveExternal: true);
@@ -929,6 +1102,7 @@ internal sealed unsafe class ShoulderView : IDisposable
     internal void Reset()
     {
         thirdPerson.Reset();
+        ResetImmersiveMotion();
         perspective.Reset();
         RestoreZoom();
         cycle.Reset();
@@ -948,6 +1122,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         cameraUpdate.Dispose();
         inputUpdate.Dispose();
         gate.Dispose();
+        ResetImmersiveMotion();
         RestoreZoom(preserveExternal: true);
         SaveDistance();
     }
