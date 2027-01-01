@@ -6,7 +6,7 @@
 
 See your body and mount in first person and tune your camera for travel, combat and flight.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **2.0**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **2.1**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
@@ -27,7 +27,17 @@ See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instruc
 
 Manual packages are available in [Releases](https://github.com/pascalial98-hue/POVPlus/releases/latest). The custom repository is recommended for normal installation. `PovPlus.Enhanced.zip` in the repository root is the current installer package; the other old ZIPs and `SamplePlugin` are inherited upstream files, not current fork releases.
 
-## Camera studio in 2.0
+## Immersive Camera in 2.1
+
+- Open `/pov` and select **Immersive Camera** in the main navigation (**Immersive** in narrow windows). Enable standard third person and on-foot shoulder view independently. Both are off by default. Use `/pov immersive on` or `/pov immersive off` to change both at once.
+
+- The camera rises and falls with your character’s stride and settles when you stop. Gentle pitch and roll affect only the rendered view, leaving your heading and field of view unchanged. The effect pauses while mounted.
+
+- **Gentle**, **Natural** and **Strong** each remember separate strengths for the two views. You can reduce motion while turning the camera, in combat, or both. Turn off **Layer skill camera feedback** to keep footsteps, jumps and landings while disabling motion from both auto-attacks and PvE skills.
+
+- If you use the legacy third-person viewpoint binding, it takes priority in standard third person. Disable that binding to try Immersive Camera.
+
+## Camera studio
 
 1. Open /pov and choose First person, Third person, On-foot camera or Mounted camera. To find a setting, click the magnifier or press Ctrl+K in the window. Choose the Large mounts or Combat zoom shortcut.
 
@@ -48,7 +58,6 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | Mouse and gamepad | Direct mouse look lets you steer without holding the right button. Hold the left button for free look and use a custom hold or toggle shortcut to release the cursor. Right-drag, right-stick look and direct mouse look preserve sitting and dozing. Movement keys and the left stick still end the pose. |
 | Viewpoint and follow | Under First person → Viewpoint → View, add up to 30° of field of view during Peloton, Jog, Sprint or fast mounted travel. The increase scales with speed. Under Follow, adjust yaw, pitch and roll weights and smoothing independently. |
 | Third person | Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds. |
-| Immersive camera | Enable Immersive camera under General → Immersive camera (off by default for both standard third-person and shoulder views). Layers subtle base movement, landing recovery, and optional all-combat-job PvE skill camera feedback onto the camera target with animated hover demos. It never takes over camera rotation or FOV, and yields automatically in standard third person when legacy third-person binding is enabled. |
 | Perspective switching | In General → Perspective switching, include shoulder view in the cycle to use the game’s perspective key for third person, shoulder view and first person. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head. |
 | Movement switching | Under General → Perspective switching, enable Switch to shoulder view while moving. Start moving in third person to enter shoulder view and stop to return. Manual shoulder view and first person are unaffected. Pause in combat is on by default and restores the previous third-person distance when combat starts. |
 | Mount switching | In the same section, enable Switch to shoulder view on mount to enter shoulder view when mounting from first or third person. Dismounting restores the previous view unless you switched manually. Both automatic rules start off. The mount rule takes priority while riding. |
@@ -63,7 +72,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | GPose | In General → Advanced, enable Bind camera position in GPose. Select yourself to follow your posed character’s head or another character to use the game camera. This option starts off and is saved with presets. |
 | Language | New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering reveals bilingual help. Change the language under General → Interface. |
 
-Use `/pov toggle` to enable or disable the plugin, and `/pov immersive [on|off]` to toggle immersive camera. Ordinary settings save automatically; calibration offsets require **Save and finish**. Existing configurations are not interrupted with automatic onboarding, and their offsets and NearPlane remain unchanged. Head hiding and full head shadows default to on for new configurations. Existing choices, including language selections, are retained. You can turn full head shadows off. Near-object visibility, appearance details and self-effect attenuation default to off.
+Use `/pov toggle` to enable or disable the plugin. Ordinary settings save automatically. Choose **Save and finish** to save calibration offsets. Existing configurations are not interrupted with automatic onboarding, and their offsets and NearPlane remain unchanged. Head hiding and full head shadows default to on for new configurations. Existing choices, including language selections, are retained. You can turn full head shadows off. Near-object visibility, appearance details and self-effect attenuation default to off.
 
 ## Body-relative view
 
@@ -79,6 +88,8 @@ Enable Body-relative view and look limits under First person → Follow → Body
 - During calibration, check the marker between the eyes from both the front and the side. Recalibrate after changing faces or using a mod that alters head proportions.
 
 ## Source and feedback
+
+Thanks to @sloyth for the original Immersive Camera implementation and tests in [PR #2](https://github.com/pascalial98-hue/POVPlus/pull/2). POV+ built on that work with more pronounced camera bob, visual pitch and roll, a dedicated settings page, and updates to auto-attack feedback and older preset handling.
 
 Buildable current source is in [`src/`](src), with offline regressions in [`tests/`](tests). This fork starts from source recovered from the author's published Beta binary, with subsequent modifications. The older upstream `SamplePlugin` folder is retained for historical reference only.
 

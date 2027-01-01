@@ -1,8 +1,8 @@
 POV+ Enhanced — XMA 发布字段建议
 
 Name: POV+ Enhanced
-Version: 2.0.0.0
-Display version: 2.0
+Version: 2.1.0.0
+Display version: 2.1
 Type: Dalamud Plugin
 Author display name: Pascalial
 Genders: Unisex
@@ -23,6 +23,7 @@ AI Usage: AI Used in Mod Files/Plugin Code
 Contributor Information（可直接使用）：
 Original POV+ by Tiraesias / TiraesiascenGraven: https://github.com/TiraesiascenGraven/POVPlus
 Enhanced fork by Pascalial / pascalial98-hue: https://github.com/pascalial98-hue/POVPlus
+Original Immersive Camera contribution and tests by @sloyth (PR #2) with further tuning and UI changes by POV+ Enhanced.
 The fork was developed with AI-assisted coding and debugging under Pascalial's direction. Original upstream code and attribution are retained. The release cover uses AI-assisted composition based on supplied in-game screenshots; the new icon and calibration illustrations were generated with AI tools. Full source and artwork provenance are supplied. FFXIV character designs and game assets belong to Square Enix.
 
 Preview ordering: main panel = first-person downward body view; upper right = third-person reference; lower right = first-person interaction. The preview's outfit/face/scene mods are not included.

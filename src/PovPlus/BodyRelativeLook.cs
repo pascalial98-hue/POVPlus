@@ -134,7 +134,7 @@ internal static unsafe class BodyRelativeLook
                     RenderedRotation = rotation;
                 }
                 else if (camera->mode == 1 && shoulder != null)
-                    scope = shoulder.FlightView(camera, scene);
+                    scope = shoulder.ThirdPersonView(camera, scene);
             }
         }
         try { renderHook!.Original(scene); }

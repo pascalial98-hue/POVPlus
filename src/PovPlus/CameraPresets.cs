@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
@@ -92,6 +93,30 @@ internal static class CameraPresets
     };
 
     internal static JObject Capture(Configuration source) => JObject.FromObject(source, Serializer());
+
+    // Saved settings are replaced on edit. Cache their effective values only for the
+    // UI badge, never for validation or application, and keep the original JSON intact.
+    private static readonly ConditionalWeakTable<JObject, JToken> ComparisonCache = new();
+
+    internal static bool Matches(JObject current, JObject? settings)
+    {
+        if (settings == null) return false;
+        var effective = ComparisonCache.GetValue(settings, static saved =>
+        {
+            try
+            {
+                var normalized = Normalize(saved);
+                return JToken.DeepEquals(saved, normalized) ? saved : normalized;
+            }
+            catch (Exception e) when (e is InvalidDataException or JsonException or OverflowException
+                or FormatException or InvalidCastException or ArgumentException)
+            {
+                // A damaged local entry must not prevent opening the rest of the list.
+                return JValue.CreateNull();
+            }
+        });
+        return JToken.DeepEquals(current, effective);
+    }
 
     internal static void Apply(Configuration target, JObject settings)
     {

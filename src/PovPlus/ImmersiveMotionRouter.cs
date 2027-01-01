@@ -12,6 +12,7 @@ internal sealed class ImmersiveMotionRouter
 
     internal bool BlmActive => blm.IsActive;
     internal bool IsActive => blm.IsActive;
+    internal Vector2 GaitAngles => blm.GaitAngles;
     internal bool ActivelyTurningCamera => turn.IsTurning;
     internal float CurrentTurnWeight => blm.CurrentTurnWeight;
 

@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 2.0** · [English only](README.en.md)
+**中文 / English · 2.1** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服镜头插件。低头看见自己的身体和坐骑，分别为步行、战斗和飞行调整镜头。<br>
 A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
@@ -10,7 +10,21 @@ A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and
 适用于国服和 Dalamud API 15。编译基线为国服 2026.11.25.0000.0000 和 Dalamud 15.0.5.0。国际服尚未验证。<br>
 For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
 
-## 2.0 镜头工作台 / Camera studio
+## 2.1 沉浸式镜头 / Immersive Camera
+
+- 输入 `/pov`，在主导航打开「沉浸式镜头」（窄窗显示「沉浸」）。普通第三人称和步行越肩可分别开启，默认都关闭。用 `/pov immersive on` 同时开启两项，用 `/pov immersive off` 同时关闭。<br>
+  Open `/pov` and select **Immersive Camera** in the main navigation (**Immersive** in narrow windows). Enable standard third person and on-foot shoulder view independently. Both are off by default. Use `/pov immersive on` or `/pov immersive off` to change both at once.
+
+- 走路或跑步时，镜头随角色的实际步伐起伏，停步后逐渐平稳。轻微的俯仰和侧倾只作用于画面，不会改变角色的移动方向或视场角。骑乘时暂停。<br>
+  The camera rises and falls with your character’s stride and settles when you stop. Gentle pitch and roll affect only the rendered view, leaving your heading and field of view unchanged. The effect pauses while mounted.
+
+- 「轻柔」「自然」「强烈」三档各自记住两种视角的强度。「主动转镜时减弱」和「战斗时减弱」可分别开关。如果只想保留脚步、跳跃和落地等反馈，关闭「叠加技能镜头反馈」即可一并关闭普攻和 PvE 技能的镜头反馈。<br>
+  **Gentle**, **Natural** and **Strong** each remember separate strengths for the two views. You can reduce motion while turning the camera, in combat, or both. Turn off **Layer skill camera feedback** to keep footsteps, jumps and landings while disabling motion from both auto-attacks and PvE skills.
+
+- 已启用「第三人称也启用视点绑定」时，普通第三人称优先使用原有绑定。关闭该绑定即可体验沉浸式镜头。<br>
+  If you use the legacy third-person viewpoint binding, it takes priority in standard third person. Disable that binding to try Immersive Camera.
+
+## 镜头工作台 / Camera studio
 
 1. 输入 /pov，在顶部选择第一人称、第三人称、步行越肩或骑乘越肩。找不到某项时，点放大镜或在设置窗口内按 Ctrl+K，试搜「坐骑太大」或「战斗拉近」。<br>
    Open /pov and choose First person, Third person, On-foot camera or Mounted camera. To find a setting, click the magnifier or press Ctrl+K in the window. Choose the Large mounts or Combat zoom shortcut.
@@ -43,9 +57,6 @@ For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dala
 
 - **第三人称**　在「第三人称」页开启「第三人称电影镜头」。镜头向转弯方向轻移，直行或停步后回中。默认关闭，横移幅度默认 5%，回中时间默认 0.70 秒。<br>
   **Third person**　Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds.
-
-- **沉浸式镜头**　在「通用 → 沉浸式镜头」中开启（普通第三人称与越肩视角均默认关闭）。为镜头目标点叠加轻柔的基础动作、落地缓冲与可选的全战斗职业 PvE 技能镜头反馈，提供悬停动态演示；不接管镜头旋转或视场角，且开启旧版第三人称视点绑定时普通第三人称自动让位。<br>
-  **Immersive camera**　Enable Immersive camera under General → Immersive camera (off by default for both standard third-person and shoulder views). Layers subtle base movement, landing recovery, and optional all-combat-job PvE skill camera feedback onto the camera target with animated hover demos. It never takes over camera rotation or FOV, and yields automatically in standard third person when legacy third-person binding is enabled.
 
 - **视角切换**　在「通用 → 视角切换」将越肩加入循环后，用游戏原有切换键依次切换第三人称、越肩和第一人称。三种视角共用切换时长，默认 1.20 秒。进入第一人称时绕到脸前，退出时先抬过头顶再后移。<br>
   **Perspective switching**　In General → Perspective switching, include shoulder view in the cycle to use the game’s perspective key for third person, shoulder view and first person. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head.
@@ -113,8 +124,8 @@ Requires XIVLauncherCN with Dalamud enabled.
 5. 按首次引导，将青色视点标记调到两眼之间的鼻梁表面；从正面和侧面各确认一次，保存后用游戏原有方式进入第一人称。<br>
    Follow the calibration guide: align the cyan marker to the surface of the nose bridge between the eyes, checking from both front and side. Save, then enter first person with the normal game controls.
 
-/pov 打开设置；/pov toggle 切换启用状态；/pov immersive [on|off] 开关沉浸式镜头。<br>
-/pov opens settings. /pov toggle enables or disables the plugin. /pov immersive [on|off] toggles immersive camera.
+`/pov` 打开设置。`/pov toggle` 切换插件启用状态。<br>
+`/pov` opens settings. `/pov toggle` enables or disables the plugin.
 
 已经添加本仓库的用户直接在安装器更新即可，已有设置保留。从原版或开发测试版迁移时，先停用旧插件及旧仓库/开发入口，保留 PovPlus 配置，不要同时加载两份。<br>
 Already using this repository? Update through the installer; your settings are retained. If switching from the original POV+ or a development build, disable that copy and its old repository/development entry first. Keep your PovPlus configuration; do not load two copies together.
@@ -137,6 +148,9 @@ Already using this repository? Update through the installer; your settings are r
   During calibration, check the marker between the eyes from both the front and the side. Recalibrate after changing faces or using a mod that alters head proportions.
 
 ## 署名与源码 / Credits & Source
+
+感谢 @sloyth 在 [PR #2](https://github.com/pascalial98-hue/POVPlus/pull/2) 中贡献沉浸式镜头的初版实现与测试。POV+ 在此基础上增强了步态位移，加入画面俯仰和侧倾，并调整了设置入口、普攻反馈和旧预设兼容性。<br>
+Thanks to @sloyth for the original Immersive Camera implementation and tests in [PR #2](https://github.com/pascalial98-hue/POVPlus/pull/2). POV+ built on that work with more pronounced camera bob, visual pitch and roll, a dedicated settings page, and updates to auto-attack feedback and older preset handling.
 
 原项目：Tiraesias / TiraesiascenGraven<br>
 Original POV+: Tiraesias / TiraesiascenGraven

@@ -1,5 +1,22 @@
 # Changelog / 更新记录
 
+## 2.1.0.0 — 2027-01-01
+
+- 输入 `/pov`，在主导航打开「沉浸式镜头」（窄窗显示「沉浸」）。普通第三人称和步行越肩可分别开启，默认都关闭。用 `/pov immersive on` 同时开启两项，用 `/pov immersive off` 同时关闭。<br>
+  Open `/pov` and select **Immersive Camera** in the main navigation (**Immersive** in narrow windows). Enable standard third person and on-foot shoulder view independently. Both are off by default. Use `/pov immersive on` or `/pov immersive off` to change both at once.
+
+- 走路或跑步时，镜头随角色的实际步伐起伏，停步后逐渐平稳。轻微的俯仰和侧倾只作用于画面，不会改变角色的移动方向或视场角。骑乘时暂停。<br>
+  The camera rises and falls with your character’s stride and settles when you stop. Gentle pitch and roll affect only the rendered view, leaving your heading and field of view unchanged. The effect pauses while mounted.
+
+- 「轻柔」「自然」「强烈」三档各自记住两种视角的强度。「主动转镜时减弱」和「战斗时减弱」可分别开关。如果只想保留脚步、跳跃和落地等反馈，关闭「叠加技能镜头反馈」即可一并关闭普攻和 PvE 技能的镜头反馈。<br>
+  **Gentle**, **Natural** and **Strong** each remember separate strengths for the two views. You can reduce motion while turning the camera, in combat, or both. Turn off **Layer skill camera feedback** to keep footsteps, jumps and landings while disabling motion from both auto-attacks and PvE skills.
+
+- 旧预设缺少新增选项时，插件会按默认值比对，避免刚应用就显示「已修改」。<br>
+  Older presets now use defaults for missing options when compared with your settings, so applying one no longer triggers a false **Modified** badge.
+
+感谢 @sloyth 在 [PR #2](https://github.com/pascalial98-hue/POVPlus/pull/2) 中贡献沉浸式镜头的初版实现与测试。POV+ 在此基础上增强了步态位移，加入画面俯仰和侧倾，并调整了设置入口、普攻反馈和旧预设兼容性。<br>
+Thanks to @sloyth for the original Immersive Camera implementation and tests in [PR #2](https://github.com/pascalial98-hue/POVPlus/pull/2). POV+ built on that work with more pronounced camera bob, visual pitch and roll, a dedicated settings page, and updates to auto-attack feedback and older preset handling.
+
 ## 2.0.0.0 — 2026-12-26
 
 - 打开 `/pov`，在「步行越肩」或「骑乘越肩」中选择「构图 → 外部视角」。直接拖动相机调整肩位和高度，点选相机后可沿 X、Y、Z 轴单独调整。右上角小窗同步显示取景，松手时保存。<br>

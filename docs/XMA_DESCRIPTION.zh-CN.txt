@@ -1,8 +1,16 @@
-POV+ Enhanced 2.0
+POV+ Enhanced 2.1
 
 基于 Tiraesias 的 POV+ Beta 制作的国服镜头插件。低头看见自己的身体和坐骑，分别为步行、战斗和飞行调整镜头。
 
 适用于国服和 Dalamud API 15。编译基线为国服 2026.11.25.0000.0000 和 Dalamud 15.0.5.0。国际服尚未验证。
+
+沉浸式镜头
+
+• 输入 /pov，在主导航打开「沉浸式镜头」（窄窗显示「沉浸」）。普通第三人称和步行越肩可分别开启，默认都关闭。用 /pov immersive on 同时开启两项，用 /pov immersive off 同时关闭。
+
+• 走路或跑步时，镜头随角色的实际步伐起伏，停步后逐渐平稳。轻微的俯仰和侧倾只作用于画面，不会改变角色的移动方向或视场角。骑乘时暂停。
+
+• 「轻柔」「自然」「强烈」三档各自记住两种视角的强度。「主动转镜时减弱」和「战斗时减弱」可分别开关。如果只想保留脚步、跳跃和落地等反馈，关闭「叠加技能镜头反馈」即可一并关闭普攻和 PvE 技能的镜头反馈。
 
 镜头工作台
 
@@ -63,7 +71,7 @@ https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/repo.json
 4. 在“角色设置 → 操作设置 → 常规”中，将“第一人称视角自动调整”设为“从不 / Never”。
 5. 按首次引导，将青色视点标记调到两眼之间的鼻梁表面；从正面和侧面各确认一次，保存后用游戏原有方式进入第一人称。
 
-/pov 打开设置；/pov toggle 切换启用状态。
+/pov 打开设置。/pov toggle 切换插件启用状态。
 已经添加本仓库的用户直接在安装器更新即可，已有设置保留。从原版或开发测试版迁移时，先停用旧插件及旧仓库/开发入口，保留 PovPlus 配置，不要同时加载两份。
 
 说明
@@ -80,6 +88,9 @@ https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/repo.json
 https://github.com/TiraesiascenGraven/POVPlus
 增强分支：Pascalial / pascalial98-hue
 https://github.com/pascalial98-hue/POVPlus
+
+感谢 @sloyth 贡献沉浸式镜头初版与测试。POV+ 后续增强了步态位移，加入俯仰、侧倾和独立设置页。
+https://github.com/pascalial98-hue/POVPlus/pull/2
 
 分支以原作者公开的 Beta 二进制恢复源码为基线。保留原署名及 AGPL-3.0-or-later 许可，发布包附完整对应源码和构建说明。感谢 Dalamud、FFXIVClientStructs 与 Hypostasis 项目。
 

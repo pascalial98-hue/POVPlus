@@ -14,7 +14,13 @@ public partial class MainWindow
         ("general","视角切换","移动时自动切换到越肩","移动拉近 自动切换"),
         ("general","视角切换","上坐骑时自动切换到越肩","骑乘自动切换"),
         ("general","视角切换","将越肩视角加入视角切换循环","循环"),
-        ("general","沉浸式镜头","沉浸式镜头","抖动 步态 技能 柔和度 风格"),
+        ("immersive","生效视角","沉浸式镜头","抖动 步态"),
+        ("immersive","生效视角","普通第三人称",""),
+        ("immersive","生效视角","越肩视角","步行越肩"),
+        ("immersive","步态与强度","运动风格","轻柔 自然 强烈"),
+        ("immersive","动作反馈","叠加技能镜头反馈","普攻"),
+        ("immersive","动作反馈","主动转镜时减弱",""),
+        ("immersive","动作反馈","战斗时减弱",""),
         ("mounted","肩位与距离","基础距离","坐骑太大 坐骑挡住"),
         ("bank","启用飞行晃动与侧倾","飞行晃动强度","头晕 太晃 抖动"),
         ("general","视点校准","视点校准",""),
@@ -78,7 +84,7 @@ public partial class MainWindow
                 !Contains(SceneName(scene)) && !Contains(ViewName(scene))) return;
             string caption = SettingsUi.Text(title);
             string context = SettingsUi.Text(ViewName(scene));
-            if (scene is not ("general" or "presets" or "third")) context += " / " + SettingsUi.Text(SceneName(scene));
+            if (scene is not ("general" or "presets" or "third" or "immersive")) context += " / " + SettingsUi.Text(SceneName(scene));
             ImGui.PushID(count);
             var contextWidth = ImGui.CalcTextSize(context).X;
             bool stacked = ImGui.CalcTextSize(caption).X + contextWidth + 2 * em > ImGui.GetContentRegionAvail().X;

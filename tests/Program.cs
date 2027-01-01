@@ -333,6 +333,7 @@ internal static partial class Program
         TestLocalization();
         TestCalibration();
         TestShoulder();
+        TestImmersiveSignals();
         ImmersiveCameraMotionTests.Run();
         JobSkillClassifierTests.Run();
         BlmMotionEngineTests.Run();

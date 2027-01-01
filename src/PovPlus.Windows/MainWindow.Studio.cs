@@ -26,6 +26,7 @@ public partial class MainWindow
         "eye" or "turn" or "pose" or "appearance" => "第一人称",
         "walk" or "motion" or "combat" => "步行越肩",
         "third" => "第三人称",
+        "immersive" => "沉浸式镜头",
         "general" => "通用",
         "presets" => "预设",
         _ => "骑乘越肩"
@@ -40,6 +41,7 @@ public partial class MainWindow
     };
     private static Page OwnerPage(string scene) => scene switch
     {
+        "immersive" => Page.Immersive,
         "general" => Page.General, "presets" => Page.Presets, "third" => Page.Third,
         "eye" or "pose" => Page.View, "turn" => Page.Controls, "appearance" => Page.Appearance,
         "walk" or "motion" or "combat" => Page.Walking,
@@ -173,19 +175,32 @@ public partial class MainWindow
         if (Tool("closeSettings", SettingsUi.Close, "关闭设置")) IsOpen = false;
         DrawStudioSearch();
 
-        var w = (width - gap * 4) / 5;
-        if (Choice("navEye", "第一人称", IsFirst(studioScene) && !CalibrationActive, w, "\uf06e", true)) ChangeScene(lastFirst);
+        var w = (width - gap * 5) / 6;
+        bool compactNav = w < 6.5f * em;
+        bool navIcons = !compactNav && ImGui.CalcTextSize(SettingsUi.Text("沉浸式镜头")).X + 2 * em < w;
+        bool Nav(string id, string full, string compact, bool active, string glyph)
+        {
+            var key = (compactNav && full == "沉浸式镜头") || ImGui.CalcTextSize(SettingsUi.Text(full)).X > w - 6
+                ? compact : full;
+            var icon = navIcons || ImGui.CalcTextSize(SettingsUi.Text(key)).X > w - 4 ? glyph : null;
+            var hit = Choice(id, key, active && !CalibrationActive, w, icon, true);
+            if (key != full) SettingsUi.Tip(SettingsUi.Both(full));
+            return hit;
+        }
+        if (Nav("navEye", "第一人称", "第一", IsFirst(studioScene), "\uf06e")) ChangeScene(lastFirst);
         ImGui.SameLine(0, gap);
-        if (Choice("navNormal", "第三人称", studioScene == "third" && !CalibrationActive, w, "\uf030", true)) ChangeScene("third");
+        if (Nav("navNormal", "第三人称", "第三", studioScene == "third", "\uf030")) ChangeScene("third");
         ImGui.SameLine(0, gap);
-        if (Choice("navWalk", "步行越肩", page == Page.Walking && !CalibrationActive, w, "\uf554", true)) ChangeScene(lastWalk);
+        if (Nav("navWalk", "步行越肩", "步行", page == Page.Walking, "\uf554")) ChangeScene(lastWalk);
         ImGui.SameLine(0, gap);
-        if (Choice("navRide", "骑乘越肩", page == Page.Mounted && !CalibrationActive, w, "\uf6f0", true)) ChangeScene(lastRide);
+        if (Nav("navRide", "骑乘越肩", "骑乘", page == Page.Mounted, "\uf6f0")) ChangeScene(lastRide);
         ImGui.SameLine(0, gap);
-        if (Choice("navOptions", "通用", page == Page.General || CalibrationActive, w, "\uf1de", true)) ChangeScene("general");
+        if (Nav("navImmersive", "沉浸式镜头", "沉浸", page == Page.Immersive, "\uf21e")) ChangeScene("immersive");
+        ImGui.SameLine(0, gap);
+        if (Choice("navOptions", "通用", page == Page.General || CalibrationActive, w, navIcons ? "\uf1de" : null, true)) ChangeScene("general");
         ImGui.Spacing();
         if (!string.IsNullOrEmpty(plugin.RuntimeStatus)) Status(plugin.RuntimeStatus);
-        if (CalibrationActive || page is Page.General or Page.Presets)
+        if (CalibrationActive || page is Page.General or Page.Presets or Page.Immersive)
         {
             var title = CalibrationActive ? "视点校准" : ViewName(studioScene);
             if (ImGui.BeginChild(title, new Vector2(0, 0), false))
@@ -198,6 +213,7 @@ public partial class MainWindow
                     DrawCalibrationPage();
                 }
                 else if (page == Page.Presets) PresetsPage();
+                else if (page == Page.Immersive) ImmersivePage();
                 else General();
             }
             ImGui.EndChild();

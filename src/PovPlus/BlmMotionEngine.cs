@@ -3,10 +3,10 @@ using System.Numerics;
 
 namespace PovPlus;
 
-// Pure-math dual-view motion engine for 16 unified base motions (5 families)
+// Pure-math dual-view motion engine for base movement, auto-attacks
 // and 12 combat PvE skill families (9 BLM curves + MeleeCombo / MeleeAoe / Heal).
-// Computes only a world-space additive pivot offset (meters); never modifies
-// camera rotation or FOV. Zero unsafe code and zero Dalamud/FFXIVClientStructs dependencies.
+// Outputs a world-space pivot offset (meters) and a render-only footstep
+// rotation (radians). Never reads or writes the game's camera itself.
 internal sealed class BlmMotionEngine
 {
     internal const float ThirdPersonReferenceDepthMeters = 6.0f;
@@ -68,6 +68,7 @@ internal sealed class BlmMotionEngine
     private const float BaseCombatShoulderMultiplier = 0.65f;
     private const float SkillCombatMultiplier = 0.92f;
     private const float ChargeCarryDecaySeconds = 0.08f;
+    private const float CombatFadeSeconds = 0.12f;
     private const float ZeroSnapEpsilon = 1e-6f;
     private const int RecentSequenceCapacity = 8;
 
@@ -92,6 +93,10 @@ internal sealed class BlmMotionEngine
     private float postMoveSettleRemaining;
     private Vector3 breatheOut;
     private Vector3 breatheMid;
+    private const float StrideGain = 2.4f;
+    private const float PitchLimit = 0.36f * MathF.PI / 180f;
+    private const float RollLimit = 0.30f * MathF.PI / 180f;
+    internal Vector2 GaitAngles { get; private set; }
     private Vector3 gaitOut;
     private Vector3 gaitMid;
     private Vector3 changeOut;
@@ -137,6 +142,8 @@ internal sealed class BlmMotionEngine
     private float strikePulseElapsed;
     private Vector3 strikeCarryStart;
     private Vector3 lastStrikeOffset;
+    private Vector3 combatFadeStart;
+    private float combatFadeRemaining;
 
     // BLM cast charge state.
     private bool chargeActive;
@@ -187,7 +194,7 @@ internal sealed class BlmMotionEngine
 
     private Vector3 cachedWorldOffset;
 
-    internal bool IsActive => initialized && (enableWeight > 0f || cachedWorldOffset != Vector3.Zero);
+    internal bool IsActive => initialized && (enableWeight > 0f || cachedWorldOffset != Vector3.Zero || GaitAngles != Vector2.Zero);
     internal bool IsWarpTracking => warpActive;
     internal float CurrentTurnWeight => turnWeight;
     internal int SkillReleaseCount { get; private set; }
@@ -213,6 +220,7 @@ internal sealed class BlmMotionEngine
         postMoveSettleRemaining = 0f;
         breatheOut = Vector3.Zero;
         breatheMid = Vector3.Zero;
+        GaitAngles = Vector2.Zero;
         gaitOut = Vector3.Zero;
         gaitMid = Vector3.Zero;
         changeOut = Vector3.Zero;
@@ -250,11 +258,8 @@ internal sealed class BlmMotionEngine
         landingCarryStart = Vector3.Zero;
         lastLandingOffset = Vector3.Zero;
 
-        strikePulseActive = false;
-        strikePulseElapsed = 0f;
-        strikeCarryStart = Vector3.Zero;
-        lastStrikeOffset = Vector3.Zero;
-
+        combatFadeStart = Vector3.Zero;
+        combatFadeRemaining = 0f;
         ClearSkillState();
 
         lastConsumedSeq = 0;
@@ -509,11 +514,22 @@ internal sealed class BlmMotionEngine
             : ImmersiveCameraMotion.ApproachExponential(warpMuteWeight, 0f, deltaTime, 0.04f);
         var groundFactor = (1f - airborneWeight) * (1f - warpMuteWeight);
 
-        // Step 4: Skill channel (charge + release envelope; auto-fallback to BaseOnly if inactive).
-        var skillOffset = UpdateSkillChannel(sample, settings, skillsEnabled, shoulder, softnessScale, deltaTime);
-
-        // Step 5: Base melee strike channel.
-        var strikeOffset = UpdateStrikeChannel(shoulder, softnessScale, deltaTime);
+        // Steps 4–5: Auto-attacks and skill effects share one combat feedback switch.
+        // Fade from the last displayed pose so switching off during wind-up cannot
+        // produce another peak. Preserve a running fade if the switch is toggled again.
+        if (!skillsEnabled && (strikePulseActive || chargeActive || chargeReleasing || skillReleaseActive || suppressCastUntilReset))
+        {
+            combatFadeStart = CombatFadeOffset + lastStrikeOffset + ChargeOffset + lastSkillReleaseOffset;
+            combatFadeRemaining = CombatFadeSeconds;
+            ClearSkillState();
+        }
+        combatFadeRemaining = MathF.Max(0f, combatFadeRemaining - deltaTime);
+        var combatOffset = CombatFadeOffset;
+        if (skillsEnabled)
+        {
+            combatOffset += UpdateSkillChannel(sample, settings, shoulder, softnessScale, deltaTime);
+            combatOffset += UpdateStrikeChannel(shoulder, softnessScale, deltaTime);
+        }
 
         // Step 6: Neutral baseline (frozen on sustained deep hold) & independent gait center.
         var impactBusy = landingPulseActive || strikePulseActive || skillReleaseActive || isAirborne || warpActive;
@@ -546,13 +562,19 @@ internal sealed class BlmMotionEngine
         Vector3 worldOffset;
         if (userGain <= 0f || enableWeight <= 0f)
         {
+            GaitAngles = Vector2.Zero;
             worldOffset = Vector3.Zero;
         }
         else
         {
-            var baseLocal = (breatheOffset + gaitOffset + changeOffset + jumpOffset) * baseCombatWeight
-                          + strikeOffset * skillCombatWeight;
-            var skillLocal = skillOffset * skillCombatWeight;
+            // Bring the extra response in after the initial posture change. Rapid
+            // taps, braking and takeoff should not amplify the whole body lean.
+            var strideWeight = SmoothStep5((smoothMoveBlend - 0.30f) / 0.60f) * groundFactor * decelSuppress;
+            UpdateGaitAngles(gaitOffset, strideWeight * userGain * baseCombatWeight * enableWeight * turnWeight,
+                displayYaw, sample.CameraYaw, shoulder, softnessScale, deltaTime);
+            var stride = gaitOffset * float.Lerp(1f, StrideGain, strideWeight);
+            var baseLocal = (breatheOffset + stride + changeOffset + jumpOffset) * baseCombatWeight;
+            var skillLocal = combatOffset * skillCombatWeight;
             var combinedLocal = (baseLocal + skillLocal) * (userGain * VisibilityGain * screenScale);
 
             var worldPreDepth = ImmersiveCameraMotion.FromCharacterLocal(combinedLocal, displayYaw);
@@ -701,8 +723,21 @@ internal sealed class BlmMotionEngine
         return Math.Clamp(1f + 0.35f * delta, 0.75f, 1.40f);
     }
 
+    private Vector3 CombatFadeOffset => combatFadeRemaining > 0f
+        ? combatFadeStart * SmoothStep5(combatFadeRemaining / CombatFadeSeconds)
+        : Vector3.Zero;
+
+    private Vector3 ChargeOffset => chargeValue > 0f
+        ? new Vector3(0f, chargeValue, chargeValue * 0.6f)
+        : Vector3.Zero;
+
     private void ClearSkillState()
     {
+        strikePulseActive = false;
+        strikePulseElapsed = 0f;
+        strikeCarryStart = Vector3.Zero;
+        lastStrikeOffset = Vector3.Zero;
+
         chargeActive = false;
         chargeReleasing = false;
         castPendingElapsed = 0f;
@@ -781,6 +816,10 @@ internal sealed class BlmMotionEngine
         lastConsumedSeq = ev.Sequence;
         lastConsumedKind = ev.Kind;
 
+        // Consume disabled events too. A cached event must not replay on re-enable.
+        if (!blmSkillsEnabled)
+            return;
+
         if (ev.Kind == BlmActionEventKind.MeleeStrike)
         {
             if (ev.Sequence == lastStrikeSeq)
@@ -791,9 +830,6 @@ internal sealed class BlmMotionEngine
             strikePulseElapsed = 0f;
             return;
         }
-
-        if (!blmSkillsEnabled)
-            return;
 
         var family = ResolveSkillFamily(ev.Family, ev.ActionId);
         if (family == BlmSkillFamily.None)
@@ -1017,20 +1053,11 @@ internal sealed class BlmMotionEngine
     private Vector3 UpdateSkillChannel(
         BlmMotionSample sample,
         BlmMotionSettings settings,
-        bool blmSkillsEnabled,
         bool shoulder,
         float softnessScale,
         float dt)
     {
-        if (!blmSkillsEnabled)
-        {
-            // Mode switched to BaseOnly or non-combat PvE job: do not start or sustain skills; smoothly decay any residual.
-            if (chargeActive)
-                BeginChargeDecay(GetCancelDuration(shoulder, softnessScale));
-            castPendingElapsed = 0f;
-            suppressCastUntilReset = false;
-        }
-        else
+        if (sample.CastingActive || chargeActive || suppressCastUntilReset)
         {
             var castFamily = ResolveSkillFamily(sample.CastingFamily, sample.CastingActionId);
             var castFrac = float.IsFinite(sample.CastFraction) ? Math.Clamp(sample.CastFraction, 0f, 1f) : 0f;
@@ -1094,10 +1121,6 @@ internal sealed class BlmMotionEngine
             }
         }
 
-        var chargeVec = chargeValue > 0f
-            ? new Vector3(0f, chargeValue, chargeValue * 0.6f)
-            : Vector3.Zero;
-
         // Advance skill release envelope with convex smooth carry-over.
         var releaseVec = Vector3.Zero;
         if (skillReleaseActive && BlmCatalog.TryGetFamilyParams(skillReleaseFamily, out var relParams))
@@ -1142,7 +1165,7 @@ internal sealed class BlmMotionEngine
         }
 
         lastSkillReleaseOffset = releaseVec;
-        return chargeVec + releaseVec;
+        return ChargeOffset + releaseVec;
     }
 
     private Vector3 UpdateStrikeChannel(bool shoulder, float softnessScale, float dt)
@@ -1423,6 +1446,23 @@ internal sealed class BlmMotionEngine
             ref breatheOut, ref breatheMid, postureTarget, dt, followT95, returnT95);
 
         return breatheOut + drawVec;
+    }
+
+    private void UpdateGaitAngles(Vector3 gait, float weight, float yaw, float cameraYaw,
+        bool shoulder, float softnessScale, float dt)
+    {
+        // Follow the measured head motion, not a clock. The eye's vertical motion
+        // drives pitch; only the screen-right component of side sway drives roll.
+        // Use the unzoomed gait signal so scrolling never amplifies a rotation.
+        var facing = float.IsFinite(cameraYaw) ? MathF.Cos(yaw - cameraYaw) : 0f;
+        var pitch = gait.Y * (shoulder ? 0.32f : 0.25f) * weight;
+        var roll = gait.X * facing * (shoulder ? 1.85f : 1.40f) * weight;
+        var target = new Vector2(PitchLimit * MathF.Tanh(pitch / PitchLimit),
+            RollLimit * MathF.Tanh(roll / RollLimit));
+        var alpha = 1f - MathF.Exp(-dt / (0.024f * softnessScale));
+        var angles = Vector2.Lerp(GaitAngles, target, alpha);
+        GaitAngles = float.IsFinite(angles.LengthSquared()) && angles.LengthSquared() > 1e-12f
+            ? angles : Vector2.Zero;
     }
 
     private Vector3 UpdateGaitChannel(

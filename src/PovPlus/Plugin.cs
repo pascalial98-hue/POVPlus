@@ -28,7 +28,6 @@ public class Plugin : IDalamudPlugin, IDisposable
 	private TickManager tickManager = new TickManager();
     private readonly DeferredInitialization initialization = new();
     internal ShoulderView? Shoulder { get; private set; }
-    internal BlmSignalCollector? BlmSignals { get; private set; }
     private readonly GlideEdgeBlur glideBlur = new();
     private readonly ShoulderCycle shoulderCycle = new();
     private bool shoulderUnavailable;
@@ -149,7 +148,6 @@ public class Plugin : IDalamudPlugin, IDisposable
         headVisibility?.Restore();
         TrackMount();
         UpdateCalibration();
-        BlmSignals?.Update();
         UpdateShoulder();
         glideBlur.ReleaseIfIdle(Shoulder?.GlideBlur ?? 0);
 		tickManager.TickUpdate();
@@ -208,8 +206,6 @@ public class Plugin : IDalamudPlugin, IDisposable
         Shoulder?.Dispose();
         Shoulder = null;
         shoulderUnavailable = false;
-        BlmSignals?.Dispose();
-        BlmSignals = null;
         nearObjects?.Dispose();
         nearObjects = null;
         nearObjectsUnavailable = false;
@@ -235,14 +231,13 @@ public class Plugin : IDalamudPlugin, IDisposable
     {
         Configuration.Mounts.Select(false, 0);
         MainWindow.EndCalibration(false);
-        BlmSignals?.Reset();
+        Shoulder?.StopActionSignals();
         shoulderCycle.Reset();
     }
 
     private void OnTerritoryChanged(uint territory)
     {
         MainWindow.EndCalibration(false);
-        BlmSignals?.Reset();
         Shoulder?.Suspend();
     }
 
@@ -385,7 +380,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         }
         if (Shoulder == null && !shoulderUnavailable)
         {
-            try { Shoulder = new ShoulderView(Hypostasis.Game.Common.CameraManager->worldCamera, shoulderCycle, BlmSignals); }
+            try { Shoulder = new ShoulderView(Hypostasis.Game.Common.CameraManager->worldCamera, shoulderCycle); }
             catch (Exception ex)
             {
                 shoulderUnavailable = true;
@@ -417,8 +412,6 @@ public class Plugin : IDalamudPlugin, IDisposable
             CameraBase.MemberFunctionPointers.ShouldDrawGameObject, ShouldDrawGameObjectDetour);
         try { headVisibility = new FirstPersonHeadVisibility(); }
         catch (Exception ex) { Service.Log.Error(ex, "POV+ could not initialize head hiding."); }
-        try { BlmSignals = new BlmSignalCollector(); }
-        catch (Exception ex) { Service.Log.Warning(ex, "POV+ could not initialize immersive action signal collector."); }
         Service.Log.Information("POV+ runtime initialized after player/model and world camera became ready.");
     }
 

@@ -51,7 +51,7 @@ public partial class MainWindow
         if (ImGui.GetTime() >= nextComparison)
         {
             var current = CameraPresets.Capture(Config);
-            bool Matches(CameraPreset p) => p != null && Newtonsoft.Json.Linq.JToken.DeepEquals(current, p.Settings);
+            bool Matches(CameraPreset p) => p != null && CameraPresets.Matches(current, p.Settings);
             matching = Matches(lastApplied) ? lastApplied : presets.FirstOrDefault(Matches);
             nextComparison = ImGui.GetTime() + .35;
         }

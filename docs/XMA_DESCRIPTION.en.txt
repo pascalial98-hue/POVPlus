@@ -1,8 +1,16 @@
-POV+ Enhanced 2.0
+POV+ Enhanced 2.1
 
 A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
 
 For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
+
+IMMERSIVE CAMERA
+
+• Open /pov and select Immersive Camera in the main navigation (Immersive in narrow windows). Enable standard third person and on-foot shoulder view independently. Both are off by default. Use /pov immersive on or /pov immersive off to change both at once.
+
+• The camera rises and falls with your character’s stride and settles when you stop. Gentle pitch and roll affect only the rendered view, leaving your heading and field of view unchanged. The effect pauses while mounted.
+
+• Gentle, Natural and Strong each remember separate strengths for the two views. You can reduce motion while turning the camera, in combat, or both. Turn off Layer skill camera feedback to keep footsteps, jumps and landings while disabling motion from both auto-attacks and PvE skills.
 
 CAMERA STUDIO
 
@@ -80,6 +88,9 @@ Original POV+: Tiraesias / TiraesiascenGraven
 https://github.com/TiraesiascenGraven/POVPlus
 Enhanced fork: Pascalial / pascalial98-hue
 https://github.com/pascalial98-hue/POVPlus
+
+Thanks to @sloyth for the original Immersive Camera implementation and tests. POV+ refined the camera bob and added pitch, roll and a dedicated settings page.
+https://github.com/pascalial98-hue/POVPlus/pull/2
 
 The fork's source baseline was recovered from the author's public Beta binary. Original attribution and the AGPL-3.0-or-later license are retained. Full corresponding source and build instructions are included with releases. Thanks to the Dalamud, FFXIVClientStructs and Hypostasis projects.
 

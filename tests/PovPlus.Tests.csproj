@@ -56,6 +56,7 @@
     <Compile Include="..\src\PovPlus\HeadShadowMask.cs" Link="HeadShadowMask.cs" />
     <Compile Include="..\src\PovPlus\StationaryLook.cs" Link="StationaryLook.cs" />
     <Compile Include="..\src\PovPlus\HeadRotationWeight.cs" Link="HeadRotationWeight.cs" />
+    <Compile Include="..\src\PovPlus\ImmersiveSignalSession.cs" Link="ImmersiveSignalSession.cs" />
     <Compile Include="..\src\PovPlus\ImmersiveMotionTypes.cs" Link="ImmersiveMotionTypes.cs" />
     <Compile Include="..\src\PovPlus\BlmMotionTypes.cs" Link="BlmMotionTypes.cs" />
     <Compile Include="..\src\PovPlus\JobSkillClassifier.cs" Link="JobSkillClassifier.cs" />

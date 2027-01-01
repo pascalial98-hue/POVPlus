@@ -111,12 +111,16 @@ internal static class BlmMotionEngineTests
         // Core math primitives.
         TestScreenScaleSoftCapAndEnvelopes();
 
-        // 5 base motion families (16 base motions).
+        // Base movement.
         TestBaseBreatheDrawAndHoldZeroRebound();
         TestBaseGaitDirectionsSpeedTiersAnd3HzPhaseLag();
+        TestWalkingGaitAnglesAndGain();
         TestBaseChangeStartStopReversalAndInPlaceTurn();
         TestBaseJumpTakeoffMidAirWithdrawAndLandingScaling();
-        TestBaseMeleeStrike();
+
+        // Auto-attacks and skills share the combat feedback gate.
+        TestMeleeStrike();
+        TestCombatFeedbackSwitch();
 
         // 9 Black Mage PvE skill families.
         TestBlmCastAndSlidecastLag();
@@ -461,6 +465,89 @@ internal static class BlmMotionEngineTests
             $"Left and right strafe are symmetric (L={strafeL}, R={strafeR})");
     }
 
+    private static void TestWalkingGaitAnglesAndGain()
+    {
+        const float angleLimit = 0.55f * MathF.PI / 180f + 1e-7f;
+        var head = new Vector3(0f, 1.60f, 0f);
+        foreach (var shoulder in new[] { false, true })
+        {
+            (Vector2 angles, float height) Walk(int fps, float strength = 100f, bool turning = false,
+                bool combat = false, bool exaggerated = false)
+            {
+                var engine = new BlmMotionEngine();
+                var settings = DefaultSettings(ImmersiveAlgorithmMode.BaseOnly,
+                    style: exaggerated ? ImmersiveMotionStyle.Strong : ImmersiveMotionStyle.Natural,
+                    strengthPercent: strength, attenuateInCombat: true);
+                var dt = 1f / fps;
+                var root = Vector3.Zero;
+                var peaks = Vector2.Zero;
+                float height = 0;
+                var sameFrame = true;
+                uint frame = 0;
+                // A small walk cycle at 2.35 m/s. Only measure after acceleration has settled.
+                for (var i = 0; i < 4 * fps; ++i)
+                {
+                    var phase = 2f * MathF.PI * 0.9f * i * dt;
+                    root.Z = 2.35f * i * dt;
+                    var bob = new Vector3(0.006f * MathF.Sin(phase), 0.010f * MathF.Sin(2f * phase), 0f);
+                    var sample = MakeSample(++frame, root, head + bob * (exaggerated ? 12f : 1f),
+                        shoulder: shoulder, inCombat: combat, activelyTurning: turning);
+                    var offset = engine.Update(sample, settings, shoulder, dt);
+                    var angles = engine.GaitAngles;
+                    if (i < 2 * fps) continue;
+                    peaks = Vector2.Max(peaks, Vector2.Abs(angles));
+                    height = MathF.Max(height, MathF.Abs(offset.Y));
+                    sameFrame &= engine.Update(sample, settings, shoulder, dt) == offset && engine.GaitAngles == angles;
+                }
+
+                Check(sameFrame, $"Repeated camera evaluations preserve gait ({shoulder}, {fps} fps)");
+                Check(peaks.X <= angleLimit && peaks.Y <= angleLimit, $"Pitch and roll stay bounded: {peaks}");
+                if (strength == 0f)
+                    Check(peaks == Vector2.Zero && height == 0f, "Zero strength suppresses all walking motion");
+                else
+                    Check(peaks.X > 1e-6f && peaks.Y > 1e-6f, $"Walking adds both pitch and roll: {peaks}");
+
+                if (exaggerated)
+                    engine.Reset();
+                else
+                    for (var i = 0; i < 2 * fps; ++i)
+                        engine.Update(MakeSample(++frame, root, head, shoulder), settings, shoulder, dt);
+                Check(engine.GaitAngles.LengthSquared() < 1e-12f,
+                    exaggerated ? "Reset clears active gait angles" : "Stopping releases gait angles");
+                return (peaks, height);
+            }
+
+            var baseline = Walk(60);
+            // The earlier 10 mm walk produced ~2.7 mm / ~2.0 mm at the reference depths.
+            Check(baseline.height > (shoulder ? 0.0032f : 0.0045f), $"Small walk remains visible: {baseline.height} m");
+            foreach (var fps in new[] { 30, 120 })
+            {
+                var other = Walk(fps);
+                Check(MathF.Abs(other.height / baseline.height - 1f) < 0.2f &&
+                      MathF.Abs(other.angles.X / baseline.angles.X - 1f) < 0.2f &&
+                      MathF.Abs(other.angles.Y / baseline.angles.Y - 1f) < 0.2f,
+                    $"Walking peaks are consistent at {fps} fps ({shoulder}): {other} vs {baseline}");
+            }
+            Walk(60, 0f);
+            Walk(60, 150f, exaggerated: true);
+            foreach (var reduced in new[] { Walk(60, 50f), Walk(60, turning: true), Walk(60, combat: true) })
+                Check(reduced.angles.X < baseline.angles.X && reduced.angles.Y < baseline.angles.Y,
+                    $"Strength, active turning and combat attenuate pitch and roll: {reduced.angles} vs {baseline.angles}");
+
+            var idle = new BlmMotionEngine();
+            var heavy = new BlmActionEvent(1, 16507, BlmSkillFamily.Heavy, BlmActionEventKind.InstantCast, 0f, 0f);
+            var skillMoved = false;
+            for (uint f = 1; f <= 60; ++f)
+            {
+                var sample = MakeSample(f, Vector3.Zero, head, shoulder, inCombat: true,
+                    latestEvent: f == 2 ? heavy : BlmActionEvent.None);
+                skillMoved |= idle.Update(sample, DefaultSettings(), shoulder, 1f / 60f) != Vector3.Zero;
+                Check(idle.GaitAngles == Vector2.Zero, "A stationary skill does not induce gait rotation");
+            }
+            Check(skillMoved, "Stationary skill test exercised actual combat displacement");
+        }
+    }
+
     private static void TestBaseChangeStartStopReversalAndInPlaceTurn()
     {
         const float dt = 1f / 60f;
@@ -657,7 +744,7 @@ internal static class BlmMotionEngineTests
         }
     }
 
-    private static void TestBaseMeleeStrike()
+    private static void TestMeleeStrike()
     {
         const float dt = 1f / 60f;
         var baseHead = new Vector3(0f, 1.60f, 0f);
@@ -672,7 +759,7 @@ internal static class BlmMotionEngineTests
             }
         }
 
-        // Fires crisp 13mm strike in BOTH BaseOnly and BasePlusBlm (3P and Shoulder), deduplicated by Sequence.
+        // Auto-attacks are combat feedback. Only BasePlusBlm may play a strike.
         foreach (var mode in new[] { ImmersiveAlgorithmMode.BaseOnly, ImmersiveAlgorithmMode.BasePlusBlm })
         foreach (var shoulder in new[] { false, true })
         {
@@ -687,16 +774,57 @@ internal static class BlmMotionEngineTests
                 // Repeat same Sequence on frames 2..5 to verify deduplication.
                 var ev = f <= 5 ? strikeEv : BlmActionEvent.None;
                 var off = eng.Update(MakeSample(f, Vector3.Zero, baseHead, shoulder: shoulder, latestEvent: ev), settings, shoulder, dt);
+                if (mode == ImmersiveAlgorithmMode.BaseOnly)
+                    Check(off == Vector3.Zero, $"BaseOnly ignores auto-attacks (shoulder={shoulder}, frame={f})");
                 maxX = MathF.Max(maxX, off.X);
                 minY = MathF.Min(minY, off.Y);
                 minZ = MathF.Min(minZ, off.Z);
             }
             var end = eng.Update(MakeSample(41, Vector3.Zero, baseHead, shoulder: shoulder), settings, shoulder, dt);
+            if (mode == ImmersiveAlgorithmMode.BaseOnly) continue;
             var expectedY = (shoulder ? -0.0070f : -0.0130f) * BlmMotionEngine.VisibilityGain;
             Check(Near(minY, expectedY, 0.0020f), $"MeleeStrike peak Y matches visibility-scaled spec (mode={mode}, shoulder={shoulder}, minY={minY:F5})");
             Check(maxX > (shoulder ? 0.0020f : 0.0040f) && minZ < -(shoulder ? 0.0008f : 0.0020f),
                 $"MeleeStrike has +X arc and -Z recoil (shoulder={shoulder}, X={maxX:F5}, Z={minZ:F5})");
             Check(end == Vector3.Zero, $"MeleeStrike finishes cleanly to exact zero (end={end})");
+        }
+    }
+
+    private static void TestCombatFeedbackSwitch()
+    {
+        var head = new Vector3(0f, 1.6f, 0f);
+        var on = DefaultSettings();
+        var off = DefaultSettings(mode: ImmersiveAlgorithmMode.BaseOnly);
+        var strike = new BlmActionEvent(10, BlmCatalog.AutoAttackActionId, BlmSkillFamily.None, BlmActionEventKind.MeleeStrike, 0f, 0f);
+        var heavy = new BlmActionEvent(11, 16507, BlmSkillFamily.Heavy, BlmActionEventKind.InstantCast, 0f, 0f);
+        foreach (var shoulder in new[] { false, true })
+        foreach (var fps in new[] { 30, 60, 120 })
+        foreach (var action in new[] { strike, heavy })
+        {
+            var dt = 1f / fps;
+            var eng = new BlmMotionEngine();
+            uint frame = 0;
+            Vector3 Step(BlmMotionSettings settings, BlmActionEvent ev = default) =>
+                eng.Update(MakeSample(++frame, Vector3.Zero, head, shoulder: shoulder, latestEvent: ev), settings, shoulder, dt);
+
+            Step(on);
+            var peak = Step(on, action);
+            // Switch off about 33 ms into the rising edge, before the normal peak.
+            for (var i = 1; i < fps / 30; i++) peak = Step(on, action);
+            Check(peak.Length() > 0.0001f, $"Combat feedback starts before switch ({action.Kind}, fps={fps})");
+
+            var ignored = strike with { Sequence = 12 };
+            var previous = peak;
+            for (var i = 0; i < MathF.Ceiling(fps * 0.13f); ++i)
+            {
+                var current = Step(off, ignored);
+                if (i == 0) Check(current.Length() > peak.Length() * 0.5f, "Combat feedback fades without snapping");
+                Check(current.Length() <= previous.Length() + 1e-6f, "Disabled combat feedback cannot build a second peak");
+                previous = current;
+            }
+            Check(previous == Vector3.Zero, "Disabled strikes and releases settle within 130 ms");
+            Check(Step(on, ignored) == Vector3.Zero, "Re-enabling cannot replay the last disabled auto-attack");
+            Check(Step(on, strike with { Sequence = 13 }).Length() > 0f, "Fresh auto-attack works after re-enable");
         }
     }
 

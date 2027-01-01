@@ -90,9 +90,9 @@ internal sealed class HoverDemo
         if (hoveredGroup == DemoGroup.Immersive)
             copy = part switch
             {
-                DemoPart.ImmersiveThirdPerson => "普通第三人称下随步伐与落地缓冲轻移镜头。淡色框为自然 100% 参考，金色框随当前风格与强度实时变化。",
-                DemoPart.ImmersiveShoulder => "越肩视角下采用更克制的镜头律动，保留脚步与动作重量感，同时避免准星漂移或遮挡目标。",
-                DemoPart.ImmersiveSkills => "开启后，技能蓄势、释放与收势会叠加金色光环所示的镜头冲击；关闭时仅保留柔和的基础步态与呼吸。",
+                DemoPart.ImmersiveThirdPerson => "脚步带动镜头起伏、俯仰和侧倾。淡色框为自然 100% 参考，金色框随风格与强度变化。",
+                DemoPart.ImmersiveShoulder => "步行越肩时，俯仰跟随头部起伏，侧倾跟随左右摆动。骑乘时沿用坐骑镜头设置。",
+                DemoPart.ImmersiveSkills => "金色光环表示普攻与技能带来的镜头反馈。关闭后，呼吸、走跑和落地效果仍会保留。",
                 DemoPart.ImmersiveStyle => "淡色框为自然风格参考，金色框实时对比当前档位（轻柔、自然、强烈）的律动幅度。",
                 DemoPart.ImmersiveSoftness => "淡色曲线为默认 140 ms 参考，金色曲线与画框实时展示当前响应柔和度。数值越小越利落，越大越平滑。",
                 DemoPart.ImmersiveTurn => "主动转镜时，开启减弱会将金色位移幅度从淡色全幅收束至约 45%，避免扫转镜头发晃。",

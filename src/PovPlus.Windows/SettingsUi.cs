@@ -83,7 +83,7 @@ internal static class SettingsUi
         Tip(tooltip);
         return hit;
     }
-    internal static bool Button(string key, ButtonKind kind = ButtonKind.Secondary, string caption = null)
+    internal static bool Button(string key, ButtonKind kind = ButtonKind.Secondary, string caption = null, float width = 0)
     {
         bool primary = kind == ButtonKind.Primary;
         ImGui.PushStyleColor(ImGuiCol.Button, primary ? SettingsTheme.Gold : SettingsTheme.Field);
@@ -91,7 +91,7 @@ internal static class SettingsUi
         ImGui.PushStyleColor(ImGuiCol.ButtonActive, primary ? SettingsTheme.GoldPressed : SettingsTheme.Selected);
         ImGui.PushStyleColor(ImGuiCol.Text, primary ? SettingsTheme.Navigation : kind == ButtonKind.Danger ? SettingsTheme.Danger : SettingsTheme.Paper);
         ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, primary ? 0 : 1f);
-        var result = ImGui.Button((caption ?? Text(key)) + "###" + key);
+        var result = ImGui.Button((caption ?? Text(key)) + "###" + key, new Vector2(width, 0));
         ImGui.PopStyleVar();
         ImGui.PopStyleColor(4);
         Translation(key);

@@ -14,50 +14,11 @@ using NativeCharacter = FFXIVClientStructs.FFXIV.Client.Game.Character.Character
 
 namespace PovPlus;
 
-internal enum BlmSignalHealth
-{
-    Ready = 0,
-    CancelFallback = 1,
-    CastInfoFallback = 2,
-    BaseOnlyFallback = 3,
-}
-
-internal readonly record struct BlmSignalSnapshot(
-    uint Frame,
-    nint ActorId,
-    uint ClassJobId,
-    bool IsCombatJobPve,
-    bool IsBlackMagePve,
-    bool IsPvP,
-    bool InCombat,
-    bool IsWeaponDrawn,
-    bool WeaponJustDrawn,
-    bool WeaponJustSheathed,
-    bool IsJumping,
-    bool IsAirborne,
-    bool JustTookOff,
-    bool JustLanded,
-    float LandingDropMeters,
-    bool IsMountedOrFlying,
-    bool IsSwimming,
-    bool IsWarping,
-    bool WarpJustStarted,
-    bool WarpJustArrived,
-    float WarpDistanceMeters,
-    uint WarpActionId,
-    bool CastingActive,
-    uint CastingActionId,
-    BlmSkillFamily CastingFamily,
-    float CastFraction,
-    float CastTotalSeconds,
-    BlmActionEvent LatestEvent,
-    BlmSignalHealth SignalHealth);
-
 // Read-only observer for all combat PvE action signals, cast lifecycle, weapon state,
 // airborne/landing transitions, and displacement/warp skills across all combat jobs.
 // Uses only verified Dalamud 15.0.4.3 / FFXIVClientStructs 7.58.1.9792 hooks & Lumina sheets
 // with independent fault isolation and graceful fallback to base motion.
-internal sealed unsafe class BlmSignalCollector : IDisposable
+internal sealed unsafe class BlmSignalCollector : IImmersiveSignalSource
 {
     private const float MaxDeltaTimeSeconds = 0.25f;
     private const float TeleportResetDistanceMeters = 45f;
@@ -90,7 +51,8 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
     private Hook<ActionManager.Delegates.OnCastCancelled>? castCancelledHook;
     private bool castInfoReadable = true;
     private bool detourFaultLogged;
-    private bool disposed;
+    private volatile bool observing;
+    private volatile bool disposed;
 
     private readonly Queue<BlmActionEvent> pendingEvents = new(MaxPendingEvents);
     private readonly Dictionary<uint, BlmSkillFamily> actionFamilyCache = new();
@@ -104,7 +66,9 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
     private readonly ulong[] recentSourceKeys = new ulong[DedupRingSize];
     private int sourceKeyRingCursor;
 
-    private uint nextEventSequence;
+    // Re-enabling skill feedback creates a new source, but the motion engine
+    // can still remember events from the previous source.
+    private static uint nextEventSequence;
     private uint lastPolledFrame;
     private uint latestEventFrame;
     private BlmActionEvent latestEvent;
@@ -148,8 +112,16 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
     internal BlmSignalCollector()
     {
         resolveCastFamily = ResolveActiveCastFamilyLocked;
-        TryAttachActionEffectHook();
-        TryAttachCastCancelledHook();
+        try
+        {
+            TryAttachActionEffectHook();
+            TryAttachCastCancelledHook();
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
         Current = new BlmSignalSnapshot(
             Frame: 0,
             ActorId: 0,
@@ -226,8 +198,9 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
         }
     }
 
-    internal void Reset()
+    public void Pause()
     {
+        observing = false;
         lock (gate)
         {
             ResetActorTrackingLocked();
@@ -268,14 +241,15 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
         }
     }
 
-    internal BlmSignalSnapshot Update()
+    public BlmSignalSnapshot Update()
     {
         var framework = Framework.Instance();
-        if (framework == null) return Current;
+        if (framework == null || disposed) return default;
+        observing = true;
         return Update(framework->FrameCounter, framework->FrameDeltaTime);
     }
 
-    internal BlmSignalSnapshot Update(uint frame, float deltaTime)
+    private BlmSignalSnapshot Update(uint frame, float deltaTime)
     {
         if (disposed) return Current;
 
@@ -539,7 +513,7 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
     {
         try
         {
-            if (!disposed && header != null)
+            if (observing && !disposed && header != null)
             {
                 ObserveActionEffect(casterEntityId, *header);
             }
@@ -556,7 +530,7 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
     {
         try
         {
-            if (!disposed && thisPtr != null)
+            if (observing && !disposed && thisPtr != null)
             {
                 ObserveCastCancelled(thisPtr);
             }
@@ -587,6 +561,7 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
 
         lock (gate)
         {
+            if (!observing || disposed) return;
             ProcessActionConfirmationLocked(
                 header.ActionId,
                 header.GlobalSequence,
@@ -619,6 +594,7 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
 
         lock (gate)
         {
+            if (!observing || disposed) return;
             activeResolveClassJobId = classJobId;
             activeResolveCasterRole = casterRole;
             if (castTracker.OnCastCancelled(
@@ -1016,10 +992,10 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
         if (pendingEvents.Count >= MaxPendingEvents)
             pendingEvents.Dequeue();
 
-        nextEventSequence++;
-        if (nextEventSequence == 0) nextEventSequence = 1;
+        var sequence = System.Threading.Interlocked.Increment(ref nextEventSequence);
+        if (sequence == 0) sequence = System.Threading.Interlocked.Increment(ref nextEventSequence);
         pendingEvents.Enqueue(new BlmActionEvent(
-            nextEventSequence,
+            sequence,
             actionId,
             family,
             kind,
@@ -1100,6 +1076,7 @@ internal sealed unsafe class BlmSignalCollector : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        observing = false;
 
         try { actionEffectHook?.Disable(); } catch { }
         try { actionEffectHook?.Dispose(); } catch { }

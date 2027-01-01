@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Numerics;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Enums;
+using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Hooking;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
@@ -50,8 +51,16 @@ internal sealed unsafe class ShoulderView : IDisposable
     private readonly ShoulderFlightMotion flight = new();
     private readonly ShoulderFlightFraming flightFraming = new();
     private readonly ThirdPersonFraming thirdPerson = new();
-    private readonly BlmSignalCollector? blmSignals;
+    private readonly ImmersiveSignalSession actionSignals = new(
+        static () => new BlmSignalCollector(),
+        static ex => Service.Log.Warning(ex, "POV+ action sampling unavailable. Keeping base camera motion."));
+    internal bool ActionSignalsFailed => actionSignals.Failed;
+    internal bool ImmersiveMotionFailed { get; private set; }
     private readonly ImmersiveMotionRouter immersiveRouter = new();
+    private bool immersiveSampled;
+    private uint gaitFrame;
+    private nint gaitActor;
+    private bool gaitShoulder;
     private long previewRequestedUntil;
     private (float BaseFov, float Aspect, float Pitch, float ThirdDistance, float ThirdFov, bool Valid) PreviewLens;
     internal (float BaseFov, float Aspect, float Pitch, float ThirdDistance, float ThirdFov, bool Valid) ReadPreviewLens()
@@ -106,10 +115,9 @@ internal sealed unsafe class ShoulderView : IDisposable
     internal bool FreeLookUnavailable => movementYaw == null;
     private static Configuration Config => Plugin.P.Configuration;
 
-    internal ShoulderView(GameCamera* camera, ShoulderCycle cycle, BlmSignalCollector? blmSignals = null)
+    internal ShoulderView(GameCamera* camera, ShoulderCycle cycle)
     {
         this.cycle = cycle;
-        this.blmSignals = blmSignals;
         owner = camera;
         table = (nint)camera->vtbl;
         if (camera->vtbl[23] != Service.SigScanner.ScanText(GateSignature) ||
@@ -657,8 +665,13 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     private void ResetImmersiveMotion()
     {
+        if (!immersiveSampled) return;
+        immersiveSampled = false;
+        gaitActor = 0;
         immersiveRouter.Reset();
     }
+
+    internal void StopActionSignals() => actionSignals.Stop();
 
     private static float ReadActualZoom(GameCamera* camera)
     {
@@ -679,7 +692,46 @@ internal sealed unsafe class ShoulderView : IDisposable
             input->MouseDragDeltaY);
     }
 
-    private Vector3 UpdateImmersiveOffset(
+    private void UpdateActionSignals()
+    {
+        if (!Config.ImmersiveThirdPersonEnabled && !Config.ImmersiveShoulderEnabled)
+            ImmersiveMotionFailed = false;
+        var requested = !ImmersiveMotionFailed && ImmersiveSignalSession.Requested(
+            Config.Setting_ModEnabled, Config.ImmersiveThirdPersonEnabled, Config.Setting_FirstPersonOnly,
+            Config.ImmersiveShoulderEnabled, Config.ImmersiveMode);
+        if (!requested)
+        {
+            actionSignals.Update(false, false);
+            return;
+        }
+        // InWorld() has already excluded GPose, calibration, cutscenes and loading.
+        var enabledHere = cycle.Active ? Config.ImmersiveShoulderEnabled
+            : Config.ImmersiveThirdPersonEnabled && !Config.Setting_FirstPersonOnly;
+        var c = Service.Condition;
+        var visible = enabledHere && owner->mode == 1 && !IsRiding() && !c[ConditionFlag.InFlight]
+            && !c[ConditionFlag.Swimming] && !c[ConditionFlag.Diving] && !Service.ClientState.IsPvP;
+        actionSignals.Update(true, visible);
+    }
+
+    private Vector3 UpdateImmersiveOffset(GameCamera* camera, IPlayerCharacter player, bool shoulder)
+    {
+        if (ImmersiveMotionFailed) return Vector3.Zero;
+        immersiveSampled = true;
+        try
+        {
+            return CalculateImmersiveOffset(camera, player.Address, player.Position,
+                player.StatusFlags.HasFlag(StatusFlags.WeaponOut), shoulder);
+        }
+        catch (Exception ex)
+        {
+            ImmersiveMotionFailed = true;
+            ResetImmersiveMotion();
+            Service.Log.Warning(ex, "POV+ immersive motion stopped. Other camera features remain active.");
+            return Vector3.Zero;
+        }
+    }
+
+    private Vector3 CalculateImmersiveOffset(
         GameCamera* camera,
         nint playerAddress,
         Vector3 logicalRoot,
@@ -725,13 +777,9 @@ internal sealed unsafe class ShoulderView : IDisposable
             valid = false;
         var mouseTurning = IsMouseTurningCamera();
 
-        BlmSignalSnapshot signal = default;
-        var hasSignals = false;
-        if (blmSignals != null)
-        {
-            signal = blmSignals.Update(frame, dt);
-            hasSignals = signal.ActorId == playerAddress;
-        }
+        var signal = actionSignals.Current;
+        var hasSignals = enabled && !suspended && mode == ImmersiveAlgorithmMode.BasePlusBlm &&
+            signal.ActorId == playerAddress && playerAddress != 0 && unchecked(frame - signal.Frame) <= 1;
 
         var actualZoom = ReadActualZoom(camera);
         var render = ((CameraBase*)camera)->SceneCamera.RenderCamera;
@@ -740,6 +788,9 @@ internal sealed unsafe class ShoulderView : IDisposable
             : ((Camera*)camera)->FoV;
         var blmSettings = Config.BuildBlmMotionSettings(shoulder);
 
+        gaitFrame = frame;
+        gaitActor = playerAddress;
+        gaitShoulder = shoulder;
         return immersiveRouter.UpdateBlm(
             frame: frame,
             actorId: valid ? headRoot.ActorId : playerAddress,
@@ -780,7 +831,11 @@ internal sealed unsafe class ShoulderView : IDisposable
     internal void Update()
     {
         if (saveDistanceAt <= Environment.TickCount64) SaveDistance();
-        if (Failed) return;
+        if (Failed)
+        {
+            actionSignals.Update(false, false);
+            return;
+        }
         try
         {
             bool checkWorld = ImmersiveCameraPolicy.ShouldWatchWorldReadiness(
@@ -796,6 +851,8 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (previewRequestedUntil > Environment.TickCount64) CapturePreviewLens(checkWorld);
             if (Config.ShoulderOnMount) UpdateMountSwitch();
             if (Config.ShoulderOnMove) UpdateMovementSwitch((float)Service.Framework.UpdateDelta.TotalSeconds);
+            try { UpdateActionSignals(); }
+            catch (Exception ex) { actionSignals.Fail(ex); }
             if (!cycle.Active)
             {
                 if (actor != 0) RestoreZoom();
@@ -931,8 +988,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                 }
                 if (thirdPersonImmersive)
                 {
-                    totalOffset += UpdateImmersiveOffset(camera, player.Address, player.Position,
-                        player.StatusFlags.HasFlag(StatusFlags.WeaponOut), shoulder: false);
+                    totalOffset += UpdateImmersiveOffset(camera, player, shoulder: false);
                 }
                 if (totalOffset != Vector3.Zero)
                     *position += ClearCameraPath(*position, totalOffset);
@@ -996,8 +1052,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             offset.Y += (1 - mountWeight) * walkHeightCorrection;
             if (ImmersiveCameraPolicy.ShouldRunShoulder(true, Config.ImmersiveShoulderEnabled, immersiveRouter.IsActive))
             {
-                offset += UpdateImmersiveOffset(camera, player.Address, player.Position,
-                    player.StatusFlags.HasFlag(StatusFlags.WeaponOut), shoulder: true);
+                offset += UpdateImmersiveOffset(camera, player, shoulder: true);
             }
             else
             {
@@ -1008,8 +1063,24 @@ internal sealed unsafe class ShoulderView : IDisposable
         catch (Exception ex) { Stop(ex); }
     }
 
-    internal BodyViewScope FlightView(GameCamera* camera, SceneCamera* scene)
+    internal BodyViewScope ThirdPersonView(GameCamera* camera, SceneCamera* scene)
     {
+        // Called only around UpdateRender. Never feed a stride rotation back into
+        // movement yaw, free look, collision checks, or the next frame's orbit.
+        var gait = immersiveRouter.GaitAngles;
+        if (gait != Vector2.Zero && camera == owner && !Failed && camera->mode == 1 &&
+            gaitShoulder == Active && gaitActor != 0 && !IsRiding() && InWorld() &&
+            Service.ObjectTable.LocalPlayer!.Address == gaitActor)
+        {
+            var frame = Framework.Instance();
+            var c = Service.Condition;
+            if (frame != null && unchecked(frame->FrameCounter - gaitFrame) <= 1 &&
+                !c[ConditionFlag.InFlight] && !c[ConditionFlag.Swimming] && !c[ConditionFlag.Diving])
+            {
+                var weight = gaitShoulder ? blend * perspective.ShoulderWeight : 1f;
+                return new BodyViewScope(scene, gait * weight);
+            }
+        }
         var orbit = flightFraming.Active ? flightOrbitOffset * perspective.ShoulderWeight : Vector3.Zero;
         var shift = RenderSway ? flightTranslation * perspective.ShoulderWeight : Vector3.Zero;
         var vibration = glideEffects.Vibration * (blend * perspective.ShoulderWeight);
@@ -1092,6 +1163,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void Suspend()
     {
+        actionSignals.Update(false, false);
         thirdPerson.Reset();
         ResetImmersiveMotion();
         cycle.SuspendMountDetection();
@@ -1117,6 +1189,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     public void Dispose()
     {
+        actionSignals.Dispose();
         finishPerspective?.Dispose();
         movementYaw?.Dispose();
         cameraUpdate.Dispose();

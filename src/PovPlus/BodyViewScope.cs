@@ -28,6 +28,43 @@ internal readonly unsafe struct BodyViewScope
         active = true;
     }
 
+    // Gait angles are radians in the current screen basis. Pitch first, then
+    // bank around the pitched sight line without translating the camera.
+    internal BodyViewScope(SceneCamera* camera, Vector2 gaitAngles)
+    {
+        if (camera == null || (camera->Flags & 1) == 0 || gaitAngles == Vector2.Zero ||
+            !float.IsFinite(gaitAngles.LengthSquared())) return;
+
+        var eye = (Vector3)camera->Position;
+        var look = (Vector3)camera->LookAtVector;
+        var up = (Vector3)camera->Vector_1;
+        var forward = look - eye;
+        var distanceSq = forward.LengthSquared();
+        var upSq = up.LengthSquared();
+        if (!float.IsFinite(distanceSq) || distanceSq < 1e-8f || !float.IsFinite(upSq) || upSq < 1e-8f) return;
+        var right = Vector3.Cross(Vector3.Normalize(forward), Vector3.Normalize(up));
+        if (right.LengthSquared() < 1e-8f) return;
+
+        if (gaitAngles.X != 0f)
+        {
+            var pitch = Quaternion.CreateFromAxisAngle(Vector3.Normalize(right), gaitAngles.X);
+            forward = Vector3.Transform(forward, pitch);
+            look = eye + forward;
+            up = Vector3.Transform(up, pitch);
+        }
+        if (gaitAngles.Y != 0f)
+            up = Vector3.Transform(up, Quaternion.CreateFromAxisAngle(Vector3.Normalize(forward), gaitAngles.Y));
+        if (!BodyPoseMath.Finite(look) || !BodyPoseMath.Finite(up)) return;
+
+        originalLook = camera->LookAtVector;
+        originalUp = camera->Vector_1;
+        appliedLook = look;
+        appliedUp = up;
+        camera->LookAtVector = appliedLook;
+        camera->Vector_1 = appliedUp;
+        active = true;
+    }
+
     internal BodyViewScope(SceneCamera* camera, Vector3 flightBank, Vector3 orbitOffset = default,
         Vector3 translation = default, Vector2 vibration = default)
     {

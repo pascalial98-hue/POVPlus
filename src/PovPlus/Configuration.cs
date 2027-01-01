@@ -128,6 +128,13 @@ public class Configuration : IPluginConfiguration
         ImmersiveThirdPersonEnabled = false;
         ImmersiveShoulderEnabled = false;
         ImmersiveMode = ImmersiveAlgorithmMode.BasePlusBlm;
+        ImmersiveAttenuateOnTurn = true;
+        ImmersiveAttenuateInCombat = true;
+        ResetImmersiveStyleDefaults();
+    }
+
+    internal void ResetImmersiveStyleDefaults()
+    {
         ImmersiveStyle = ImmersiveMotionStyle.Natural;
         ImmersiveThirdPersonStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
         ImmersiveShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
@@ -139,8 +146,6 @@ public class Configuration : IPluginConfiguration
         ImmersiveStrongShoulderStrength = ImmersiveMotionDefaults.DefaultStrengthPercent;
         ImmersiveStyleStrengthsInitialized = true;
         ImmersiveSoftnessMs = ImmersiveMotionDefaults.DefaultSoftnessMs;
-        ImmersiveAttenuateOnTurn = true;
-        ImmersiveAttenuateInCombat = true;
     }
 
     internal ImmersiveMotionSettings BuildImmersiveSettings(bool shoulder)

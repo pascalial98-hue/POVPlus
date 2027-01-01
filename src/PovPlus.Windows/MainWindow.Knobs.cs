@@ -26,6 +26,9 @@ public partial class MainWindow
             new("walk", "肩位与距离", "肩位", c => ref c.WalkingShoulder.Side, -1, 1, WalkingDefaults.Side, "%.2f m", 1),
             new("walk", "肩位与距离", "高度", c => ref c.WalkingShoulder.Height, -.6f, .8f, WalkingDefaults.Height, "%.2f m", 1),
             new("walk", "肩位与距离", "基础距离", c => ref c.WalkingShoulder.Distance, ShoulderZoom.SliderMin, ShoulderZoom.SliderMax, WalkingDefaults.Distance, "%.2f m", 1),
+            new("immersive", "步态与强度", "第三人称强度", c => ref c.ImmersiveThirdPersonStrength, ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent, "%.0f%%", 1),
+            new("immersive", "步态与强度", "越肩强度", c => ref c.ImmersiveShoulderStrength, ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent, "%.0f%%", 1),
+            new("immersive", "步态与强度", "响应柔和度", c => ref c.ImmersiveSoftnessMs, ImmersiveMotionDefaults.MinSoftnessMs, ImmersiveMotionDefaults.MaxSoftnessMs, ImmersiveMotionDefaults.DefaultSoftnessMs, "%.0f ms", 1),
             new("general", "视角切换", "视角切换过渡时间（秒）", c => ref c.PerspectiveTransitionSeconds, 0, ShoulderPerspectiveBlend.MaxDuration, ShoulderPerspectiveBlend.DefaultDuration, "%.2f s", 1),
             new("third", "第三人称电影镜头", "横移幅度", c => ref c.ThirdPersonLeadPercent, 0, ThirdPersonFraming.MaxPercent, ThirdPersonFraming.DefaultPercent, "%.1f%%", 1),
             new("third", "第三人称电影镜头", "回中时间", c => ref c.ThirdPersonReturnSeconds, ThirdPersonFraming.MinReturn, ThirdPersonFraming.MaxReturn, ThirdPersonFraming.DefaultReturn, "%.2f s", 1),
@@ -126,7 +129,7 @@ public partial class MainWindow
         ref float target = ref k.Target(Config);
         if (favorite)
         {
-            var text = SettingsUi.Text(ViewName(k.Scene)) + "  /  " + SettingsUi.Text(SceneName(k.Scene));
+            var text = SettingsUi.Text(ViewName(k.Scene)) + "  /  " + SettingsUi.Text(k.Scene == "immersive" ? k.Card : SceneName(k.Scene));
             ImGui.PushStyleColor(ImGuiCol.Text, SettingsTheme.Muted);
             if (ImGui.SmallButton(text + "###origin")) RequestScene(k.Scene, k.Card);
             ImGui.PopStyleColor();
@@ -142,7 +145,9 @@ public partial class MainWindow
             }
             ImGui.SameLine(0, SettingsUi.Xs);
         }
-        var capEnd = right - h - SettingsUi.Sm - (accessory == null ? 0 : h + SettingsUi.Xs);
+        var inline = !favorite && k.Scene == "immersive" && ImGui.GetContentRegionAvail().X > 22 * em;
+        var numberWidth = inline ? ImGui.GetContentRegionAvail().X * .54f : 0;
+        var capEnd = right - numberWidth - h - SettingsUi.Sm - (accessory == null ? 0 : h + SettingsUi.Xs);
         ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + Math.Max(2 * em, capEnd - ImGui.GetCursorScreenPos().X));
         SettingsUi.Label(k.Key, favorite ? null : hoverDemo);
         ImGui.PopTextWrapPos();
@@ -166,6 +171,7 @@ public partial class MainWindow
         }
         else
         {
+            if (inline) SettingsUi.SameLineAt(right - h - SettingsUi.Sm - numberWidth);
             float lo = k.Low, hi = k.High;
             if (k.Scene == "walk" && k.Key == "基础距离")
                 (lo, hi) = ShoulderZoom.Range(Config.WalkingShoulder.MinDistance, Config.WalkingShoulder.MaxDistance);
@@ -173,12 +179,13 @@ public partial class MainWindow
             var reset = Math.Clamp(k.Reset, lo, hi);
             ImGui.BeginDisabled(hi <= lo);
             if (SettingsUi.Number(k.Key, ref edited, lo * k.Scale, hi * k.Scale, reset * k.Scale, k.Format,
-                ImGui.GetContentRegionAvail().X, favorite ? null : hoverDemo))
+                inline ? numberWidth : ImGui.GetContentRegionAvail().X, favorite ? null : hoverDemo))
             {
                 var next = edited == reset * k.Scale ? reset : Math.Clamp(edited / k.Scale, lo, hi);
                 if (k.Key == "基础距离")
                     (k.Mounted ? Config.Mounts.Current.MountedShoulder : Config.WalkingShoulder).SetBaseDistance(next, k.Mounted);
                 else target = next;
+                if (k.Scene == "immersive" && k.Key != "响应柔和度") Config.SyncCurrentImmersiveStyleStrengths();
                 Config.Save();
             }
             ImGui.EndDisabled();
