@@ -47,6 +47,7 @@ internal sealed class ShoulderRig
     private Vector3 previous, filteredTarget, lag, travelVelocity;
     private float previousYaw;
     private bool sampled;
+    internal float LagLength => lag.Length();
 
     internal static float Bound(float value, float min, float max, float fallback) =>
         float.IsFinite(value) ? Math.Clamp(value, min, max) : fallback;

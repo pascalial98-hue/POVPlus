@@ -4,8 +4,12 @@ using Dalamud.Bindings.ImGui;
 
 namespace PovPlus.Windows;
 
-internal enum DemoGroup { None, Offset, Framing, Combat, Lean, Limits, Follow, Motion, Speed, Flight, Glide, BodyPose, FlightFraming, ThirdPerson }
-internal enum DemoPart { All, X, Y, Z, Roll, Range, Up, Down, Zone, ForwardAngle, SideAngle, Sensitivity, Lag, Distance, Vertical, Inertia, Recovery, Enter, Exit, Weather, Sway, Fov, EnterDelay, ExitDelay }
+internal enum DemoGroup { None, Offset, Framing, Combat, Lean, Limits, Follow, Motion, Speed, Flight, Glide, BodyPose, FlightFraming, ThirdPerson, Immersive }
+internal enum DemoPart
+{
+    All, X, Y, Z, Roll, Range, Up, Down, Zone, ForwardAngle, SideAngle, Sensitivity, Lag, Distance, Vertical, Inertia, Recovery, Enter, Exit, Weather, Sway, Fov, EnterDelay, ExitDelay,
+    ImmersiveThirdPerson, ImmersiveShoulder, ImmersiveSkills, ImmersiveStyle, ImmersiveSoftness, ImmersiveTurn, ImmersiveCombat
+}
 
 // Each settings window owns one clock. An item must be hovered in consecutive
 // frames; moving from a label to its own readout keeps the same demonstration.
@@ -83,6 +87,20 @@ internal sealed class HoverDemo
             copy = "金色相机沿选中的方向移动，淡色圆环标出默认位置。";
         if (hoveredGroup == DemoGroup.Offset && DemoCanvas.OffsetIsZero(DemoCanvas.EyeOffsets(config, draftOffsets), part) && config.HoverDemosEnabled)
             copy = "当前偏移为零。十字以原位为中心往返，淡色十字标出默认眼位。";
+        if (hoveredGroup == DemoGroup.Immersive)
+            copy = part switch
+            {
+                DemoPart.ImmersiveThirdPerson => "普通第三人称下随步伐与落地缓冲轻移镜头。淡色框为自然 100% 参考，金色框随当前风格与强度实时变化。",
+                DemoPart.ImmersiveShoulder => "越肩视角下采用更克制的镜头律动，保留脚步与动作重量感，同时避免准星漂移或遮挡目标。",
+                DemoPart.ImmersiveSkills => "开启后，技能蓄势、释放与收势会叠加金色光环所示的镜头冲击；关闭时仅保留柔和的基础步态与呼吸。",
+                DemoPart.ImmersiveStyle => "淡色框为自然风格参考，金色框实时对比当前档位（轻柔、自然、强烈）的律动幅度。",
+                DemoPart.ImmersiveSoftness => "淡色曲线为默认 140 ms 参考，金色曲线与画框实时展示当前响应柔和度。数值越小越利落，越大越平滑。",
+                DemoPart.ImmersiveTurn => "主动转镜时，开启减弱会将金色位移幅度从淡色全幅收束至约 45%，避免扫转镜头发晃。",
+                DemoPart.ImmersiveCombat => "进入战斗时，开启减弱会让金色画框相对淡色脱战参考更平稳收敛，保证锁定目标时的视野稳定。",
+                _ => string.IsNullOrEmpty(copy)
+                    ? "左格演示步态与落地缓冲，右格演示技能镜头反馈。淡色框为默认参考，金色框随当前参数实时变化。"
+                    : copy
+            };
         var text = SettingsUi.Both(copy);
         // Measure against the parent window, including wrapped bilingual copy.
         var gap = ImGui.GetStyle().ItemSpacing.Y;
@@ -154,6 +172,13 @@ internal sealed class HoverDemo
         "构图过渡时间" => DemoPart.Recovery,
         "天气额外晃动强度" => DemoPart.Weather,
         "滑翔额外视场角" => DemoPart.Fov,
+        "普通第三人称" or "第三人称强度" => DemoPart.ImmersiveThirdPerson,
+        "越肩视角" or "越肩强度" => DemoPart.ImmersiveShoulder,
+        "叠加技能镜头反馈" => DemoPart.ImmersiveSkills,
+        "运动风格" => DemoPart.ImmersiveStyle,
+        "响应柔和度" => DemoPart.ImmersiveSoftness,
+        "主动转镜时减弱" => DemoPart.ImmersiveTurn,
+        "战斗时减弱" => DemoPart.ImmersiveCombat,
         _ => DemoPart.All
     };
 }

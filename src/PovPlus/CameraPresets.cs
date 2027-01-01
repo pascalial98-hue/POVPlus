@@ -49,6 +49,15 @@ internal static class CameraPresets
             nameof(Configuration.ShoulderOnMount), nameof(Configuration.PerspectiveTransitionSeconds),
             nameof(Configuration.ThirdPersonFramingEnabled), nameof(Configuration.ThirdPersonLeadPercent),
             nameof(Configuration.ThirdPersonReturnSeconds),
+            nameof(Configuration.ImmersiveThirdPersonEnabled), nameof(Configuration.ImmersiveShoulderEnabled),
+            nameof(Configuration.ImmersiveMode),
+            nameof(Configuration.ImmersiveStyle), nameof(Configuration.ImmersiveThirdPersonStrength),
+            nameof(Configuration.ImmersiveShoulderStrength),
+            nameof(Configuration.ImmersiveGentleThirdPersonStrength), nameof(Configuration.ImmersiveGentleShoulderStrength),
+            nameof(Configuration.ImmersiveNaturalThirdPersonStrength), nameof(Configuration.ImmersiveNaturalShoulderStrength),
+            nameof(Configuration.ImmersiveStrongThirdPersonStrength), nameof(Configuration.ImmersiveStrongShoulderStrength),
+            nameof(Configuration.ImmersiveSoftnessMs),
+            nameof(Configuration.ImmersiveAttenuateOnTurn), nameof(Configuration.ImmersiveAttenuateInCombat),
             nameof(Configuration.ShoulderSide), nameof(Configuration.ShoulderHeight), nameof(Configuration.ShoulderDistance),
             nameof(Configuration.ShoulderMinDistance), nameof(Configuration.ShoulderMaxDistance), nameof(Configuration.ShoulderSpeedZoomEnabled),
             nameof(Configuration.ShoulderSpeedZoomDistance), nameof(Configuration.ShoulderSpeedZoomEnterSeconds),
@@ -89,21 +98,34 @@ internal static class CameraPresets
         using var reader = Normalize(settings).CreateReader();
         Serializer().Populate(reader, target);
         target.Mounts.Refresh();
+        target.ImmersiveStyleStrengthsInitialized = true;
+        target.EnsureImmersiveStyleStrengthsInitialized();
     }
 
     private static JObject Normalize(JObject settings)
     {
+        var cloned = false;
         if (settings["ShoulderEntryTime"] is { } legacyTime)
         {
             if (legacyTime.Type is not (JTokenType.Integer or JTokenType.Float) || !float.IsFinite(legacyTime.Value<float>()))
                 throw new InvalidDataException("Invalid camera settings.");
             settings = (JObject)settings.DeepClone();
+            cloned = true;
             settings.Remove("ShoulderEntryTime");
             settings[nameof(Configuration.PerspectiveTransitionSeconds)] ??=
                 legacyTime.Value<float>() == 0 ? 0 : ShoulderPerspectiveBlend.DefaultDuration;
         }
+        var strippedLegacyJobStyle = false;
+        if (settings["ImmersiveBlmJobStyle"] is { } legacyJobStyle)
+        {
+            if (legacyJobStyle.Type != JTokenType.Boolean)
+                throw new InvalidDataException("Invalid camera settings.");
+            if (!cloned) settings = (JObject)settings.DeepClone();
+            settings.Remove("ImmersiveBlmJobStyle");
+            strippedLegacyJobStyle = true;
+        }
         var defaults = Capture(new Configuration());
-        if (!settings.HasValues || !MatchesShape(settings, defaults))
+        if ((!settings.HasValues && !strippedLegacyJobStyle) || !MatchesShape(settings, defaults))
             throw new InvalidDataException("Invalid camera settings.");
         var config = settings.ToObject<Configuration>(Serializer())!;
         config.SETTINGS_CameraOffsetX = CalibrationState.Offset(config.SETTINGS_CameraOffsetX);
@@ -120,6 +142,33 @@ internal static class CameraPresets
         config.ThirdPersonLeadPercent = ShoulderRig.Bound(config.ThirdPersonLeadPercent, 0, ThirdPersonFraming.MaxPercent, ThirdPersonFraming.DefaultPercent);
         config.ThirdPersonReturnSeconds = ShoulderRig.Bound(config.ThirdPersonReturnSeconds, ThirdPersonFraming.MinReturn,
             ThirdPersonFraming.MaxReturn, ThirdPersonFraming.DefaultReturn);
+        config.ImmersiveMode = ImmersiveMotionRouter.NormalizeMode(config.ImmersiveMode);
+        config.ImmersiveStyle = Configuration.NormalizeImmersiveStyle(config.ImmersiveStyle);
+        config.ImmersiveThirdPersonStrength = ShoulderRig.Bound(config.ImmersiveThirdPersonStrength,
+            ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent);
+        config.ImmersiveShoulderStrength = ShoulderRig.Bound(config.ImmersiveShoulderStrength,
+            ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent);
+        config.ImmersiveGentleThirdPersonStrength = ShoulderRig.Bound(config.ImmersiveGentleThirdPersonStrength,
+            ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent);
+        config.ImmersiveGentleShoulderStrength = ShoulderRig.Bound(config.ImmersiveGentleShoulderStrength,
+            ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent);
+        config.ImmersiveNaturalThirdPersonStrength = ShoulderRig.Bound(config.ImmersiveNaturalThirdPersonStrength,
+            ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent);
+        config.ImmersiveNaturalShoulderStrength = ShoulderRig.Bound(config.ImmersiveNaturalShoulderStrength,
+            ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent);
+        config.ImmersiveStrongThirdPersonStrength = ShoulderRig.Bound(config.ImmersiveStrongThirdPersonStrength,
+            ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent);
+        config.ImmersiveStrongShoulderStrength = ShoulderRig.Bound(config.ImmersiveStrongShoulderStrength,
+            ImmersiveMotionDefaults.MinStrengthPercent, ImmersiveMotionDefaults.MaxStrengthPercent, ImmersiveMotionDefaults.DefaultStrengthPercent);
+        var (tpSlotKey, shSlotKey) = StyleStrengthKeys(config.ImmersiveStyle);
+        var (slotTp, slotSh) = config.GetImmersiveStyleStrengths(config.ImmersiveStyle);
+        if (settings[tpSlotKey] != null) config.ImmersiveThirdPersonStrength = slotTp;
+        else slotTp = config.ImmersiveThirdPersonStrength;
+        if (settings[shSlotKey] != null) config.ImmersiveShoulderStrength = slotSh;
+        else slotSh = config.ImmersiveShoulderStrength;
+        config.SetImmersiveStyleStrengths(config.ImmersiveStyle, slotTp, slotSh);
+        config.ImmersiveSoftnessMs = ShoulderRig.Bound(config.ImmersiveSoftnessMs,
+            ImmersiveMotionDefaults.MinSoftnessMs, ImmersiveMotionDefaults.MaxSoftnessMs, ImmersiveMotionDefaults.DefaultSoftnessMs);
         config.ShoulderFlightHorizontalPercent = Math.Clamp(config.ShoulderFlightHorizontalPercent, 0, ShoulderFlightFraming.MaxPercent);
         config.ShoulderFlightVerticalPercent = Math.Clamp(config.ShoulderFlightVerticalPercent, 0, ShoulderFlightFraming.MaxPercent);
         config.ShoulderFlightFramingSeconds = Math.Clamp(config.ShoulderFlightFramingSeconds, ShoulderFlightFraming.MinSeconds, ShoulderFlightFraming.MaxSeconds);
@@ -131,6 +180,14 @@ internal static class CameraPresets
         config.Settings_RollSmoothing = Math.Clamp(config.Settings_RollSmoothing, 0, 100);
         return Capture(config);
     }
+
+    private static (string ThirdPersonKey, string ShoulderKey) StyleStrengthKeys(ImmersiveMotionStyle style) =>
+        Configuration.NormalizeImmersiveStyle(style) switch
+        {
+            ImmersiveMotionStyle.Gentle => (nameof(Configuration.ImmersiveGentleThirdPersonStrength), nameof(Configuration.ImmersiveGentleShoulderStrength)),
+            ImmersiveMotionStyle.Strong => (nameof(Configuration.ImmersiveStrongThirdPersonStrength), nameof(Configuration.ImmersiveStrongShoulderStrength)),
+            _ => (nameof(Configuration.ImmersiveNaturalThirdPersonStrength), nameof(Configuration.ImmersiveNaturalShoulderStrength)),
+        };
 
     private static bool MatchesShape(JObject settings, JObject defaults)
     {

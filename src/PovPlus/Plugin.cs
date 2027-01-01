@@ -19,6 +19,7 @@ namespace PovPlus;
 public class Plugin : IDalamudPlugin, IDisposable
 {
 	private const string CommandName = "/pov";
+	private const string CommandHelpKey = "打开 POV+ Enhanced 设置；/pov toggle 切换启用状态；/pov immersive [on|off] 开关沉浸式镜头";
 
 	internal static Plugin P;
 
@@ -27,6 +28,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 	private TickManager tickManager = new TickManager();
     private readonly DeferredInitialization initialization = new();
     internal ShoulderView? Shoulder { get; private set; }
+    internal BlmSignalCollector? BlmSignals { get; private set; }
     private readonly GlideEdgeBlur glideBlur = new();
     private readonly ShoulderCycle shoulderCycle = new();
     private bool shoulderUnavailable;
@@ -73,6 +75,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 		pluginInterface.Create<DalamudApi>(Array.Empty<object>());
 		var savedConfiguration = Service.PluginInterface.GetPluginConfig() as Configuration;
         Configuration = savedConfiguration ?? new Configuration();
+        Configuration.EnsureImmersiveStyleStrengthsInitialized();
         if (Configuration.HasSeenCalibrationGuide == null)
         {
             Configuration.HasSeenCalibrationGuide = CalibrationState.ResolveSeen(null, savedConfiguration != null);
@@ -82,7 +85,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 		WindowSystem.AddWindow(MainWindow);
 		povCommand = new CommandInfo(OnCommand)
 		{
-			HelpMessage = L.T("打开 POV+ Enhanced 设置；/pov toggle 切换启用状态")
+			HelpMessage = L.T(CommandHelpKey)
 		};
         Service.CommandManager.AddHandler("/pov", povCommand);
         Service.PluginInterface.LanguageChanged += OnLanguageChanged;
@@ -146,6 +149,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         headVisibility?.Restore();
         TrackMount();
         UpdateCalibration();
+        BlmSignals?.Update();
         UpdateShoulder();
         glideBlur.ReleaseIfIdle(Shoulder?.GlideBlur ?? 0);
 		tickManager.TickUpdate();
@@ -204,6 +208,8 @@ public class Plugin : IDalamudPlugin, IDisposable
         Shoulder?.Dispose();
         Shoulder = null;
         shoulderUnavailable = false;
+        BlmSignals?.Dispose();
+        BlmSignals = null;
         nearObjects?.Dispose();
         nearObjects = null;
         nearObjectsUnavailable = false;
@@ -229,31 +235,51 @@ public class Plugin : IDalamudPlugin, IDisposable
     {
         Configuration.Mounts.Select(false, 0);
         MainWindow.EndCalibration(false);
+        BlmSignals?.Reset();
         shoulderCycle.Reset();
     }
 
     private void OnTerritoryChanged(uint territory)
     {
         MainWindow.EndCalibration(false);
+        BlmSignals?.Reset();
         Shoulder?.Suspend();
     }
 
 	private void OnCommand(string command, string args)
 	{
-		string text = args.ToLowerInvariant();
-		string text2 = text;
-		if (text2 == null || text2.Length != 0)
-		{
-			if (text2 == "toggle")
-			{
-				P.Configuration.Setting_ModEnabled = !P.Configuration.Setting_ModEnabled;
-                Configuration.Save();
-			}
-		}
-		else
+		var parts = (args ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		if (parts.Length == 0)
 		{
 			ToggleConfigUi();
+			return;
 		}
+		switch (parts[0].ToLowerInvariant())
+		{
+			case "toggle" when parts.Length == 1:
+				Configuration.Setting_ModEnabled = !Configuration.Setting_ModEnabled;
+				Configuration.Save();
+				break;
+			case "immersive":
+			{
+				var arg = parts.Length > 1 ? parts[1].ToLowerInvariant() : "";
+				if (parts.Length > 2 || arg is not ("" or "on" or "off")) break;
+				var enable = arg == "on" ||
+					(arg == "" && !(Configuration.ImmersiveThirdPersonEnabled || Configuration.ImmersiveShoulderEnabled));
+				Configuration.ImmersiveThirdPersonEnabled = enable;
+				Configuration.ImmersiveShoulderEnabled = enable;
+				Configuration.Save();
+				PrintChat(enable
+					? L.T("已开启沉浸式镜头（普通第三人称与越肩视角）。", inline: true)
+					: L.T("已关闭沉浸式镜头（普通第三人称与越肩视角）。", inline: true));
+				break;
+			}
+		}
+	}
+
+	private static void PrintChat(string message)
+	{
+		DalamudApi.ChatGui?.Print($"[POV+ Enhanced] {message}");
 	}
 
 	public void ToggleConfigUi()
@@ -275,7 +301,7 @@ public class Plugin : IDalamudPlugin, IDisposable
     private void OnLanguageChanged(string language) => RefreshLanguage();
     internal void RefreshLanguage()
     {
-        if (povCommand != null) povCommand.HelpMessage = L.T("打开 POV+ Enhanced 设置；/pov toggle 切换启用状态");
+        if (povCommand != null) povCommand.HelpMessage = L.T(CommandHelpKey);
     }
 
 	public void ToggleMainUi()
@@ -359,7 +385,7 @@ public class Plugin : IDalamudPlugin, IDisposable
         }
         if (Shoulder == null && !shoulderUnavailable)
         {
-            try { Shoulder = new ShoulderView(Hypostasis.Game.Common.CameraManager->worldCamera, shoulderCycle); }
+            try { Shoulder = new ShoulderView(Hypostasis.Game.Common.CameraManager->worldCamera, shoulderCycle, BlmSignals); }
             catch (Exception ex)
             {
                 shoulderUnavailable = true;
@@ -391,7 +417,24 @@ public class Plugin : IDalamudPlugin, IDisposable
             CameraBase.MemberFunctionPointers.ShouldDrawGameObject, ShouldDrawGameObjectDetour);
         try { headVisibility = new FirstPersonHeadVisibility(); }
         catch (Exception ex) { Service.Log.Error(ex, "POV+ could not initialize head hiding."); }
+        try { BlmSignals = new BlmSignalCollector(); }
+        catch (Exception ex) { Service.Log.Warning(ex, "POV+ could not initialize immersive action signal collector."); }
         Service.Log.Information("POV+ runtime initialized after player/model and world camera became ready.");
+    }
+
+    internal unsafe bool TryCameraHeadTransform(hkaPose* pose, int index, out hkQsTransformf transform)
+    {
+        transform = default;
+        if (pose == null || index < 0) return false;
+        if (headVisibility != null && headVisibility.TryGetOriginal(pose, index, out var original))
+        {
+            transform = original;
+            return true;
+        }
+        var ptr = pose->AccessBoneModelSpace(index, hkaPose.PropagateOrNot.DontPropagate);
+        if (ptr == null) return false;
+        transform = *ptr;
+        return true;
     }
 
     internal unsafe hkQsTransformf CameraHeadTransform(hkaPose* pose, int index)

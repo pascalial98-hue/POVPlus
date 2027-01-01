@@ -44,6 +44,9 @@ For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dala
 - **第三人称**　在「第三人称」页开启「第三人称电影镜头」。镜头向转弯方向轻移，直行或停步后回中。默认关闭，横移幅度默认 5%，回中时间默认 0.70 秒。<br>
   **Third person**　Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds.
 
+- **沉浸式镜头**　在「通用 → 沉浸式镜头」中开启（普通第三人称与越肩视角均默认关闭）。为镜头目标点叠加轻柔的基础动作、落地缓冲与可选的全战斗职业 PvE 技能镜头反馈，提供悬停动态演示；不接管镜头旋转或视场角，且开启旧版第三人称视点绑定时普通第三人称自动让位。<br>
+  **Immersive camera**　Enable Immersive camera under General → Immersive camera (off by default for both standard third-person and shoulder views). Layers subtle base movement, landing recovery, and optional all-combat-job PvE skill camera feedback onto the camera target with animated hover demos. It never takes over camera rotation or FOV, and yields automatically in standard third person when legacy third-person binding is enabled.
+
 - **视角切换**　在「通用 → 视角切换」将越肩加入循环后，用游戏原有切换键依次切换第三人称、越肩和第一人称。三种视角共用切换时长，默认 1.20 秒。进入第一人称时绕到脸前，退出时先抬过头顶再后移。<br>
   **Perspective switching**　In General → Perspective switching, include shoulder view in the cycle to use the game’s perspective key for third person, shoulder view and first person. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head.
 
@@ -110,8 +113,8 @@ Requires XIVLauncherCN with Dalamud enabled.
 5. 按首次引导，将青色视点标记调到两眼之间的鼻梁表面；从正面和侧面各确认一次，保存后用游戏原有方式进入第一人称。<br>
    Follow the calibration guide: align the cyan marker to the surface of the nose bridge between the eyes, checking from both front and side. Save, then enter first person with the normal game controls.
 
-/pov 打开设置；/pov toggle 切换启用状态。<br>
-/pov opens settings. /pov toggle enables or disables the plugin.
+/pov 打开设置；/pov toggle 切换启用状态；/pov immersive [on|off] 开关沉浸式镜头。<br>
+/pov opens settings. /pov toggle enables or disables the plugin. /pov immersive [on|off] toggles immersive camera.
 
 已经添加本仓库的用户直接在安装器更新即可，已有设置保留。从原版或开发测试版迁移时，先停用旧插件及旧仓库/开发入口，保留 PovPlus 配置，不要同时加载两份。<br>
 Already using this repository? Update through the installer; your settings are retained. If switching from the original POV+ or a development build, disable that copy and its old repository/development entry first. Keep your PovPlus configuration; do not load two copies together.

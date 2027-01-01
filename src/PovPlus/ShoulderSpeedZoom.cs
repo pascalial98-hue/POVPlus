@@ -10,11 +10,13 @@ internal sealed class ShoulderSpeedZoom
     private const float DeadZone = 0.5f;
     private readonly CameraTravelSpeed travel = new();
     internal float Offset { get; private set; }
+    internal float Rate { get; private set; }
 
     internal void Reset()
     {
         travel.Reset();
         Offset = 0;
+        Rate = 0;
     }
 
     private static float DistanceFraction(float speed, bool riding)
@@ -44,7 +46,10 @@ internal sealed class ShoulderSpeedZoom
             : ShoulderRig.Bound(profile.SpeedZoomExitSeconds, 0, MaxSeconds, DefaultExitSeconds);
         // Use the time to settle about 95% towards a fixed target. The defaults
         // preserve the previous 0.20s and 0.42s time constants.
+        var previous = Offset;
         Offset = seconds == 0 ? target : float.Lerp(Offset, target, 1 - MathF.Exp(-3 * dt / seconds));
         if (target == 0 && Offset < 0.0001f) Offset = 0;
+        var rate = (Offset - previous) / dt;
+        Rate = float.IsFinite(rate) ? rate : 0f;
     }
 }
