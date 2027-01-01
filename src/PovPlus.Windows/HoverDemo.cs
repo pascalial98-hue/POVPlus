@@ -74,7 +74,7 @@ internal sealed class HoverDemo
         if (reading != null) label += "   " + reading;
         var copy = hoveredHelp;
         if (hoveredGroup == DemoGroup.ThirdPerson && part == DemoPart.X)
-            copy = "按画面宽度设置最大横移幅度。侧移时轻微偏移，急转时更明显。";
+            copy = "按画面宽度设置最大横移幅度。侧移时轻微偏移，急转时更明显。拉远镜头后横移逐渐减弱。";
         if (hoveredGroup == DemoGroup.FlightFraming)
             copy = hoveredKey switch
             {
@@ -90,7 +90,7 @@ internal sealed class HoverDemo
         if (hoveredGroup == DemoGroup.Immersive)
             copy = part switch
             {
-                DemoPart.ImmersiveThirdPerson => "脚步带动镜头起伏、俯仰和侧倾。淡色框为自然 100% 参考，金色框随风格与强度变化。",
+                DemoPart.ImmersiveThirdPerson => "脚步带动镜头起伏、俯仰和侧倾，拉远镜头后逐渐减弱。淡色框为自然 100% 参考，金色框随风格与强度变化。",
                 DemoPart.ImmersiveShoulder => "步行越肩时，俯仰跟随头部起伏，侧倾跟随左右摆动。骑乘时沿用坐骑镜头设置。",
                 DemoPart.ImmersiveSkills => "金色光环表示普攻与技能带来的镜头反馈。关闭后，呼吸、走跑和落地效果仍会保留。",
                 DemoPart.ImmersiveStyle => "淡色框为自然风格参考，金色框实时对比当前档位（轻柔、自然、强烈）的律动幅度。",

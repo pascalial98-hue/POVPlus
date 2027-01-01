@@ -1,5 +1,13 @@
 # Changelog / 更新记录
 
+## 2.1.2.0 — 2027-01-01
+
+- 普通第三人称下，镜头拉得越远，转弯时电影镜头的横移幅度就越小。沉浸式镜头的起伏、俯仰、侧倾和动作反馈也会同步减弱。<br>
+  In standard third person, the camera pans less into turns as you zoom out. Immersive Camera also reduces bob, pitch, roll and motion from actions.
+
+- 6 米内保留原有强度，11 米时约为原来的 50%，20 米时约为 11%。拉近镜头就会平滑恢复，无需调整设置或预设。第一人称和越肩视角保持原样。<br>
+  Motion stays unchanged within 6 m, then tapers to about 50% of its previous strength at 11 m and 11% at 20 m. Zoom back in to restore it smoothly. No settings or preset changes are needed. First-person and shoulder views are unchanged.
+
 ## 2.1.1.0 — 2027-01-01
 
 本次更新加入五项可选操作，保留原有默认行为。<br>

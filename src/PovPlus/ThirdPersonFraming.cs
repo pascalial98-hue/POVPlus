@@ -9,6 +9,18 @@ internal sealed class ThirdPersonFraming
 {
     internal const float DefaultPercent = 5f, MaxPercent = 10f;
     internal const float DefaultReturn = 0.7f, MinReturn = 0.2f, MaxReturn = 1.6f;
+    internal const float ReferenceDepthMeters = 6f;
+    private const float HalfStrengthBeyondReferenceMeters = 5f;
+
+    // Both third-person effects compensate for zoom in screen space. Keep that
+    // near the character, then ease out with a flat tangent and no far cutoff.
+    internal static float DistanceWeight(float distance)
+    {
+        if (!float.IsFinite(distance) || distance <= ReferenceDepthMeters) return 1f;
+        var extra = (distance - ReferenceDepthMeters) / HalfStrengthBeyondReferenceMeters;
+        return 1f / (1f + extra * extra);
+    }
+
     private nint actor;
     private bool mounted;
     private Vector2 previous, segment, heading, lastRight;
@@ -125,7 +137,8 @@ internal sealed class ThirdPersonFraming
         if (actor != player || lead == 0 || !float.IsFinite(yaw) || !float.IsFinite(distance) ||
             distance <= 0.3f || !float.IsFinite(fov) || !float.IsFinite(aspect)) return default;
         var width = 2 * distance * MathF.Tan(0.5f * Math.Clamp(fov, 0.1f, 2.8f)) * Math.Clamp(aspect, 0.5f, 4f);
-        var pan = Math.Clamp(lead * width, -2f, 2f) * CameraTravelSpeed.SmoothRamp(distance, 0.3f, 1.2f);
+        var pan = Math.Clamp(lead * width, -2f, 2f) * CameraTravelSpeed.SmoothRamp(distance, 0.3f, 1.2f)
+                  * DistanceWeight(distance);
         return new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw)) * pan;
     }
 }

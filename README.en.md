@@ -6,9 +6,9 @@
 
 See your body and mount in first person and tune your camera for travel, combat and flight.
 
-The new first-person mouse and mounted camera options preserve your existing controls by default.
+In standard third person, cinematic panning and Immersive Camera movement, pitch and roll now ease off as you zoom out. Both effects keep their full strength up to 6 m, then taper to about 50% at 11 m and 11% at 20 m. Shoulder view is unchanged.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **2.1.1**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **2.1.2**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 

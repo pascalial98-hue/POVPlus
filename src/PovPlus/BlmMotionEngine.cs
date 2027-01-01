@@ -9,7 +9,7 @@ namespace PovPlus;
 // rotation (radians). Never reads or writes the game's camera itself.
 internal sealed class BlmMotionEngine
 {
-    internal const float ThirdPersonReferenceDepthMeters = 6.0f;
+    internal const float ThirdPersonReferenceDepthMeters = ThirdPersonFraming.ReferenceDepthMeters;
     internal const float ShoulderReferenceDepthMeters = 3.07f;
     internal const float MinScreenScale = 0.45f;
     internal const float MaxScreenScale = 2.50f;

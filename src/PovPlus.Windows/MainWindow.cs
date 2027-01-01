@@ -136,7 +136,7 @@ public partial class MainWindow : Window, IDisposable
     {
         Card("第三人称电影镜头", () =>
         {
-            Tune("横移幅度", help: "按画面宽度设置最大横移幅度。侧移时轻微偏移，急转时更明显。");
+            Tune("横移幅度", help: "按画面宽度设置最大横移幅度。侧移时轻微偏移，急转时更明显。拉远镜头后横移逐渐减弱。");
             Tune("回中时间");
         }, () =>
         {

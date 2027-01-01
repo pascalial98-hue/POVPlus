@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 2.1.1** · [English only](README.en.md)
+**中文 / English · 2.1.2** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服镜头插件。低头看见自己的身体和坐骑，分别为步行、战斗和飞行调整镜头。<br>
 A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
@@ -10,8 +10,8 @@ A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and
 适用于国服和 Dalamud API 15。编译基线为国服 2026.11.25.0000.0000 和 Dalamud 15.0.5.0。国际服尚未验证。<br>
 For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
 
-新增的第一人称鼠标和骑乘越肩选项默认保留原有操作方式。<br>
-The new first-person mouse and mounted camera options preserve your existing controls by default.
+在普通第三人称下拉远镜头，电影镜头的横移和沉浸式镜头的位移、俯仰与侧倾都会逐渐减弱。6 米内强度不变，11 米时保留约 50%，20 米时保留约 11%。越肩视角不受影响。<br>
+In standard third person, cinematic panning and Immersive Camera movement, pitch and roll now ease off as you zoom out. Both effects keep their full strength up to 6 m, then taper to about 50% at 11 m and 11% at 20 m. Shoulder view is unchanged.
 
 ## 沉浸式镜头 / Immersive Camera
 

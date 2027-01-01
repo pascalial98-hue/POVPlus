@@ -115,6 +115,7 @@ internal static class BlmMotionEngineTests
         TestBaseBreatheDrawAndHoldZeroRebound();
         TestBaseGaitDirectionsSpeedTiersAnd3HzPhaseLag();
         TestWalkingGaitAnglesAndGain();
+        TestThirdPersonZoomResponse();
         TestBaseChangeStartStopReversalAndInPlaceTurn();
         TestBaseJumpTakeoffMidAirWithdrawAndLandingScaling();
 
@@ -463,6 +464,55 @@ internal static class BlmMotionEngineTests
             $"Strafing redistributes feedback toward lateral X and away from Z (fwd={fwd}, strafeL={strafeL})");
         Check(NearVec(strafeL, strafeR, 1e-4f),
             $"Left and right strafe are symmetric (L={strafeL}, R={strafeR})");
+    }
+
+    private static void TestThirdPersonZoomResponse()
+    {
+        const float dt = 1f / 60f;
+        var settings = DefaultSettings();
+        foreach (var shoulder in new[] { false, true })
+        {
+            var router = new ImmersiveMotionRouter();
+            var reference = new BlmMotionEngine();
+            uint frame = 0;
+            foreach (var (zoom, gain) in new[] { (6f, 1f), (11f, .5f), (20f, 25f / 221f), (4f, 1f) })
+            {
+                var expected = shoulder ? 1f : gain;
+                var peakAngles = Vector2.Zero;
+                float peakMotion = 0;
+                for (uint i = 1; i <= 120; ++i)
+                {
+                    ++frame;
+                    var phase = frame * dt * 2 * MathF.PI;
+                    var root = new Vector3(0, 0, 2.35f * frame * dt);
+                    var head = new Vector3(.006f * MathF.Sin(phase), 1.6f + .01f * MathF.Sin(2 * phase), 0);
+                    var ev = frame == 270
+                        ? new BlmActionEvent(1, 16507, BlmSkillFamily.Heavy, BlmActionEventKind.InstantCast, 0f, 0f)
+                        : BlmActionEvent.None;
+                    var sample = MakeSample(frame, root, head, shoulder, actualZoom: zoom, latestEvent: ev);
+                    var raw = reference.Update(sample, settings, shoulder, dt);
+                    Vector3 Step() => router.UpdateBlm(frame, 1, 10, root, root, sample.HeadWorld,
+                        0, 0, 0, sample.CameraPitch, sample.ActualZoom, RefFovRad, 0, 0,
+                        mouseTurnDragging: false, valid: true, inCombat: false, isJumping: false,
+                        isMountedOrFlying: false, isSwimming: false, isWeaponDrawn: false,
+                        isCombatJobPve: true, isBlackMage: true, suspended: false, enabled: true,
+                        castingActive: false, castingActionId: 0, castingFamily: default,
+                        castFraction: 0, castTotalSeconds: 0, latestEvent: ev,
+                        settings: settings, shoulder: shoulder, deltaTime: dt);
+                    var offset = Step();
+                    var angles = router.GaitAngles;
+                    Check(NearVec(offset, raw * expected, 1e-7f) &&
+                          Vector2.Distance(angles, reference.GaitAngles * expected) < 1e-7f,
+                        $"Third-person distance scales displacement, pitch and roll once (shoulder={shoulder}, frame={frame})");
+                    Check(Step() == offset && router.GaitAngles == angles, "Repeated render passes preserve the same zoom weight");
+                    peakAngles = Vector2.Max(peakAngles, Vector2.Abs(angles));
+                    peakMotion = Math.Max(peakMotion, offset.Length());
+                }
+                Check(peakAngles.X > 0 && peakAngles.Y > 0 && peakMotion > 0, "Zoom test includes real gait and movement");
+            }
+            router.Reset();
+            Check(router.GaitAngles == Vector2.Zero, "Changing views clears the rendered gait angles");
+        }
     }
 
     private static void TestWalkingGaitAnglesAndGain()

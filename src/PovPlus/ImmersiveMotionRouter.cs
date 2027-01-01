@@ -12,7 +12,7 @@ internal sealed class ImmersiveMotionRouter
 
     internal bool BlmActive => blm.IsActive;
     internal bool IsActive => blm.IsActive;
-    internal Vector2 GaitAngles => blm.GaitAngles;
+    internal Vector2 GaitAngles { get; private set; }
     internal bool ActivelyTurningCamera => turn.IsTurning;
     internal float CurrentTurnWeight => blm.CurrentTurnWeight;
 
@@ -26,6 +26,7 @@ internal sealed class ImmersiveMotionRouter
     internal void Reset()
     {
         blm.Reset();
+        GaitAngles = Vector2.Zero;
         turn.Reset();
     }
 
@@ -110,6 +111,11 @@ internal sealed class ImmersiveMotionRouter
         var offset = blm.Update(sample, normalizedSettings, shoulder, deltaTime);
         if ((!enabled || suspended) && !blm.IsActive)
             Reset();
-        return offset;
+
+        // Scale both outputs together. The engine retains its unscaled gait
+        // history so a zoom change cannot damp the filter again on every frame.
+        var distanceWeight = shoulder ? 1f : ThirdPersonFraming.DistanceWeight(actualZoom);
+        GaitAngles = blm.GaitAngles * distanceWeight;
+        return offset * distanceWeight;
     }
 }

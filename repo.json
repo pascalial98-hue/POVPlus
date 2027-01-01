@@ -3,7 +3,7 @@
     "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
     "Name": "POV+ Enhanced",
     "InternalName": "PovPlus",
-    "AssemblyVersion": "2.1.1.0",
+    "AssemblyVersion": "2.1.2.0",
     "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -21,19 +21,19 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-    "Changelog": "2.1.1.0\n第一人称可改用快捷键开启鼠标直控。骑乘中可编辑共用设置，自动切换越肩可限定为仅从第三人称切入、继承原距离。左键观察后可保留视角。默认操作不变。\nStart first person with a free cursor and toggle mouse look by hotkey. Edit shared settings while mounted, switch only from third person, inherit its distance, or keep your view after left drag. Defaults are unchanged.",
+    "Changelog": "2.1.2.0\n普通第三人称下，拉远镜头时，电影镜头的横移和沉浸式镜头的晃动会逐渐减弱。近景和越肩手感不变，无需调整设置。\nIn standard third person, cinematic panning and immersive camera motion ease off as you zoom out. Close-up and shoulder views are unchanged. No setup needed.",
     "AcceptsFeedback": false,
     "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
     "ImageUrls": [
       "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-store-preview-v2.png"
     ],
-    "TestingAssemblyVersion": "2.1.1.0",
+    "TestingAssemblyVersion": "2.1.2.0",
     "TestingDalamudApiLevel": 15,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1798779324
+    "LastUpdate": 1798783224
   }
 ]

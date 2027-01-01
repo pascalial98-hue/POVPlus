@@ -1,10 +1,10 @@
-POV+ Enhanced 2.1.1
+POV+ Enhanced 2.1.2
 
 A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
 
 For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
 
-The new first-person mouse and mounted camera options preserve your existing controls by default.
+In standard third person, cinematic panning and Immersive Camera movement, pitch and roll now ease off as you zoom out. Both effects keep their full strength up to 6 m, then taper to about 50% at 11 m and 11% at 20 m. Shoulder view is unchanged.
 
 IMMERSIVE CAMERA
 

@@ -115,6 +115,22 @@ internal static partial class Program
         var near = pan.Offset(1, 0, 3, .75f, 2);
         var far = pan.Offset(1, 0, 6, .75f, 2);
         Check(near.Y == 0 && near.Z == 0 && Near(near.X * 2, far.X), "Only translate horizontally, compensating zoom");
+        float ScreenShift(float zoom) => pan.Offset(1, 0, zoom, .75f, 2).X / zoom;
+        var referenceShift = ScreenShift(6);
+        Check(referenceShift > 0 && Near(ScreenShift(3) / referenceShift, 1), "Near framing keeps its screen-space lead");
+        Check(Near(ScreenShift(11) / referenceShift, .5f) && Near(ScreenShift(20) / referenceShift, 25f / 221f),
+            "Third-person framing halves at 11m and eases toward zero at long range");
+        var previousGain = 1f;
+        for (int step = 1; step <= 940; ++step)
+        {
+            var gain = ScreenShift(6 + step * .1f) / referenceShift;
+            Check(gain > 0 && gain <= previousGain && previousGain - gain < .014f,
+                "Zooming out smoothly reduces cinematic screen travel without a cutoff");
+            previousGain = gain;
+        }
+        Check(ScreenShift(6) == referenceShift, "Zooming back in restores the original framing without restarting a turn");
+        Check(ThirdPersonFraming.DistanceWeight(float.NaN) == 1f && ThirdPersonFraming.DistanceWeight(0) == 1f,
+            "Unavailable zoom preserves the motion fallback");
         Check(pan.Offset(2, 0, 3, .75f, 2) == default && pan.Offset(1, 0, .1f, .75f, 2) == default, "Filter other actors and very close zoom");
         Travel(120, true);
         Check(Read(pan, 0) == 0, "Free look releases lateral motion");
