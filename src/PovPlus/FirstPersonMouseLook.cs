@@ -87,7 +87,8 @@ internal sealed unsafe class FirstPersonMouseLook : IDisposable
             var physicalButtons = valid ? input->CursorInputs.MouseButtonHeldFlags | input->CursorInputs.MouseButtonPressedFlags : MouseButtonFlags.None;
             var physicalDown = (physicalButtons & (MouseButtonFlags.LBUTTON | MouseButtonFlags.RBUTTON)) != 0;
             capture = state.Update(eligible, !valid || Paused(module), keyDown, config.FirstPersonCursorToggle,
-                config.FirstPersonCursorKey | (config.FirstPersonCursorModifiers << 8), physicalDown);
+                config.FirstPersonCursorKey | (config.FirstPersonCursorModifiers << 8), physicalDown,
+                config.FirstPersonMouseLookOnEntry);
             if (capture)
             {
                 // Sample physical left BEFORE suppressing UI clicks. The same

@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 2.1** · [English only](README.en.md)
+**中文 / English · 2.1.1** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服镜头插件。低头看见自己的身体和坐骑，分别为步行、战斗和飞行调整镜头。<br>
 A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
@@ -10,7 +10,10 @@ A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and
 适用于国服和 Dalamud API 15。编译基线为国服 2026.11.25.0000.0000 和 Dalamud 15.0.5.0。国际服尚未验证。<br>
 For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
 
-## 2.1 沉浸式镜头 / Immersive Camera
+新增的第一人称鼠标和骑乘越肩选项默认保留原有操作方式。<br>
+The new first-person mouse and mounted camera options preserve your existing controls by default.
+
+## 沉浸式镜头 / Immersive Camera
 
 - 输入 `/pov`，在主导航打开「沉浸式镜头」（窄窗显示「沉浸」）。普通第三人称和步行越肩可分别开启，默认都关闭。用 `/pov immersive on` 同时开启两项，用 `/pov immersive off` 同时关闭。<br>
   Open `/pov` and select **Immersive Camera** in the main navigation (**Immersive** in narrow windows). Enable standard third person and on-foot shoulder view independently. Both are off by default. Use `/pov immersive on` or `/pov immersive off` to change both at once.
@@ -49,8 +52,11 @@ For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dala
 - **操作与探头**　可分别设置左右、抬头和低头限位，抬头上限为 90°。接近边界时可柔和减速。到达限位后继续拖动可前伸或侧伸，距离、灵敏度与额外转角可调。停手保持，反向拖动收回。<br>
   **Controls & lean**　Set separate yaw, upward and downward limits, with up to 90° of upward travel and optional soft braking. Keep dragging at a limit to lean forward or sideways. Adjust distance, sensitivity and extra rotation. Stop to hold the lean or reverse to retract.
 
-- **鼠标与手柄**　可选鼠标直控，按住左键自由观察，按住或切换自定义快捷键呼出鼠标。右键、右摇杆和鼠标直控转镜头时保留坐下、躺下等固定姿势。移动键和左摇杆仍可起身。<br>
-  **Mouse and gamepad**　Direct mouse look lets you steer without holding the right button. Hold the left button for free look and use a custom hold or toggle shortcut to release the cursor. Right-drag, right-stick look and direct mouse look preserve sitting and dozing. Movement keys and the left stick still end the pose.
+- **鼠标直控**　在「第一人称 → 操作与探头 → 鼠标直控」开启直控。默认可选择按住快捷键或按一下来呼出鼠标。关闭「进入第一人称时默认直控」后，每次进入时指针都可自由移动，按原快捷键切换直控。<br>
+  **Direct mouse look**　Enable First person → Controls & lean → Direct mouse look. By default, choose whether to hold or tap the hotkey to release the cursor. Turn off Start with mouse look on to enter first person with a free cursor every time. Press the same hotkey to toggle mouse look.
+
+- **鼠标与手柄**　直控时按住左键可自由观察。右键、右摇杆和鼠标直控转镜头时保留坐下、躺下等固定姿势。移动键和左摇杆仍可起身。<br>
+  **Mouse and gamepad**　With mouse look active, hold the left button to look around. Right-drag, right-stick look and direct mouse look preserve sitting and dozing. Movement keys and the left stick still end the pose.
 
 - **视点与跟随**　在「第一人称 → 视点 → 画面」设置加速时最多 30° 的额外视场角，随速行、慢跑增益、疾跑或快速骑乘的实际速度变化。在「跟随」中分别调整左右、上下和侧倾的关联度与平滑。<br>
   **Viewpoint and follow**　Under First person → Viewpoint → View, add up to 30° of field of view during Peloton, Jog, Sprint or fast mounted travel. The increase scales with speed. Under Follow, adjust yaw, pitch and roll weights and smoothing independently.
@@ -64,17 +70,23 @@ For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dala
 - **移动时切换**　在「通用 → 视角切换」可开启「移动时自动切换到越肩」。从第三人称起步会切入越肩，停稳后返回。手动选择的越肩会保留，第一人称不受影响。「战斗时不生效」默认开启，进战会恢复自动切换前的第三人称距离。<br>
   **Movement switching**　Under General → Perspective switching, enable Switch to shoulder view while moving. Start moving in third person to enter shoulder view and stop to return. Manual shoulder view and first person are unaffected. Pause in combat is on by default and restores the previous third-person distance when combat starts.
 
-- **上坐骑时切换**　可在同一页开启「上坐骑时自动切换到越肩」。从第一或第三人称上坐骑时切入越肩，下坐骑时恢复，骑乘中手动切换过则保留手动选择。两种自动切换默认关闭，骑乘时优先使用坐骑规则。<br>
-  **Mount switching**　In the same section, enable Switch to shoulder view on mount to enter shoulder view when mounting from first or third person. Dismounting restores the previous view unless you switched manually. Both automatic rules start off. The mount rule takes priority while riding.
+- **上坐骑时切换**　在「通用 → 视角切换」开启「上坐骑时自动切换到越肩」，从第一或第三人称上坐骑都会切入越肩。勾选「仅从第三人称自动切换」可保留第一人称。骑乘规则优先于移动规则，下坐骑时恢复原视角，手动切换过则保留手动选择。<br>
+  **Mount switching**　Under General → Perspective switching, enable Switch to shoulder view on mount to switch from first or third person. Select Switch only from third person to keep first person when mounting. This rule takes priority over movement switching. Dismounting restores the previous view unless you switched manually.
+
+- **上坐骑时的距离**　同一开关下可独立开启「继承第三人称距离」。仅从第三人称自动切入骑乘越肩时，沿用上坐骑前的距离，受滚轮范围限制。滚轮缩放只对本次骑乘有效。修改基础距离或切换编辑对象即可结束继承。<br>
+  **Mounting distance**　Inherit third-person distance works independently under the same switch. It keeps your zoom within the wheel limits only when mounting automatically switches you from third person to shoulder view. Wheel changes last for this ride. Edit the base distance or switch profiles to use saved settings again.
 
 - **越肩运动**　步行和骑乘分别记住滚轮距离、缩放范围和跟随滞后。两者都能随速度拉远镜头，拉远与收回时长可分别调整。骑乘还可调停步回正和转弯惯性。<br>
   **Shoulder movement**　On-foot and mounted cameras remember separate zoom distances, wheel limits and tracking lag. Both can pull back with speed, with independent pullback and return times. Mounts also support stop recovery and turn inertia.
 
-- **战斗与自由观察**　「步行越肩 → 战斗」可叠加肩位、高度和距离，分别设置进战和脱战过渡。两种越肩视角都可按住左键自由观察。松开后镜头回位，人物保持移动方向，途中可按右键接管。<br>
-  **Combat and free look**　On-foot camera → Combat adds side, height and distance offsets with separate entry and exit times. In either shoulder view, hold the left mouse button to look around. Release to recenter while maintaining your heading, or hold the right button to steer.
+- **战斗与自由观察**　「步行越肩 → 战斗」可叠加肩位、高度和距离，分别设置进战和脱战过渡。两种越肩视角都可按住左键自由观察，默认松开后回正。<br>
+  **Combat and free look**　On-foot camera → Combat adds side, height and distance offsets with separate entry and exit times. In either shoulder view, hold the left mouse button to look around. The camera recenters on release by default.
 
-- **坐骑专属设置**　骑乘时改动构图、运动、飞行或越肩滚轮距离，会为当前坐骑保存整套设置，再次骑上时自动恢复。下坐骑后可改共用设置。点「恢复共用」并确认可删除当前专属设置。<br>
-  **Mount profiles**　Changing framing, motion, flight or shoulder zoom while mounted saves all three groups for that mount. They return when you ride it again. Dismount to edit shared settings. Choose Use shared and confirm to remove the current override.
+- **骑乘自由观察**　在「骑乘越肩 → 运动 → 自由观察」关闭「左键观察后自动回正」，松开左键后保留观察角度，角色继续沿原方向移动。按住右键可重新转向。此项对所有坐骑生效。<br>
+  **Mounted free look**　Under Mounted camera → Motion → Free look, turn off Recenter after left drag to keep the camera where you left it while continuing in your original direction. Hold the right button to steer again. This applies to all mounts.
+
+- **坐骑设置**　骑乘时在「骑乘越肩」顶栏选择「本坐骑」或「共用」，决定构图、运动、飞行和滚轮距离保存到哪里。编辑共用设置会保留专属设置，换乘或下坐骑后退出共用编辑。要移除当前坐骑的专属设置，点「删除专属」并确认。<br>
+  **Mount profiles**　While riding, choose This mount or Shared at the top of Mounted camera to set where framing, motion, flight and wheel zoom edits are saved. Shared editing preserves custom profiles and ends when you switch mounts or dismount. To remove the current mount’s profile, select Delete custom and confirm.
 
 - **大型坐骑**　骑乘肩位左右各可调 6 米，高度可向下 4 米或向上 6 米，基础距离范围为 0.25–20 米。直接调 Z 可扩展滚轮范围。游戏距离上限和墙面碰撞仍会限制实际距离。<br>
   **Large mounts**　Move up to 6 m left or right, 4 m down or 6 m up. Mounted base distance ranges from 0.25 to 20 m. Editing Z can extend wheel limits. Game zoom limits and wall collisions still apply.

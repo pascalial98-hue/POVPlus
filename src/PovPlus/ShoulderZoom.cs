@@ -66,3 +66,37 @@ internal sealed class ShoulderZoom
         return lastWritten;
     }
 }
+
+// A temporary orbit belongs to the automatic ride, not to the serializable
+// mount profile. Keep the unclamped request until a real mount ID is available.
+internal struct MountEntryZoom
+{
+    private float requested, savedDistance;
+    private ushort mountId;
+    private ShoulderProfile? source;
+    internal readonly bool Active => requested > 0;
+
+    internal MountEntryZoom(float distance) =>
+        requested = float.IsFinite(distance) && distance > 0 ? distance : 0;
+
+    internal float Resolve(ShoulderProfile profile, ushort id, bool editingShared)
+    {
+        if (!Active) return profile.Distance;
+        if (editingShared || (id != 0 && mountId != 0 && id != mountId) ||
+            (ReferenceEquals(source, profile) && savedDistance != profile.Distance))
+        {
+            this = default;
+            return profile.Distance;
+        }
+        if (id != 0) mountId = id;
+        source = profile;
+        savedDistance = profile.Distance;
+        var range = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance, mounted: true);
+        return Math.Clamp(requested, range.Min, range.Max);
+    }
+
+    internal void Scroll(float value)
+    {
+        if (Active && float.IsFinite(value) && value > 0) requested = value;
+    }
+}

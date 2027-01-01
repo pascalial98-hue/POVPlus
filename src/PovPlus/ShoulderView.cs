@@ -13,6 +13,8 @@ using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 using Hypostasis.Game;
 using Hypostasis.Game.Structures;
+using InputId = FFXIVClientStructs.FFXIV.Client.System.Input.InputId;
+using UIInputData = FFXIVClientStructs.FFXIV.Client.UI.UIInputData;
 using SceneManager = FFXIVClientStructs.FFXIV.Client.Graphics.Scene.CameraManager;
 using SceneCamera = FFXIVClientStructs.FFXIV.Client.Graphics.Scene.Camera;
 using NativeCharacter = FFXIVClientStructs.FFXIV.Client.Game.Character.Character;
@@ -184,20 +186,36 @@ internal sealed unsafe class ShoulderView : IDisposable
         return scene != null && scene->CurrentCamera == &((CameraBase*)owner)->SceneCamera;
     }
 
+    // Observe the mapped controls, not residual movement (e.g. coasting or
+    // landing). A new movement after releasing the controls uses the new view.
+    private static bool MountedTravelHeld()
+    {
+        if (InputManager.MemberFunctionPointers.IsAutoRunning != null && InputManager.IsAutoRunning()) return true;
+        var ui = UIInputData.Instance();
+        if (ui == null) return false;
+        return ui->IsInputIdDown(InputId.MOVE_FORE) || ui->IsInputIdDown(InputId.MOVE_BACK) ||
+            ui->IsInputIdDown(InputId.MOVE_LEFT) || ui->IsInputIdDown(InputId.MOVE_RIGHT) ||
+            ui->IsInputIdDown(InputId.MOVE_STRIFE_L) || ui->IsInputIdDown(InputId.MOVE_STRIFE_R) ||
+            ui->GamepadInputs.LeftStickX is < -15 or > 15 || ui->GamepadInputs.LeftStickY is < -15 or > 15;
+    }
+
     private bool TrackFreeLook(float? nativeYaw = null)
     {
         if (Active && owner->mode == 1 && movementYaw != null)
         {
             var input = InputManager.Instance();
             var buttons = input->MouseButtonHoldStateRaw;
-            if ((freeLook.Active || ShoulderFreeLook.LeftDrag(buttons, input->MouseDragActive)) &&
+            var drag = ShoulderFreeLook.LeftDrag(buttons, input->MouseDragActive);
+            if ((freeLook.HasHeading || drag) &&
                 MouseLookKeys.Foreground && InWorld() && Service.ObjectTable.LocalPlayer!.Address == actor)
             {
                 // Capture before native rotation consumes this frame's mouse input.
-                var yaw = freeLook.Active ? 0 : nativeYaw ?? movementYaw.Original(owner);
+                var yaw = drag && !freeLook.Active ? nativeYaw ?? movementYaw.Original(owner) : 0;
+                var autoReturn = Config.MountedFreeLookAutoReturn || !IsRiding();
                 freeLook.UpdateInput(buttons, input->MouseDragActive,
-                    new Vector2(owner->currentHRotation, owner->currentVRotation), yaw);
-                return freeLook.Active;
+                    new Vector2(owner->currentHRotation, owner->currentVRotation), yaw,
+                    autoReturn, !autoReturn && MountedTravelHeld());
+                return freeLook.HasHeading;
             }
         }
         freeLook = default;
@@ -393,7 +411,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         var frame = framework->FrameCounter;
         var from = owner->mode == 0 ? PovPerspective.FirstPerson :
             cycle.Active ? PovPerspective.Shoulder : PovPerspective.ThirdPerson;
-        var target = cycle.MountTarget(frame, IsRiding(), from);
+        var target = cycle.MountTarget(frame, IsRiding(), from, Config.ShoulderMountThirdPersonOnly);
         if (target == null || !ValidZoomBounds() || InputManager.Instance()->GetInputStatus(TogglePerspective) ||
             gate.Original(owner) == 0) return;
 
@@ -405,7 +423,9 @@ internal sealed unsafe class ShoulderView : IDisposable
             // The solved scene still contains the old eye. Use it as the
             // start of one continuous route, including first person -> shoulder.
             var managed = BeginPerspective(frame, from, PovPerspective.Shoulder);
-            cycle.CompleteMountSwitch(from, distance);
+            // Distance is the requested native orbit, not the collision-shortened
+            // interpolated distance or the optical zoom of a close-up.
+            cycle.CompleteMountSwitch(from, distance, Config.ShoulderMountInheritDistance);
             Attach(managed);
         }
         else
@@ -569,15 +589,26 @@ internal sealed unsafe class ShoulderView : IDisposable
         originalDistance = owner->currentZoom;
         entryTime = zoomTime = perspectiveOwnsEntry ? ShoulderRig.DefaultEntryTime : 0;
         blend = ShoulderRig.EntryBlend(entryTime, ShoulderRig.DefaultEntryTime);
-        zoom.Begin(originalDistance, Profile.Distance, riding);
+        zoom.Begin(originalDistance, EffectiveDistance(Profile), riding);
         UpdateDistance();
         rig.Reset();
+    }
+
+    internal float? InheritedDistance => Active && riding && cycle.EntryZoom.Active ? zoom.Selected : null;
+    internal void UseProfileDistance() => cycle.EntryZoom = default;
+
+    private float EffectiveDistance(ShoulderProfile profile)
+    {
+        if (!riding || !Config.ShoulderMountInheritDistance || !cycle.Automatic)
+            UseProfileDistance();
+        return cycle.EntryZoom.Resolve(profile, Config.Mounts.Id, Config.Mounts.EditingShared);
     }
 
     private void UpdateDistance(bool wheel = false)
     {
         if (!ValidZoomBounds()) return;
         var profile = Profile;
+        var desired = EffectiveDistance(profile);
         var distanceOffset = combatOffset.Z + speedZoom.Offset + flightFraming.DistanceOffset;
         if (!processingWheel)
         {
@@ -594,15 +625,20 @@ internal sealed unsafe class ShoulderView : IDisposable
                 originalDistance = inputDistance;
                 inputDistance = zoom.LastWritten;
             }
-            if (profile.Distance != zoom.Selected)
+            if (desired != zoom.Selected)
             {
-                zoom.Begin(owner->currentZoom, profile.Distance, riding);
+                zoom.Begin(owner->currentZoom, desired, riding);
                 inputDistance = zoom.LastWritten;
                 zoomTime = 0;
             }
         }
         owner->currentZoom = zoom.Update(inputDistance, owner->minZoom, owner->maxZoom,
             profile.MinDistance, profile.MaxDistance, ShoulderRig.EntryBlend(zoomTime, ShoulderRig.DefaultEntryTime), distanceOffset);
+        if (cycle.EntryZoom.Active)
+        {
+            if (wheel && desired != zoom.Selected) cycle.EntryZoom.Scroll(zoom.Selected);
+            return;
+        }
         if (profile.Distance == zoom.Selected) return;
         // A hook may run between a native mount change and the next framework tick.
         if (riding != IsRiding() || (riding && (Config.Mounts.Id == 0 ||
@@ -910,7 +946,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                     }
                 }
                 riding = mountedNow;
-                zoom.Begin(owner->currentZoom, Profile.Distance, riding);
+                zoom.Begin(owner->currentZoom, EffectiveDistance(Profile), riding);
                 zoomTime = 0;
             }
             entryTime += dt;

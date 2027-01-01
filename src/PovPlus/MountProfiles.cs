@@ -55,6 +55,8 @@ internal sealed class MountProfiles
     internal bool Riding { get; private set; }
     internal bool Pending => Riding && Id == 0;
     internal bool Dedicated => Id != 0 && Saved.TryGetValue(Id, out var saved) && saved != null;
+    internal bool EditingShared { get; private set; }
+    internal ushort EditId => EditingShared ? (ushort)0 : Id;
 
     internal MountProfiles() => Current = Shared;
 
@@ -66,24 +68,35 @@ internal sealed class MountProfiles
         RememberChanges();
         Riding = riding;
         Id = id;
+        EditingShared = false;
+        Refresh();
+    }
+
+    // A temporary edit target, never a change to the mount's saved assignment.
+    // The camera and every editor (including the wheel) read the same Current.
+    internal void SetEditingShared(bool shared)
+    {
+        if (Id == 0 || EditingShared == shared) return;
+        RememberChanges();
+        EditingShared = shared;
         Refresh();
     }
 
     internal void Refresh()
     {
-        if (!Riding) Current = Shared;
+        if (!Riding || EditingShared) Current = Shared;
         else if (Id != 0 && Saved.TryGetValue(Id, out var saved) && saved != null) Current = saved;
         else Current = Shared.Copy();
     }
 
     internal void RememberChanges()
     {
-        if (Id != 0 && !Dedicated && Current != Shared) Saved[Id] = Current;
+        if (EditId != 0 && !Dedicated && Current != Shared) Saved[Id] = Current;
     }
 
     internal void UseShared()
     {
-        if (Id == 0) return;
+        if (EditId == 0) return;
         Saved.Remove(Id);
         Refresh();
     }

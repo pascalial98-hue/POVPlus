@@ -191,6 +191,7 @@ internal sealed class ShoulderCycle
     private ShoulderMovementSwitch movement;
     internal bool MovementAutomatic { get; private set; }
     internal float FirstPersonDistance { get; private set; }
+    internal MountEntryZoom EntryZoom;
 
     internal void Configure(bool includeShoulder, bool onMount, bool onMove = false)
     {
@@ -198,6 +199,7 @@ internal sealed class ShoulderCycle
         {
             wasRiding = null;
             restore = null;
+            EntryZoom = default;
         }
         if (!onMove)
         {
@@ -214,6 +216,7 @@ internal sealed class ShoulderCycle
         // The first deliberate toggle cancels the return for the entire ride,
         // even if the player later cycles back to shoulder view.
         restore = null;
+        EntryZoom = default;
         MovementAutomatic = false;
         movement.ManualOverride();
         Active = includeShoulder && thirdPerson && !Active;
@@ -256,19 +259,22 @@ internal sealed class ShoulderCycle
 
     // Only consume a mount edge when the switch succeeds. Camera permission
     // may be temporarily unavailable during the mounting animation.
-    internal PovPerspective? MountTarget(uint frame, bool riding, PovPerspective current)
+    internal PovPerspective? MountTarget(uint frame, bool riding, PovPerspective current, bool thirdPersonOnly = false)
     {
         if (wasRiding == riding) return null;
         if (wasRiding.HasValue && lastFrame != frame)
         {
-            if (riding && current != PovPerspective.Shoulder && !Active) return PovPerspective.Shoulder;
+            // Consume a skipped first-person mount now, so changing views later
+            // in the same ride cannot start an automatic switch.
+            if (riding && !Active && (current == PovPerspective.ThirdPerson ||
+                (!thirdPersonOnly && current == PovPerspective.FirstPerson))) return PovPerspective.Shoulder;
             if (!riding && current == PovPerspective.Shoulder && Automatic) return restore;
         }
         wasRiding = riding;
         return null;
     }
 
-    internal void CompleteMountSwitch(PovPerspective from, float firstPersonDistance = 0)
+    internal void CompleteMountSwitch(PovPerspective from, float firstPersonDistance = 0, bool inheritDistance = false)
     {
         movement = default;
         MovementAutomatic = false;
@@ -276,6 +282,8 @@ internal sealed class ShoulderCycle
         wasRiding = Active;
         restore = Active ? from : null;
         FirstPersonDistance = firstPersonDistance;
+        EntryZoom = inheritDistance && from == PovPerspective.ThirdPerson
+            ? new MountEntryZoom(firstPersonDistance) : default;
     }
 
     // Do not interpret a login, loading screen or the end of GPose as mounting.
@@ -295,5 +303,6 @@ internal sealed class ShoulderCycle
         wasRiding = null;
         restore = null;
         FirstPersonDistance = 0;
+        EntryZoom = default;
     }
 }

@@ -15,10 +15,10 @@ public partial class MainWindow
         if (ImGui.CalcTextSize(full).X <= available) return full;
         const string dots = "…";
         var suffix = dots + " · " + status;
-        if (ImGui.CalcTextSize(suffix).X > available)
+        if (string.IsNullOrEmpty(name) || ImGui.CalcTextSize(suffix).X + 3 * SettingsUi.Em > available)
         {
-            if (ImGui.CalcTextSize(dots + status).X <= available) return dots + status;
-            name = status;
+            if (string.IsNullOrEmpty(name)) name = status;
+            if (ImGui.CalcTextSize(name).X <= available) return name;
             suffix = dots;
         }
         var starts = System.Globalization.StringInfo.ParseCombiningCharacters(name);
@@ -32,13 +32,21 @@ public partial class MainWindow
         return lo == 0 ? suffix : name[..starts[lo]] + suffix;
     }
 
+    private void FinishMountEdit()
+    {
+        FinishFramingEdit();
+        FinishGuideEdit();
+        cameraSelected = false;
+        baselineScene = null;
+        compareDefaults = false;
+    }
+
     private void MountProfileBar()
     {
         var profiles = Config.Mounts;
         if (shownMount != profiles.Id)
         {
-            FinishFramingEdit();
-            cameraSelected = false;
+            FinishMountEdit();
             shownMount = profiles.Id;
             shownMountName = "";
             if (shownMount != 0)
@@ -57,22 +65,50 @@ public partial class MainWindow
             SettingsUi.Caption("未识别到坐骑，暂不保存骑乘设置。");
             return;
         }
-        var label = profiles.Dedicated ? "专属设置" : profiles.Riding ? "调整后单独保存" : "骑乘共用设置";
+        var label = !profiles.Riding || profiles.EditingShared ? "骑乘共用设置" :
+            profiles.Dedicated ? "专属设置" : "调整后单独保存";
         var status = SettingsUi.Text(label);
         var caption = profiles.Riding ? shownMountName + " · " + status : status;
-        var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
-        var action = "恢复共用";
-        var actionWidth = ImGui.CalcTextSize(SettingsUi.Text(action)).X + 2 * ImGui.GetStyle().FramePadding.X;
-        var available = ImGui.GetContentRegionAvail().X - SettingsUi.Em * 2 - (profiles.Dedicated ? actionWidth : 0);
+        var width = ImGui.GetContentRegionAvail().X;
+        var right = ImGui.GetCursorScreenPos().X + width;
+        var gap = SettingsUi.Sm;
+        float ButtonWidth(string key) => ImGui.CalcTextSize(SettingsUi.Text(key)).X + 2 * ImGui.GetStyle().FramePadding.X;
+        var selectorWidth = profiles.Riding ? ButtonWidth("本坐骑") + ButtonWidth("共用") + SettingsUi.Xs : 0;
+        var compact = width < selectorWidth + ButtonWidth("删除专属") + 9 * SettingsUi.Em;
+        var deleteWidth = profiles.Dedicated ? (compact ? ImGui.GetFrameHeight() : ButtonWidth("删除专属")) + gap : 0;
+        var room = width - deleteWidth - 2 * SettingsUi.Em;
+        bool dropdown = selectorWidth > room - 2 * SettingsUi.Em;
+        if (dropdown) selectorWidth = Math.Max(ImGui.GetFrameHeight(), room - 2 * SettingsUi.Em);
         ImGui.AlignTextToFramePadding();
-        var visible = MountCaption(shownMountName, status, caption, available);
+        var visible = MountCaption(shownMountName, status, caption, room - selectorWidth);
         ImGui.TextUnformatted(visible);
         if (visible != caption) SettingsUi.Tip(caption);
-        SettingsUi.Help("骑乘时修改构图、运动、飞行或滚轮距离，会自动为当前坐骑保存整套设置。下坐骑后可编辑共用设置。普通预设只读写共用设置。");
-        if (!profiles.Dedicated) return;
-        SettingsUi.SameLineAt(right - actionWidth);
+        SettingsUi.Help("本坐骑：修改后单独保存。共用：本次骑乘中，构图、运动、飞行和滚轮都修改共用设置，已有专属设置保留。换乘或下坐骑后退出共用编辑。普通预设只读写共用设置。");
+        if (!profiles.Riding) return;
+        SettingsUi.SameLineAt(right - deleteWidth - selectorWidth);
         ImGui.PushID(shownMount);
-        if (SettingsUi.Button(action)) ImGui.OpenPopup("##useShared");
+        bool shared;
+        if (dropdown)
+        {
+            int selected = profiles.EditingShared ? 1 : 0;
+            ImGui.SetNextItemWidth(selectorWidth);
+            ImGui.Combo("##mountScope", ref selected, string.Join('\0', SettingsUi.Text("本坐骑"), SettingsUi.Text("共用"), ""));
+            shared = selected == 1;
+        }
+        else shared = Segment("##mountScope", "本坐骑", "共用", profiles.EditingShared);
+        if (shared != profiles.EditingShared)
+        {
+            FinishMountEdit();
+            profiles.SetEditingShared(shared);
+        }
+        if (deleteWidth > 0 && !shared)
+        {
+            ImGui.SameLine(0, gap);
+            var remove = compact
+                ? SettingsUi.IconButton("##deleteMount", "\uf2ed", SettingsUi.Both("删除这只坐骑的专属设置，恢复共用"))
+                : SettingsUi.Button("删除专属", SettingsUi.ButtonKind.Danger);
+            if (remove) ImGui.OpenPopup("##useShared");
+        }
         if (ImGui.BeginPopup("##useShared"))
         {
             ImGui.TextUnformatted(shownMountName);
@@ -81,7 +117,7 @@ public partial class MainWindow
             ImGui.PopTextWrapPos();
             if (SettingsUi.Button("确认恢复", SettingsUi.ButtonKind.Danger))
             {
-                FinishFramingEdit();
+                FinishMountEdit();
                 profiles.UseShared();
                 Config.Save();
                 ImGui.CloseCurrentPopup();
@@ -99,9 +135,14 @@ public partial class MainWindow
         {
             Tune("肩位");
             Tune("高度");
+            if (riding && plugin.Shoulder?.InheritedDistance is float inherited)
+            {
+                SettingsUi.Note($"{SettingsUi.Text("本次骑乘临时距离")}  {inherited:F2} m");
+                if (SettingsUi.Button("改用已保存的距离")) plugin.Shoulder.UseProfileDistance();
+            }
             Tune("基础距离");
             WheelRange(p, d, riding);
-        }, () => { p.Side = d.Side; p.Height = d.Height; p.MinDistance = d.MinDistance; p.MaxDistance = d.MaxDistance; p.Distance = d.Distance; },
+        }, () => { if (riding) plugin.Shoulder?.UseProfileDistance(); p.Side = d.Side; p.Height = d.Height; p.MinDistance = d.MinDistance; p.MaxDistance = d.MaxDistance; p.Distance = d.Distance; },
         riding ? "直接调整 Z 可扩展滚轮范围。滚轮只在范围内缩放，两端相同可固定距离。靠墙时镜头仍会自动收近。"
             : "越肩时用滚轮在区间内拉近或拉远，下次进入时沿用上次的距离。两个值相同可固定距离，靠墙时镜头仍会自动收近。", demo: DemoGroup.Framing);
     }
@@ -163,6 +204,12 @@ public partial class MainWindow
             Tune("上下滞后权重");
         }, () => { p.Lag = d.Lag; p.MaxLag = d.MaxLag; p.VerticalLagPercent = d.VerticalLagPercent; if (riding) { p.RecoverySeconds = d.RecoverySeconds; p.TurnInertiaPercent = d.TurnInertiaPercent; } },
         "移动滞后保留前后与左右的跟随感。上下滞后影响跳跃和坐骑升降，设为零时镜头同步升降。", demo: DemoGroup.Motion);
+        if (riding)
+            Card("自由观察", () =>
+            {
+                Toggle("左键观察后自动回正", ref Config.MountedFreeLookAutoReturn,
+                    "关闭后，松开左键会保留观察角度。移动时保持原方向，右键可重新接管方向。所有坐骑共用。");
+            }, () => Config.MountedFreeLookAutoReturn = Factory.MountedFreeLookAutoReturn);
         Card("速度与距离", () =>
         {
             Tune("速度产生的最大额外距离");

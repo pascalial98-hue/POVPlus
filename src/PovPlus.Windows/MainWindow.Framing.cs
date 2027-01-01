@@ -144,6 +144,7 @@ public partial class MainWindow
                 case 1: before = profile.Height; next = Math.Clamp(next, minHeight, maxHeight); profile.Height = next; break;
                 default:
                     before = profile.Distance;
+                    if (mounted) plugin.Shoulder?.UseProfileDistance();
                     profile.SetBaseDistance(next, mounted);
                     next = profile.Distance;
                     break;

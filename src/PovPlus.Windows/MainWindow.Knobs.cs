@@ -138,7 +138,7 @@ public partial class MainWindow
         {
             if (Tool("fx", "\uf011", "单独开关此效果", target > 0))
             {
-                var slot = (Config.Mounts.Id, k.Id);
+                var slot = (Config.Mounts.EditId, k.Id);
                 if (target > 0) { lastStrength[slot] = target; target = 0; }
                 else target = lastStrength.GetValueOrDefault(slot, k.Reset);
                 Config.Save();
@@ -183,7 +183,10 @@ public partial class MainWindow
             {
                 var next = edited == reset * k.Scale ? reset : Math.Clamp(edited / k.Scale, lo, hi);
                 if (k.Key == "基础距离")
+                {
+                    if (k.Mounted) plugin.Shoulder?.UseProfileDistance();
                     (k.Mounted ? Config.Mounts.Current.MountedShoulder : Config.WalkingShoulder).SetBaseDistance(next, k.Mounted);
+                }
                 else target = next;
                 if (k.Scene == "immersive" && k.Key != "响应柔和度") Config.SyncCurrentImmersiveStyleStrengths();
                 Config.Save();

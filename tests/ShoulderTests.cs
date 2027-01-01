@@ -13,6 +13,7 @@ internal static partial class Program
         TestSpeedZoomTransitions();
         TestShoulderFreeLook();
         TestMountPerspective();
+        TestMountEntryOptions();
         TestMovementPerspective();
         TestThirdPersonFraming();
         TestShoulderPerspectiveBlend();
@@ -933,6 +934,37 @@ internal static partial class Program
         look.UpdateInput(right, true, halfway, halfway.X);
         Check(!look.Active && look.RotationMode(1) == 1 && Near(look.MovementYaw(halfway.X), halfway.X),
             "Right drag can take over immediately");
+
+        // Mounted, recenter disabled: a released camera must no longer suspend
+        // flight framing or automatic switching, even during continuous travel.
+        look.UpdateInput(left, true, start, start.X, autoReturn: false, travelHeld: true);
+        look.UpdateInput(0, false, end, end.X, autoReturn: false, travelHeld: true);
+        Check(!look.Active && !look.Returning && look.HasHeading && Near(look.MovementYaw(end.X), start.X),
+            "A moving rider can leave the orbit in place without steering into it");
+        for (int frame = 0; frame < 90; frame++)
+            look.UpdateInput(0, false, end, end.X, autoReturn: false, travelHeld: true);
+        Check(!look.Active && look.RotationMode(0) == 3 && look.RotationMode(2) == 2 &&
+            Near(look.MovementYaw(end.X), start.X), "Holding travel suppresses recentering but not target alignment");
+        look.UpdateInput(left, true, end, end.X, autoReturn: false, travelHeld: true);
+        Check(look.Active && Near(look.MovementYaw(end.X), start.X), "Repeated glances keep the same travel heading");
+        look.UpdateInput(0, false, halfway, halfway.X, autoReturn: false, travelHeld: true);
+        look.UpdateInput(0, false, halfway, halfway.X, autoReturn: false, travelHeld: false);
+        look.UpdateInput(0, false, halfway, halfway.X, autoReturn: false, travelHeld: true);
+        Check(!look.HasHeading && look.RotationMode(0) == 0 && Near(look.MovementYaw(halfway.X), halfway.X),
+            "Stopping releases the old heading before the next movement");
+
+        look.UpdateInput(left, true, start, start.X, autoReturn: false);
+        look.UpdateInput(0, false, end, end.X, autoReturn: false);
+        Check(!look.HasHeading && !look.Returning && Near(look.MovementYaw(end.X), end.X),
+            "Looking around on a parked mount never captures a future movement");
+        foreach (var takeover in new[] { right, left | right, 0 })
+        {
+            look.UpdateInput(left, true, start, start.X, autoReturn: false, travelHeld: true);
+            look.UpdateInput(0, false, end, end.X, autoReturn: false, travelHeld: true);
+            look.UpdateInput(takeover, true, end, end.X, autoReturn: takeover == 0, travelHeld: true);
+            Check(!look.HasHeading && look.RotationMode(1) == 1 && Near(look.MovementYaw(end.X), end.X),
+                "Right drag, both buttons or dismount clear a retained heading");
+        }
     }
 
     private static void TestShoulderPerspectiveBlend()

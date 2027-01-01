@@ -6,7 +6,9 @@
 
 See your body and mount in first person and tune your camera for travel, combat and flight.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **2.1**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+The new first-person mouse and mounted camera options preserve your existing controls by default.
+
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **2.1.1**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
@@ -27,7 +29,7 @@ See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instruc
 
 Manual packages are available in [Releases](https://github.com/pascalial98-hue/POVPlus/releases/latest). The custom repository is recommended for normal installation. `PovPlus.Enhanced.zip` in the repository root is the current installer package; the other old ZIPs and `SamplePlugin` are inherited upstream files, not current fork releases.
 
-## Immersive Camera in 2.1
+## Immersive Camera
 
 - Open `/pov` and select **Immersive Camera** in the main navigation (**Immersive** in narrow windows). Enable standard third person and on-foot shoulder view independently. Both are off by default. Use `/pov immersive on` or `/pov immersive off` to change both at once.
 
@@ -55,15 +57,18 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | --- | --- |
 | First person | Look down to see your body, outfit and mount. New configurations hide your head as the camera approaches, retain its shadow and restore the head as the camera moves away. |
 | Controls & lean | Set separate yaw, upward and downward limits, with up to 90° of upward travel and optional soft braking. Keep dragging at a limit to lean forward or sideways. Adjust distance, sensitivity and extra rotation. Stop to hold the lean or reverse to retract. |
-| Mouse and gamepad | Direct mouse look lets you steer without holding the right button. Hold the left button for free look and use a custom hold or toggle shortcut to release the cursor. Right-drag, right-stick look and direct mouse look preserve sitting and dozing. Movement keys and the left stick still end the pose. |
+| Direct mouse look | Enable First person → Controls & lean → Direct mouse look. By default, choose whether to hold or tap the hotkey to release the cursor. Turn off Start with mouse look on to enter first person with a free cursor every time. Press the same hotkey to toggle mouse look. |
+| Mouse and gamepad | With mouse look active, hold the left button to look around. Right-drag, right-stick look and direct mouse look preserve sitting and dozing. Movement keys and the left stick still end the pose. |
 | Viewpoint and follow | Under First person → Viewpoint → View, add up to 30° of field of view during Peloton, Jog, Sprint or fast mounted travel. The increase scales with speed. Under Follow, adjust yaw, pitch and roll weights and smoothing independently. |
 | Third person | Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds. |
 | Perspective switching | In General → Perspective switching, include shoulder view in the cycle to use the game’s perspective key for third person, shoulder view and first person. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head. |
 | Movement switching | Under General → Perspective switching, enable Switch to shoulder view while moving. Start moving in third person to enter shoulder view and stop to return. Manual shoulder view and first person are unaffected. Pause in combat is on by default and restores the previous third-person distance when combat starts. |
-| Mount switching | In the same section, enable Switch to shoulder view on mount to enter shoulder view when mounting from first or third person. Dismounting restores the previous view unless you switched manually. Both automatic rules start off. The mount rule takes priority while riding. |
+| Mount switching | Under General → Perspective switching, enable Switch to shoulder view on mount to switch from first or third person. Select Switch only from third person to keep first person when mounting. This rule takes priority over movement switching. Dismounting restores the previous view unless you switched manually. |
+| Mounting distance | Inherit third-person distance works independently under the same switch. It keeps your zoom within the wheel limits only when mounting automatically switches you from third person to shoulder view. Wheel changes last for this ride. Edit the base distance or switch profiles to use saved settings again. |
 | Shoulder movement | On-foot and mounted cameras remember separate zoom distances, wheel limits and tracking lag. Both can pull back with speed, with independent pullback and return times. Mounts also support stop recovery and turn inertia. |
-| Combat and free look | On-foot camera → Combat adds side, height and distance offsets with separate entry and exit times. In either shoulder view, hold the left mouse button to look around. Release to recenter while maintaining your heading, or hold the right button to steer. |
-| Mount profiles | Changing framing, motion, flight or shoulder zoom while mounted saves all three groups for that mount. They return when you ride it again. Dismount to edit shared settings. Choose Use shared and confirm to remove the current override. |
+| Combat and free look | On-foot camera → Combat adds side, height and distance offsets with separate entry and exit times. In either shoulder view, hold the left mouse button to look around. The camera recenters on release by default. |
+| Mounted free look | Under Mounted camera → Motion → Free look, turn off Recenter after left drag to keep the camera where you left it while continuing in your original direction. Hold the right button to steer again. This applies to all mounts. |
+| Mount profiles | While riding, choose This mount or Shared at the top of Mounted camera to set where framing, motion, flight and wheel zoom edits are saved. Shared editing preserves custom profiles and ends when you switch mounts or dismount. To remove the current mount’s profile, select Delete custom and confirm. |
 | Large mounts | Move up to 6 m left or right, 4 m down or 6 m up. Mounted base distance ranges from 0.25 to 20 m. Editing Z can extend wheel limits. Game zoom limits and wall collisions still apply. |
 | Cinematic flight | Enable Mounted camera → Flight → Cinematic to look into turns and leave room below during dives. In Camera view, drag the gold line to place the rider in level flight and the blue handles to adjust lead room. The reticle banks with your mount and can show always, only while moving or never. |
 | Sway & bank | Adjust flight sway, banking and weather response. Gusts in gales, heavy rain and blizzards are easiest to see in level flight. |

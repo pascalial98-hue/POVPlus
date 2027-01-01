@@ -3,7 +3,7 @@
     "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
     "Name": "POV+ Enhanced",
     "InternalName": "PovPlus",
-    "AssemblyVersion": "2.1.0.0",
+    "AssemblyVersion": "2.1.1.0",
     "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -21,19 +21,19 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-    "Changelog": "2.1.0.0\n在 /pov → 沉浸式镜头 中，可为普通第三人称和步行越肩分别开启步态起伏、俯仰与侧倾。三档风格独立记忆强度，可选技能反馈和战斗减弱。默认关闭。\nOpen /pov → Immersive Camera to add stride-based bob, pitch and roll to third person and on-foot shoulder view. Each of three styles remembers both strengths. Skill feedback and reduced combat motion are optional. Both views start off.",
+    "Changelog": "2.1.1.0\n第一人称可改用快捷键开启鼠标直控。骑乘中可编辑共用设置，自动切换越肩可限定为仅从第三人称切入、继承原距离。左键观察后可保留视角。默认操作不变。\nStart first person with a free cursor and toggle mouse look by hotkey. Edit shared settings while mounted, switch only from third person, inherit its distance, or keep your view after left drag. Defaults are unchanged.",
     "AcceptsFeedback": false,
     "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
     "ImageUrls": [
       "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-store-preview-v2.png"
     ],
-    "TestingAssemblyVersion": "2.1.0.0",
+    "TestingAssemblyVersion": "2.1.1.0",
     "TestingDalamudApiLevel": 15,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1798778060
+    "LastUpdate": 1798779324
   }
 ]

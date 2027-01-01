@@ -18,6 +18,9 @@ public class Configuration : IPluginConfiguration
     public bool ShoulderOnMove;
     public bool PauseShoulderOnMoveInCombat = true;
     public bool ShoulderOnMount;
+    public bool ShoulderMountThirdPersonOnly;
+    public bool ShoulderMountInheritDistance;
+    public bool MountedFreeLookAutoReturn = true;
     public bool ThirdPersonFramingEnabled;
     public float ThirdPersonLeadPercent = ThirdPersonFraming.DefaultPercent;
     public float ThirdPersonReturnSeconds = ThirdPersonFraming.DefaultReturn;
@@ -256,6 +259,7 @@ public class Configuration : IPluginConfiguration
     public float FirstPersonLeanExtraDownDegrees = 10f;
     public float FirstPersonLeanExtraSideDegrees = 10f;
     public bool FirstPersonMouseLook = false;
+    public bool FirstPersonMouseLookOnEntry = true;
     public bool FirstPersonKeepNearObjects = false;
     public int FirstPersonCursorKey = MouseLookKeys.DefaultKey;
     public int FirstPersonCursorModifiers = 0;

@@ -41,6 +41,30 @@ internal static partial class Program
         state.Reset();
         Check(!state.Captured && Frame(), "Unload/reset drops state");
 
+        // Manual entry always toggles, even if the saved cursor-release preference is Hold.
+        foreach (var savedToggle in new[] { false, true })
+        {
+            state.Reset();
+            bool Manual(bool key = false, bool eligible = true, bool paused = false, bool mouse = false, int binding = 18)
+                => state.Update(eligible, paused, key, savedToggle, binding, mouse, captureOnEntry: false);
+            Check(!Manual(), "Manual entry leaves the cursor free");
+            Check(!Manual(key: true, paused: true) && !Manual(key: true) && !Manual(),
+                "Typing or recording the shortcut cannot enable manual mouse look");
+            Check(Manual(key: true), "First manual press captures");
+            for (var i = 0; i < 120; i++) Check(Manual(key: true), "Held key never repeats a manual toggle");
+            Check(Manual() && Manual(mouse: true), "Manual capture persists through key-up and left free look");
+            Check(!Manual(paused: true) && !Manual(mouse: true) && Manual(),
+                "Closing settings resumes manual capture only after mouse-up");
+            Check(!Manual(key: true) && !Manual(), "Second manual press releases");
+            Check(!Manual(key: true, mouse: true) && Manual(), "Pending manual capture waits for UI drag to finish");
+            Check(!Manual(eligible: false) && !Manual(key: true) && !Manual(),
+                "Exit or focus loss clears manual capture and ignores an already-held key on return");
+            Check(Manual(key: true) && !Manual(key: true, binding: 70) && !Manual(binding: 70),
+                "Rebinding resets manual capture without interpreting the recorded key");
+            Check(Frame(toggle: savedToggle, binding: 70) && !Manual(binding: 70),
+                "Changing the entry preference initializes the corresponding capture state");
+        }
+
         // Test ownership against real installed InputManager struct layout.
         var manager = new InputManager { MouseButtonHoldStateRaw = 0, MouseDragDistance = 2, MouseDragDeltaX = 3,
             MouseDragDeltaY = 4, MouseDragStartX = 50, MouseDragStartY = 60, MouseDragActive = false, CursorRectActive = true };

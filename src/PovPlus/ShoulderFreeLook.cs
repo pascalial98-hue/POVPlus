@@ -10,18 +10,22 @@ internal struct ShoulderFreeLook
     private const int Left = (int)InputManager.MouseButtonHoldState.Left;
     private const int Right = (int)InputManager.MouseButtonHoldState.Right;
 
-    private enum Phase { Idle, Looking, Returning }
+    private enum Phase { Idle, Looking, Returning, HoldingHeading }
 
     private Phase phase;
     private float movementYaw, returnTime;
     private Vector2 originalOrbit, releaseOrbit;
-    internal readonly bool Active => phase != Phase.Idle;
+    // A released orbit no longer owns the camera. Only the current movement
+    // gesture keeps its original heading, without pausing cinematic framing.
+    internal readonly bool Active => phase is Phase.Looking or Phase.Returning;
+    internal readonly bool HasHeading => phase != Phase.Idle;
     internal readonly bool Returning => phase == Phase.Returning;
 
     internal static bool LeftDrag(int buttons, bool dragging) =>
         dragging && buttons == Left;
 
-    internal void UpdateInput(int buttons, bool dragging, Vector2 orbit, float nativeYaw)
+    internal void UpdateInput(int buttons, bool dragging, Vector2 orbit, float nativeYaw,
+        bool autoReturn = true, bool travelHeld = false)
     {
         if ((buttons & Right) != 0 || !float.IsFinite(orbit.X) || !float.IsFinite(orbit.Y))
         {
@@ -29,15 +33,22 @@ internal struct ShoulderFreeLook
             return;
         }
 
+        if (phase == Phase.HoldingHeading && (autoReturn || !travelHeld))
+            this = default;
+
         if (LeftDrag(buttons, dragging))
         {
-            if (!Active)
+            if (!HasHeading)
             {
                 if (!float.IsFinite(nativeYaw)) return;
                 movementYaw = nativeYaw;
-                originalOrbit = orbit;
             }
+            if (!Active) originalOrbit = orbit;
             phase = Phase.Looking;
+        }
+        else if (!autoReturn && (phase == Phase.Returning || phase == Phase.Looking && buttons != Left))
+        {
+            phase = travelHeld ? Phase.HoldingHeading : Phase.Idle;
         }
         else if (phase == Phase.Looking && buttons != Left)
         {
@@ -47,10 +58,10 @@ internal struct ShoulderFreeLook
         }
     }
 
-    internal readonly float MovementYaw(float nativeYaw) => Active ? movementYaw : nativeYaw;
+    internal readonly float MovementYaw(float nativeYaw) => HasHeading ? movementYaw : nativeYaw;
 
-    internal readonly int RotationMode(int nativeMode) => Returning && nativeMode == 0
-        ? 3 : StationaryLook.CameraRotationMode(nativeMode, Active);
+    internal readonly int RotationMode(int nativeMode) => nativeMode == 0 && (Returning || phase == Phase.HoldingHeading)
+        ? 3 : StationaryLook.CameraRotationMode(nativeMode, HasHeading);
 
     internal Vector2 AdvanceReturn(float dt)
     {

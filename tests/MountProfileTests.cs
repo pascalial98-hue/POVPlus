@@ -6,6 +6,7 @@ internal static partial class Program
 {
     private static void TestMountProfiles()
     {
+        TestSharedMountEditing();
         var profiles = new MountProfiles();
         var shared = profiles.Shared;
         shared.MountedShoulder.Side = .85f;
@@ -89,5 +90,56 @@ internal static partial class Program
         Check(p.Distance == 13 && p.MinDistance == 13 && p.MaxDistance == 13, "Moving a locked Z keeps it locked");
         p.SetBaseDistance(float.NaN, true);
         Check(p.Distance == 13, "Reject non-finite direct distance edits");
+    }
+
+    private static void TestSharedMountEditing()
+    {
+        var profiles = new MountProfiles();
+        profiles.SetEditingShared(true);
+        Check(!profiles.EditingShared, "Dismounted editing does not opt the next mount into shared edits");
+        profiles.Select(true, 0);
+        profiles.SetEditingShared(true);
+        Check(profiles.Pending && !profiles.EditingShared && !ReferenceEquals(profiles.Current, profiles.Shared),
+            "The shared editor stays unavailable until the mount is known");
+        profiles.Select(true, 105);
+        profiles.SetEditingShared(true);
+        Check(profiles.EditingShared && profiles.Id == 105 && profiles.EditId == 0 &&
+              ReferenceEquals(profiles.Current, profiles.Shared), "A mounted shared edit retains mount identity and changes the live profile");
+        profiles.Current.MountedShoulder.Distance = 4;
+        profiles.Current.MountedShoulder.Lag = .35f;
+        profiles.Current.ShoulderGlideBlurPercent = 61;
+        profiles.RememberChanges();
+        profiles.Select(true, 105);
+        profiles.Refresh();
+        Check(profiles.EditingShared && profiles.Saved.Count == 0 && profiles.Shared.MountedShoulder.Distance == 4 &&
+              profiles.Shared.MountedShoulder.Lag == .35f && profiles.Shared.ShoulderGlideBlurPercent == 61,
+            "Wheel, motion and flight edits remain shared through a refresh without pinning the current mount");
+        profiles.SetEditingShared(false);
+        Check(!profiles.Dedicated && profiles.EditId == 105 && profiles.Current == profiles.Shared &&
+              !ReferenceEquals(profiles.Current.MountedShoulder, profiles.Shared.MountedShoulder),
+            "Returning to an unedited mount uses a fresh working copy of shared settings");
+        var dedicated = profiles.Current;
+        dedicated.MountedShoulder.Distance = 6;
+        dedicated.ShoulderFlightSwayPercent = 77;
+        profiles.SetEditingShared(true);
+        Check(profiles.Dedicated && ReferenceEquals(profiles.Saved[105], dedicated),
+            "A pending per-mount edit is kept when switching scope before its deferred save");
+        profiles.Current.MountedShoulder.Distance = 3;
+        profiles.Current.ShoulderFlightSwayPercent = 13;
+        profiles.UseShared();
+        profiles.RememberChanges();
+        profiles.SetEditingShared(false);
+        Check(ReferenceEquals(profiles.Current, dedicated) && dedicated.MountedShoulder.Distance == 6 &&
+              dedicated.ShoulderFlightSwayPercent == 77 && profiles.Shared.MountedShoulder.Distance == 3 &&
+              profiles.Shared.ShoulderFlightSwayPercent == 13, "Shared edits cannot overwrite or remove the custom profile");
+        profiles.SetEditingShared(true);
+        profiles.Select(true, 106);
+        Check(!profiles.EditingShared && profiles.EditId == 106 && !profiles.Dedicated && profiles.Current == profiles.Shared,
+            "A direct mount switch ends shared editing");
+        profiles.SetEditingShared(true);
+        profiles.Select(false, 0);
+        profiles.Select(true, 105);
+        Check(!profiles.EditingShared && ReferenceEquals(profiles.Current, dedicated) && profiles.Saved.Count == 1,
+            "Dismounting ends shared editing and re-summoning restores the custom view");
     }
 }

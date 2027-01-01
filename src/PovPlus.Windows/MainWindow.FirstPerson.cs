@@ -119,12 +119,16 @@ public partial class MainWindow
         Status(plugin.StationaryCameraStatus);
         Card("鼠标直控", () =>
         {
-
-            SettingsUi.Row("呼出鼠标方式", () =>
+            Toggle("进入第一人称时默认直控", ref Config.FirstPersonMouseLookOnEntry);
+            if (Config.FirstPersonMouseLookOnEntry)
             {
-                bool mode = Segment("##cursorMode", "按住", "切换", Config.FirstPersonCursorToggle);
-                if (mode != Config.FirstPersonCursorToggle) { Config.FirstPersonCursorToggle = mode; Config.Save(); }
-            }, 10 * SettingsUi.Em);
+                SettingsUi.Row("呼出鼠标方式", () =>
+                {
+                    bool mode = Segment("##cursorMode", "按住", "切换", Config.FirstPersonCursorToggle);
+                    if (mode != Config.FirstPersonCursorToggle) { Config.FirstPersonCursorToggle = mode; Config.Save(); }
+                }, 10 * SettingsUi.Em);
+            }
+            else SettingsUi.Caption("每次进入第一人称时先保留鼠标指针。按下方快捷键切换直控，退出第一人称后重置。");
             SettingsUi.Row("录制快捷键", () =>
             {
                 string caption = recordingKey ? SettingsUi.Text("等待按键…（Esc 取消）") : "[ " + MouseLookKeys.Name(Config.FirstPersonCursorKey, Config.FirstPersonCursorModifiers) + " ]";
@@ -138,7 +142,15 @@ public partial class MainWindow
             if (recordingKey) RecordMouseLookKey();
             if (plugin.MouseLookStatus == L.T("设置窗口打开时，自动释放鼠标。")) SettingsUi.Caption("设置窗口打开时，自动释放鼠标。");
             else Status(plugin.MouseLookStatus);
-        }, () => { Config.FirstPersonMouseLook = false; Config.FirstPersonCursorToggle = false; Config.FirstPersonCursorKey = MouseLookKeys.DefaultKey; Config.FirstPersonCursorModifiers = 0; recordingKey = false; },
+        }, () =>
+        {
+            Config.FirstPersonMouseLook = false;
+            Config.FirstPersonMouseLookOnEntry = true;
+            Config.FirstPersonCursorToggle = false;
+            Config.FirstPersonCursorKey = MouseLookKeys.DefaultKey;
+            Config.FirstPersonCursorModifiers = 0;
+            recordingKey = false;
+        },
         "坐下、躺下及同类固定/循环动作期间，手柄右摇杆、普通右键和鼠标直控都只转镜头，避免转身打断动作。左摇杆和移动键仍可正常起身。",
         Config.FirstPersonMouseLook, () => { Config.FirstPersonMouseLook = !Config.FirstPersonMouseLook; recordingKey = false; Config.Save(); }, "第一人称下，移动鼠标直接转动视角");
         Card("转头范围", () =>

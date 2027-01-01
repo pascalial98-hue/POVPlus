@@ -1,5 +1,28 @@
 # Changelog / 更新记录
 
+## 2.1.1.0 — 2027-01-01
+
+本次更新加入五项可选操作，保留原有默认行为。<br>
+This update adds five options. Your existing controls stay the same by default.
+
+- 在「第一人称 → 操作与探头 → 鼠标直控」关闭「进入第一人称时默认直控」，每次切入第一人称都会保留鼠标指针。按原快捷键即可开关直控。<br>
+  In **First person → Controls & lean → Direct mouse look**, turn off **Start with mouse look on** to start each session with the cursor free. Press your existing hotkey to toggle mouse look.
+
+- 骑乘时可在「骑乘越肩」顶栏选择「本坐骑」或「共用」。切到「共用」可边骑边调共用设置，原来的坐骑专属设置会保留。<br>
+  While riding, choose **This mount** or **Shared** at the top of **Mounted camera**. You can edit shared settings without losing the current mount’s custom profile.
+
+- 在「通用 → 视角切换 → 上坐骑时自动切换到越肩」开启「仅从第三人称自动切换」，从第一人称上坐骑时就会保留第一人称。<br>
+  Under **General → Perspective switching → Switch to shoulder view on mount**, enable **Switch only from third person** to stay in first person when mounting.
+
+- 同处可单独开启「继承第三人称距离」。从第三人称自动切入骑乘越肩时，镜头会沿用原距离，并限制在滚轮范围内。继承期间的滚轮调整只对本次骑乘生效。<br>
+  **Inherit third-person distance** keeps your previous distance within the wheel limits when mounting switches you from third person to shoulder view. While inheritance is active, wheel changes last only for that ride.
+
+- 在「骑乘越肩 → 运动 → 自由观察」关闭「左键观察后自动回正」，松开左键后镜头会停在当前角度。持续移动时保持原来的行进方向，右键可重新控制方向。<br>
+  In **Mounted camera → Motion → Free look**, turn off **Recenter after left drag** to keep the viewing angle when you release the left button. Your current movement continues in the original direction. Right-drag to steer again.
+
+感谢 Silly-Moogle 在 [Issue #3](https://github.com/pascalial98-hue/POVPlus/issues/3) 提出的建议。<br>
+Thanks to Silly-Moogle for these suggestions in [Issue #3](https://github.com/pascalial98-hue/POVPlus/issues/3).
+
 ## 2.1.0.0 — 2027-01-01
 
 - 输入 `/pov`，在主导航打开「沉浸式镜头」（窄窗显示「沉浸」）。普通第三人称和步行越肩可分别开启，默认都关闭。用 `/pov immersive on` 同时开启两项，用 `/pov immersive off` 同时关闭。<br>
