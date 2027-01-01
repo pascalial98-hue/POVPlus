@@ -2,8 +2,129 @@ using PovPlus;
 
 internal static partial class Program
 {
+    private static void TestRideReturn()
+    {
+        const PovPerspective first = PovPerspective.FirstPerson, third = PovPerspective.ThirdPerson, shoulder = PovPerspective.Shoulder;
+        const uint field = 150, duty = 350;
+        var cycle = new ShoulderCycle();
+        var zoom = new ShoulderZoom();
+        void Start(PovPerspective from = third, bool inherit = false)
+        {
+            cycle.Reset();
+            cycle.Configure(true, true);
+            cycle.MountTarget(1, false, from, territory: field);
+            Check(cycle.MountTarget(2, true, from, territory: field, mountId: 23) == shoulder, "New ride requests shoulder");
+            cycle.CompleteMountSwitch(from, 15f, inherit, field, 23);
+        }
+
+        void Scroll()
+        {
+            // 7m at the far end of the mount wheel range, 2m temporary pullback.
+            zoom.Begin(15, 7, true);
+            var orbit = zoom.Update(15, 1, 20, 1, 7, 1, 2);
+            cycle.RecordRideScroll(zoom);
+            Check(!zoom.Scrolled && cycle.ReturnDistance(true) == null, "Entry clamping is not a wheel edit");
+            zoom.Update(orbit + 1, 1, 20, 1, 7, 1, 2);
+            cycle.RecordRideScroll(zoom);
+            Check(!zoom.Scrolled && cycle.ReturnDistance(true) == null, "A blocked wheel step never moves the return orbit");
+            orbit = zoom.Update(orbit - 2, 1, 20, 1, 7, 1, 2);
+            cycle.RecordRideScroll(zoom);
+            Check(zoom.Scrolled && Near(orbit, 7) && Near(zoom.Selected, 5), "Only the unshifted wheel choice counts");
+            zoom.Update(orbit, 1, 20, 1, 7, 1, 0);
+            cycle.RecordRideScroll(zoom);
+            Check(!zoom.Scrolled, "Losing the speed offset is not wheel input");
+        }
+
+        foreach (var inherit in new[] { false, true })
+        {
+            Start(inherit: inherit);
+            Scroll();
+            Check(cycle.MountTarget(3, false, shoulder, territory: field) == third &&
+                cycle.ReturnDistance(false) == null && cycle.ReturnDistance(true) == 5,
+                "Optional wheel return is independent of entry inheritance and ignores temporary offsets");
+            cycle.CompleteMountSwitch(shoulder);
+            Check(cycle.ReturnDistance(true) == null, "No wheel distance leaks to later rides");
+        }
+        Start(first);
+        Scroll();
+        Check(cycle.ReturnDistance(true) == null, "First person owns its original return");
+        Start();
+        Scroll();
+        cycle.AllowToggle(3, true);
+        Check(cycle.ReturnDistance(true) == null, "A manual view change cancels the wheel return");
+        Start();
+        Scroll();
+        cycle.SuspendMountDetection();
+        cycle.MountTarget(3, true, shoulder, territory: field, mountId: 0);
+        Check(cycle.ReturnDistance(true) == 5, "Pending identification does not clear a wheel edit");
+        cycle.MountTarget(4, true, shoulder, territory: field, mountId: 42);
+        Check(cycle.ReturnDistance(true) == null, "Changing mount clears the old ride's wheel edit");
+
+        void EnterDuty(PovPerspective from)
+        {
+            Start(from);
+            cycle.SuspendMountDetection();
+            Check(cycle.MountTarget(3, false, shoulder, territory: duty, inDuty: true) == from, "Dismount normally inside duty");
+            cycle.CompleteMountSwitch(shoulder);
+            cycle.MountTarget(4, false, from, territory: duty, inDuty: true);
+        }
+        foreach (var from in new[] { first, third })
+        {
+            EnterDuty(from);
+            cycle.SuspendMountDetection();
+            cycle.SuspendMountDetection();
+            Check(cycle.MountTarget(5, true, from, territory: field) == shoulder &&
+                cycle.MountTarget(6, true, from, territory: field) == shoulder,
+                "Mount restored before the first world frame still requests shoulder and waits for permission");
+            cycle.CompleteMountSwitch(from, territory: field);
+            Check(cycle.MountTarget(7, true, shoulder, territory: field) == null &&
+                cycle.MountTarget(8, false, shoulder, territory: field) == from, "Return owns only the restored ride");
+            EnterDuty(from);
+            cycle.SuspendMountDetection();
+            Check(cycle.MountTarget(5, false, from, territory: field) == null &&
+                cycle.MountTarget(6, true, from, territory: field) == shoulder, "Late remount still follows the normal edge");
+        }
+        EnterDuty(first);
+        cycle.SuspendMountDetection();
+        Check(cycle.MountTarget(5, true, first, true, field) == null, "Resume respects third-person-only setting");
+        EnterDuty(third);
+        cycle.AllowToggle(5, true, false);
+        cycle.SuspendMountDetection();
+        Check(cycle.MountTarget(6, true, first, territory: field) == null, "Manual toggle in duty wins");
+        EnterDuty(third);
+        cycle.Configure(true, false);
+        cycle.Configure(true, true);
+        cycle.SuspendMountDetection();
+        Check(cycle.MountTarget(6, true, third, territory: field) == null, "Disabling auto-switch cancels resume");
+        EnterDuty(third);
+        cycle.Reset();
+        Check(cycle.MountTarget(5, true, third, territory: field) == null, "Login has no duty-return state");
+        EnterDuty(third);
+        cycle.SuspendMountDetection();
+        Check(cycle.MountTarget(5, true, third, territory: 410) == null, "Unrelated territory cannot claim the mount");
+        cycle.SuspendMountDetection();
+        Check(cycle.MountTarget(6, true, third, territory: field) == null, "A detour consumes a pending duty return");
+        EnterDuty(third);
+        cycle.SuspendMountDetection();
+        Check(cycle.MountTarget(5, true, third, territory: field) == shoulder && cycle.AllowToggle(5, true, false) &&
+            cycle.MountTarget(6, true, first, territory: field) == null,
+            "A manual change beats the pending return even when the automatic request ran first");
+        foreach (var delayedDutyFlag in new[] { false, true })
+        {
+            Start();
+            cycle.SuspendMountDetection();
+            cycle.MountTarget(3, false, shoulder, territory: duty);
+            cycle.CompleteMountSwitch(shoulder);
+            cycle.MountTarget(4, false, third, territory: duty, inDuty: delayedDutyFlag);
+            cycle.SuspendMountDetection();
+            Check((cycle.MountTarget(5, true, third, territory: field) == shoulder) == delayedDutyFlag,
+                "Late duty flag is honored without claiming an ordinary round trip");
+        }
+    }
+
     private static void TestMountEntryOptions()
     {
+        TestRideReturn();
         const PovPerspective first = PovPerspective.FirstPerson, third = PovPerspective.ThirdPerson, shoulder = PovPerspective.Shoulder;
         var cycle = new ShoulderCycle();
         cycle.Configure(false, true);

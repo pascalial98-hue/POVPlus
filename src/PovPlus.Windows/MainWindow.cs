@@ -113,7 +113,9 @@ public partial class MainWindow : Window, IDisposable
                 Toggle("仅从第三人称自动切换", ref Config.ShoulderMountThirdPersonOnly,
                     "开启后，在第一人称上坐骑会保留第一人称。骑乘中手动切换仍然优先。");
                 Toggle("继承第三人称距离", ref Config.ShoulderMountInheritDistance,
-                    "从第三人称自动切到骑乘越肩时，沿用上坐骑前的距离，受滚轮范围限制。滚轮缩放仅本次有效，修改基础距离或切换编辑对象可结束继承。");
+                    "从第三人称自动切入骑乘越肩时，沿用上坐骑前的距离，受滚轮范围限制。继承期间滚轮调整不会写入坐骑设置。修改基础距离或切换编辑对象可结束继承。");
+                Toggle("第三人称继承骑乘越肩距离", ref Config.ShoulderMountReturnDistance,
+                    "从第三人称自动切入骑乘越肩后，若用滚轮调整过距离，下坐骑时第三人称会沿用滚轮选定的基础距离。速度、飞行和碰撞造成的临时变化不计入。骑乘中手动切换视角会取消继承。");
                 ImGui.Unindent(SettingsUi.Em);
             }
             ImGui.EndDisabled();
@@ -126,6 +128,7 @@ public partial class MainWindow : Window, IDisposable
             Config.ShoulderOnMount = Factory.ShoulderOnMount;
             Config.ShoulderMountThirdPersonOnly = Factory.ShoulderMountThirdPersonOnly;
             Config.ShoulderMountInheritDistance = Factory.ShoulderMountInheritDistance;
+            Config.ShoulderMountReturnDistance = Factory.ShoulderMountReturnDistance;
             Config.PerspectiveTransitionSeconds = Factory.PerspectiveTransitionSeconds;
         },
         "开启越肩后，按游戏的视角切换键可依次切换第三人称、越肩和第一人称。");

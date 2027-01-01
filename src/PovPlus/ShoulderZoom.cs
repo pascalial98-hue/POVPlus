@@ -10,6 +10,7 @@ internal sealed class ShoulderZoom
     internal float Selected { get; private set; }
     private float original, lastWritten;
     internal float LastWritten => lastWritten;
+    internal bool Scrolled { get; private set; }
     private bool wheelUsed;
 
     // Keep the native input and collision solvers working in physical distance,
@@ -34,7 +35,7 @@ internal sealed class ShoulderZoom
         this.mounted = mounted;
         original = lastWritten = thirdPerson;
         Selected = ShoulderRig.Bound(remembered, SliderMin, mounted ? MountedMax : SliderMax, ShoulderRig.DefaultDistance);
-        wheelUsed = false;
+        Scrolled = wheelUsed = false;
     }
 
     internal static float PhysicalDistance(float baseDistance, float offset) => Math.Max(SliderMin, baseDistance + offset);
@@ -42,6 +43,7 @@ internal sealed class ShoulderZoom
     internal float Update(float nativeDistance, float nativeMin, float nativeMax, float min, float max, float blend,
         float offset = 0)
     {
+        Scrolled = false;
         (min, max) = Range(min, max, mounted);
         Selected = Math.Clamp(Selected, min, max);
         var low = Math.Clamp(PhysicalDistance(min, offset), nativeMin, nativeMax);
@@ -55,7 +57,9 @@ internal sealed class ShoulderZoom
             if (scrolled != target)
             {
                 // Convert actual wheel movement back into the unshifted profile.
-                Selected = Math.Clamp(scrolled - offset, min, max);
+                var next = Math.Clamp(scrolled - offset, min, max);
+                Scrolled = MathF.Abs(next - Selected) > 0.00001f;
+                Selected = next;
                 target = scrolled;
             }
         }

@@ -2,7 +2,7 @@
   "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
   "Name": "POV+ Enhanced",
   "InternalName": "PovPlus",
-  "AssemblyVersion": "2.1.2.0",
+  "AssemblyVersion": "2.1.3.0",
   "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -20,7 +20,7 @@
   "CanUnloadAsync": false,
   "LoadPriority": 0,
   "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-  "Changelog": "2.1.2.0\n普通第三人称下，拉远镜头时，电影镜头的横移和沉浸式镜头的晃动会逐渐减弱。近景和越肩手感不变，无需调整设置。\nIn standard third person, cinematic panning and immersive camera motion ease off as you zoom out. Close-up and shoulder views are unchanged. No setup needed.",
+  "Changelog": "2.1.3.0\n下坐骑时可让第三人称沿用骑乘越肩的滚轮距离，默认关闭。修复出本后越肩未恢复、切图时退出共用编辑的问题。设置顶栏新增当前视角提示。\nThird person can now keep your mounted zoom on dismount (off by default). Fixed shoulder view after duties and shared editing across zones. The settings header shows the active view.",
   "AcceptsFeedback": false,
   "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
   "ImageUrls": [

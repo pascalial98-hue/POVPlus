@@ -141,6 +141,15 @@ public partial class MainWindow
         return hit;
     }
 
+    // The selected editor page can differ from the camera currently in use.
+    private string LiveViewKey => plugin.Shoulder switch
+    {
+        { LivePerspective: PovPerspective.FirstPerson } => "第一人称",
+        { LivePerspective: PovPerspective.ThirdPerson } => "第三人称",
+        { LivePerspective: PovPerspective.Shoulder } live => live.LiveMounted ? "骑乘越肩" : "步行越肩",
+        _ => null
+    };
+
     private void DrawSettings()
     {
         if (pendingScene != null)
@@ -159,7 +168,7 @@ public partial class MainWindow
         var h = ImGui.GetFrameHeight();
         var gap = SettingsUi.Xs;
         var controls = 4 * h + 2.05f * em + 5 * gap;
-        SettingsTheme.DrawHeaderGrip(Math.Max(2 * em, width - controls), IsPinned);
+        SettingsTheme.DrawHeaderGrip(Math.Max(2 * em, width - controls), IsPinned, LiveViewKey);
         if (ImGui.BeginPopupContextItem("##headerOptions")) { HeaderMenu(); ImGui.EndPopup(); }
         ImGui.SameLine(0, gap);
         if (Tool("search", "\uf002", "查找设置")) OpenStudioSearch();
@@ -337,7 +346,7 @@ public partial class MainWindow
     {
         float em = SettingsUi.Em, gap = SettingsUi.Xs, h = ImGui.GetFrameHeight();
         var width = ImGui.GetContentRegionAvail().X;
-        SettingsTheme.DrawHeaderGrip(Math.Max(em, width - 4 * (h + gap)), IsPinned);
+        SettingsTheme.DrawHeaderGrip(Math.Max(em, width - 4 * (h + gap)), IsPinned, LiveViewKey);
         ImGui.SameLine(0, gap);
         if (Tool("quickStars", "\uf005", "常用", quickFavorites)) { quickFavorites = !quickFavorites; quickFolded = false; }
         ImGui.SameLine(0, gap);

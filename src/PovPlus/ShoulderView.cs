@@ -113,6 +113,9 @@ internal sealed unsafe class ShoulderView : IDisposable
     internal bool Active => cycle.Active && actor != 0 && !Failed &&
         (Config.ShoulderCycleEnabled || (Config.ShoulderOnMount && cycle.Automatic) ||
          (Config.ShoulderOnMove && cycle.MovementAutomatic));
+    // UI snapshots are published on the framework thread, never read from the native camera in Draw.
+    internal PovPerspective? LivePerspective { get; private set; }
+    internal bool LiveMounted { get; private set; }
     internal bool Failed { get; private set; }
     internal bool FreeLookUnavailable => movementYaw == null;
     private static Configuration Config => Plugin.P.Configuration;
@@ -411,7 +414,12 @@ internal sealed unsafe class ShoulderView : IDisposable
         var frame = framework->FrameCounter;
         var from = owner->mode == 0 ? PovPerspective.FirstPerson :
             cycle.Active ? PovPerspective.Shoulder : PovPerspective.ThirdPerson;
-        var target = cycle.MountTarget(frame, IsRiding(), from, Config.ShoulderMountThirdPersonOnly);
+        var territory = Service.ClientState.TerritoryType;
+        var condition = Service.Condition;
+        var inDuty = condition[ConditionFlag.BoundByDuty] || condition[ConditionFlag.BoundByDuty56] ||
+                     condition[ConditionFlag.BoundByDuty95];
+        var target = cycle.MountTarget(frame, IsRiding(), from, Config.ShoulderMountThirdPersonOnly,
+            territory, inDuty, Config.Mounts.Id);
         if (target == null || !ValidZoomBounds() || InputManager.Instance()->GetInputStatus(TogglePerspective) ||
             gate.Original(owner) == 0) return;
 
@@ -425,13 +433,14 @@ internal sealed unsafe class ShoulderView : IDisposable
             var managed = BeginPerspective(frame, from, PovPerspective.Shoulder);
             // Distance is the requested native orbit, not the collision-shortened
             // interpolated distance or the optical zoom of a close-up.
-            cycle.CompleteMountSwitch(from, distance, Config.ShoulderMountInheritDistance);
+            cycle.CompleteMountSwitch(from, distance, Config.ShoulderMountInheritDistance,
+                inDuty ? 0u : territory, Config.Mounts.Id);
             Attach(managed);
         }
         else
         {
             BeginPerspective(frame, from, target.Value);
-            RestoreZoom();
+            RestoreZoom(returnDistance: cycle.ReturnDistance(Config.ShoulderMountReturnDistance));
             if (target == PovPerspective.FirstPerson &&
                 !CalibrationCamera.RestoreFirstPerson(camera, cycle.FirstPersonDistance))
                 perspective.Reset();
@@ -634,9 +643,11 @@ internal sealed unsafe class ShoulderView : IDisposable
         }
         owner->currentZoom = zoom.Update(inputDistance, owner->minZoom, owner->maxZoom,
             profile.MinDistance, profile.MaxDistance, ShoulderRig.EntryBlend(zoomTime, ShoulderRig.DefaultEntryTime), distanceOffset);
+        if (wheel && riding && IsRiding() && ReferenceEquals(mountedSettings, Config.Mounts.Current))
+            cycle.RecordRideScroll(zoom);
         if (cycle.EntryZoom.Active)
         {
-            if (wheel && desired != zoom.Selected) cycle.EntryZoom.Scroll(zoom.Selected);
+            if (wheel && zoom.Scrolled) cycle.EntryZoom.Scroll(zoom.Selected);
             return;
         }
         if (profile.Distance == zoom.Selected) return;
@@ -864,8 +875,9 @@ internal sealed unsafe class ShoulderView : IDisposable
             deltaTime: dt);
     }
 
-    internal void Update()
+    internal void Update(bool settingsOpen)
     {
+        LivePerspective = null;
         if (saveDistanceAt <= Environment.TickCount64) SaveDistance();
         if (Failed)
         {
@@ -892,6 +904,11 @@ internal sealed unsafe class ShoulderView : IDisposable
             if (!cycle.Active)
             {
                 if (actor != 0) RestoreZoom();
+                if (settingsOpen && (checkWorld || InWorld()))
+                {
+                    LiveMounted = IsRiding();
+                    LivePerspective = CurrentPerspective();
+                }
                 if (!SameCamera() || owner->mode != 1 ||
                     ImmersiveCameraPolicy.ShouldResetForLegacyThirdPerson(false, Config.Setting_FirstPersonOnly) ||
                     (!Config.ImmersiveThirdPersonEnabled && !immersiveRouter.IsActive))
@@ -958,6 +975,8 @@ internal sealed unsafe class ShoulderView : IDisposable
             speedZoom.Update(player.Position, elapsed, riding, Profile);
             UpdateFlight(player.Position, elapsed);
             UpdateDistance();
+            LiveMounted = riding;
+            LivePerspective = CurrentPerspective();
         }
         catch (Exception ex) { Stop(ex); }
     }
@@ -1171,13 +1190,13 @@ internal sealed unsafe class ShoulderView : IDisposable
         glideFrame = null;
     }
 
-    private void RestoreZoom(bool preserveExternal = false)
+    private void RestoreZoom(bool preserveExternal = false, float? returnDistance = null)
     {
         if (actor != 0 && SameCamera())
         {
             orbitFloor.Restore(ref owner->minZoom);
             if (owner->mode == 1 && ValidZoomBounds() && (!preserveExternal || owner->currentZoom == zoom.LastWritten))
-                owner->currentZoom = Math.Clamp(originalDistance, owner->minZoom, owner->maxZoom);
+                owner->currentZoom = Math.Clamp(returnDistance ?? originalDistance, owner->minZoom, owner->maxZoom);
             else if (owner->mode == 0) ((Camera*)owner)->SavedDistance = originalDistance;
         }
         actor = 0;
@@ -1199,6 +1218,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void Suspend()
     {
+        LivePerspective = null;
         actionSignals.Update(false, false);
         thirdPerson.Reset();
         ResetImmersiveMotion();
@@ -1209,6 +1229,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void Reset()
     {
+        LivePerspective = null;
         thirdPerson.Reset();
         ResetImmersiveMotion();
         perspective.Reset();

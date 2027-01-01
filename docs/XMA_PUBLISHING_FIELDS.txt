@@ -1,8 +1,8 @@
 POV+ Enhanced — XMA 发布字段建议
 
 Name: POV+ Enhanced
-Version: 2.1.2.0
-Display version: 2.1.2
+Version: 2.1.3.0
+Display version: 2.1.3
 Type: Dalamud Plugin
 Author display name: Pascalial
 Genders: Unisex

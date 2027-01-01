@@ -7,6 +7,7 @@ internal static partial class Program
     private static void TestMountProfiles()
     {
         TestSharedMountEditing();
+        TestMountEditingAcrossZones();
         var profiles = new MountProfiles();
         var shared = profiles.Shared;
         shared.MountedShoulder.Side = .85f;
@@ -90,6 +91,50 @@ internal static partial class Program
         Check(p.Distance == 13 && p.MinDistance == 13 && p.MaxDistance == 13, "Moving a locked Z keeps it locked");
         p.SetBaseDistance(float.NaN, true);
         Check(p.Distance == 13, "Reject non-finite direct distance edits");
+    }
+
+    private static void TestMountEditingAcrossZones()
+    {
+        var profiles = new MountProfiles();
+        profiles.Select(true, 105);
+        var dedicated = profiles.Current;
+        dedicated.MountedShoulder.Side = -1;
+        profiles.SetEditingShared(true);
+        profiles.Current.MountedShoulder.Side = 2;
+        profiles.Current.ShoulderFlightFramingEnabled = true;
+        var shared = profiles.Shared.Copy();
+
+        profiles.Track(false, 0, suspended: true);
+        profiles.Track(true, 106, suspended: true);
+        profiles.Track(true, 0, suspended: false);
+        Check(profiles.Pending && !profiles.EditingShared && !ReferenceEquals(profiles.Current, profiles.Shared),
+            "Loading and a delayed mount ID keep the editor isolated even with a stale ID");
+        profiles.Current.MountedShoulder.Side = 4;
+        profiles.Current.ShoulderFlightFramingEnabled = false;
+        profiles.RememberChanges();
+        profiles.Track(true, 105, suspended: false);
+        Check(profiles.EditingShared && ReferenceEquals(profiles.Current, profiles.Shared) &&
+              profiles.Shared == shared && profiles.Saved.Count == 1 && profiles.Saved[105].MountedShoulder.Side == -1,
+            "The same mount resumes shared editing without leaking pending writes to either profile");
+
+        profiles.Select(true, 0);
+        profiles.Select(true, 105);
+        Check(profiles.EditingShared, "Brief mount ID loss alone also preserves the shared edit target");
+        profiles.Track(false, 0, suspended: true);
+        profiles.Track(true, 106, suspended: false);
+        profiles.Select(true, 105);
+        Check(!profiles.EditingShared && ReferenceEquals(profiles.Current, dedicated),
+            "A different mount after loading cancels the previous edit target permanently");
+
+        profiles.SetEditingShared(true);
+        profiles.Track(false, 0, suspended: true);
+        profiles.Track(false, 0, suspended: false);
+        profiles.Select(true, 105);
+        Check(!profiles.EditingShared && ReferenceEquals(profiles.Current, dedicated),
+            "A confirmed dismount or logout clears a suspended shared edit target");
+        profiles.Track(false, 0, suspended: true);
+        profiles.Track(true, 105, suspended: false);
+        Check(ReferenceEquals(profiles.Current, dedicated), "A dedicated view stays dedicated across loading");
     }
 
     private static void TestSharedMountEditing()

@@ -193,13 +193,38 @@ internal sealed class ShoulderCycle
     internal float FirstPersonDistance { get; private set; }
     internal MountEntryZoom EntryZoom;
 
+    private float? wheelDistance;
+    private ushort rideId;
+    private uint rideTerritory;
+    private (uint Origin, uint Destination, bool InDuty)? dutyTrip;
+
+    // Only an automatic return to third person can consume a wheel selection.
+    // In particular, clamping the entry zoom is not a request to change the orbit.
+    internal void RecordRideScroll(ShoulderZoom zoom)
+    {
+        if (restore == PovPerspective.ThirdPerson && zoom.Scrolled)
+            wheelDistance = zoom.Selected;
+    }
+
+    internal float? ReturnDistance(bool enabled) =>
+        enabled && restore == PovPerspective.ThirdPerson ? wheelDistance : null;
+
+    private void ClearRide(bool keepDutyTrip = false)
+    {
+        restore = null;
+        EntryZoom = default;
+        wheelDistance = null;
+        rideId = 0;
+        rideTerritory = 0;
+        if (!keepDutyTrip) dutyTrip = null;
+    }
+
     internal void Configure(bool includeShoulder, bool onMount, bool onMove = false)
     {
         if (!onMount)
         {
             wasRiding = null;
-            restore = null;
-            EntryZoom = default;
+            ClearRide();
         }
         if (!onMove)
         {
@@ -214,9 +239,10 @@ internal sealed class ShoulderCycle
         if (lastFrame == frame) return allowNative;
         lastFrame = frame;
         // The first deliberate toggle cancels the return for the entire ride,
-        // even if the player later cycles back to shoulder view.
-        restore = null;
-        EntryZoom = default;
+        // even if the player later cycles back to shoulder view. Re-seed
+        // detection if a blocked automatic entry was requested this frame.
+        wasRiding = null;
+        ClearRide();
         MovementAutomatic = false;
         movement.ManualOverride();
         Active = includeShoulder && thirdPerson && !Active;
@@ -259,8 +285,39 @@ internal sealed class ShoulderCycle
 
     // Only consume a mount edge when the switch succeeds. Camera permission
     // may be temporarily unavailable during the mounting animation.
-    internal PovPerspective? MountTarget(uint frame, bool riding, PovPerspective current, bool thirdPersonOnly = false)
+    internal PovPerspective? MountTarget(uint frame, bool riding, PovPerspective current, bool thirdPersonOnly = false,
+        uint territory = 0, bool inDuty = false, ushort mountId = 0)
     {
+        // A duty can dismount the player on entry and restore the mount before
+        // the first world tick back. Only replay that edge for our previous
+        // automatic ride, on its own map. Normal login and GPose still seed
+        // the current state without claiming a mount.
+        if (Automatic)
+        {
+            if (riding && mountId != 0)
+            {
+                if (rideId != 0 && mountId != rideId) wheelDistance = null;
+                rideId = mountId;
+            }
+            if (!riding && rideTerritory != 0 && territory != 0 && territory != rideTerritory)
+                dutyTrip = (rideTerritory, territory, inDuty || dutyTrip?.InDuty == true);
+            if (riding && !inDuty && territory != 0) rideTerritory = territory;
+        }
+        else if (dutyTrip is { } trip && territory != 0)
+        {
+            if (territory == trip.Destination)
+            {
+                // The duty flag can arrive after the automatic dismount.
+                if (inDuty && !trip.InDuty) dutyTrip = (trip.Origin, trip.Destination, true);
+            }
+            else
+            {
+                // Consume on the first map change, even if it isn't the origin.
+                dutyTrip = null;
+                if (trip.InDuty && territory == trip.Origin && !Active && !wasRiding.HasValue)
+                    wasRiding = false;
+            }
+        }
         if (wasRiding == riding) return null;
         if (wasRiding.HasValue && lastFrame != frame)
         {
@@ -274,13 +331,20 @@ internal sealed class ShoulderCycle
         return null;
     }
 
-    internal void CompleteMountSwitch(PovPerspective from, float firstPersonDistance = 0, bool inheritDistance = false)
+    internal void CompleteMountSwitch(PovPerspective from, float firstPersonDistance = 0, bool inheritDistance = false,
+        uint territory = 0, ushort mountId = 0)
     {
+        ClearRide(keepDutyTrip: from == PovPerspective.Shoulder);
         movement = default;
         MovementAutomatic = false;
         Active = from != PovPerspective.Shoulder;
         wasRiding = Active;
         restore = Active ? from : null;
+        if (Active)
+        {
+            rideTerritory = territory;
+            rideId = mountId;
+        }
         FirstPersonDistance = firstPersonDistance;
         EntryZoom = inheritDistance && from == PovPerspective.ThirdPerson
             ? new MountEntryZoom(firstPersonDistance) : default;
@@ -301,8 +365,7 @@ internal sealed class ShoulderCycle
         Active = false;
         lastFrame = null;
         wasRiding = null;
-        restore = null;
+        ClearRide();
         FirstPersonDistance = 0;
-        EntryZoom = default;
     }
 }

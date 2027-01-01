@@ -1,5 +1,22 @@
 # Changelog / 更新记录
 
+## 2.1.3.0 — 2027-01-02
+
+- 在「通用 → 视角切换 → 上坐骑时自动切换到越肩」下新增「第三人称继承骑乘越肩距离」，默认关闭。开启后，从第三人称自动切入越肩并用滚轮调过距离，下坐骑就会沿用这个距离。没动过滚轮时仍恢复上坐骑前的距离。<br>
+  Under **General → Perspective switching → Switch to shoulder view on mount**, enable **Keep shoulder distance on dismount** (off by default). If you entered shoulder view automatically from third person, scrolling while mounted now sets your distance on dismount. Without a wheel adjustment, your original distance is restored.
+
+- 两个方向的距离继承可分别开启。速度、飞行和碰撞造成的临时变化不会带回第三人称。骑乘中手动切换视角仍会取消自动返回。<br>
+  You can enable each direction independently. Temporary changes from speed, flight and collisions stay out of the return distance. Switching views manually during a ride still cancels the automatic return.
+
+- 修复出副本回到原地图时，角色已恢复骑乘却没有重新进入自动越肩的问题。切图时短暂识别不到同一只坐骑，也会保留「共用」编辑选择。<br>
+  Fixed automatic shoulder view when the game has already remounted you on returning to the original area after a duty. A brief loss of mount identification while loading no longer drops **Shared** editing on the same mount.
+
+- 设置窗口顶栏会显示游戏中实际生效的视角。退出第一人称会先回到第三人称。开启「将越肩视角加入视角切换循环」后，再按一次切换键即可进入越肩。<br>
+  The settings header now shows the active in-game view. Leaving first person takes you to third person. With **Include shoulder view in the perspective cycle** enabled, press the perspective key once more to enter shoulder view.
+
+感谢 Silly-Moogle 在 [Issue #3](https://github.com/pascalial98-hue/POVPlus/issues/3) 补充了复现步骤和双向距离继承的建议。<br>
+Thanks to Silly-Moogle for the reproduction steps and the suggestion to carry zoom in both directions in [Issue #3](https://github.com/pascalial98-hue/POVPlus/issues/3).
+
 ## 2.1.2.0 — 2027-01-01
 
 - 普通第三人称下，镜头拉得越远，转弯时电影镜头的横移幅度就越小。沉浸式镜头的起伏、俯仰、侧倾和动作反馈也会同步减弱。<br>

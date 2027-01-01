@@ -238,6 +238,8 @@ public class Plugin : IDalamudPlugin, IDisposable
     private void OnTerritoryChanged(uint territory)
     {
         MainWindow.EndCalibration(false);
+        // The camera may have been disposed during the loading screen.
+        shoulderCycle.SuspendMountDetection();
         Shoulder?.Suspend();
     }
 
@@ -362,11 +364,13 @@ public class Plugin : IDalamudPlugin, IDisposable
     private unsafe void TrackMount()
     {
         var riding = Service.Condition[ConditionFlag.Mounted] || Service.Condition[ConditionFlag.RidingPillion];
-        ushort id = 0;
-        if (riding && Service.ClientState.IsLoggedIn && !Service.Condition[ConditionFlag.BetweenAreas] &&
-            !Service.Condition[ConditionFlag.BetweenAreas51] && Service.ObjectTable.LocalPlayer is { } player && player.Address != 0)
-            id = ((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)player.Address)->Mount.MountId;
-        Configuration.Mounts.Select(riding, id);
+        var player = Service.ObjectTable.LocalPlayer;
+        var ready = Service.ClientState.IsLoggedIn && !Service.Condition[ConditionFlag.BetweenAreas] &&
+            !Service.Condition[ConditionFlag.BetweenAreas51] && player != null && player.Address != 0;
+        var id = riding && ready
+            ? ((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)player!.Address)->Mount.MountId
+            : (ushort)0;
+        Configuration.Mounts.Track(riding, id, suspended: !ready);
     }
 
     private unsafe void UpdateShoulder()
@@ -387,7 +391,7 @@ public class Plugin : IDalamudPlugin, IDisposable
                 Service.Log.Error(ex, "POV+ could not initialize the shoulder camera.");
             }
         }
-        Shoulder?.Update();
+        Shoulder?.Update(MainWindow.IsOpen);
     }
 
     private unsafe bool RuntimeAvailable()

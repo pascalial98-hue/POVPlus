@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 2.1.2** · [English only](README.en.md)
+**中文 / English · 2.1.3** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服镜头插件。低头看见自己的身体和坐骑，分别为步行、战斗和飞行调整镜头。<br>
 A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
@@ -10,8 +10,8 @@ A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and
 适用于国服和 Dalamud API 15。编译基线为国服 2026.11.25.0000.0000 和 Dalamud 15.0.5.0。国际服尚未验证。<br>
 For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
 
-在普通第三人称下拉远镜头，电影镜头的横移和沉浸式镜头的位移、俯仰与侧倾都会逐渐减弱。6 米内强度不变，11 米时保留约 50%，20 米时保留约 11%。越肩视角不受影响。<br>
-In standard third person, cinematic panning and Immersive Camera movement, pitch and roll now ease off as you zoom out. Both effects keep their full strength up to 6 m, then taper to about 50% at 11 m and 11% at 20 m. Shoulder view is unchanged.
+现在可以把骑乘越肩时用滚轮选定的距离带回第三人称。设置窗口顶栏的「当前视角」显示游戏里正在使用的视角。出副本回到原地图时，如果游戏已恢复骑乘，插件也会恢复进本前自动切入的越肩视角。<br>
+You can now keep the zoom you chose while riding when you return to third person. The Live view badge in the settings header shows which camera is active in game. If you entered shoulder view automatically before a duty and return to the same area already mounted, shoulder view resumes.
 
 ## 沉浸式镜头 / Immersive Camera
 
@@ -61,11 +61,11 @@ In standard third person, cinematic panning and Immersive Camera movement, pitch
 - **视点与跟随**　在「第一人称 → 视点 → 画面」设置加速时最多 30° 的额外视场角，随速行、慢跑增益、疾跑或快速骑乘的实际速度变化。在「跟随」中分别调整左右、上下和侧倾的关联度与平滑。<br>
   **Viewpoint and follow**　Under First person → Viewpoint → View, add up to 30° of field of view during Peloton, Jog, Sprint or fast mounted travel. The increase scales with speed. Under Follow, adjust yaw, pitch and roll weights and smoothing independently.
 
-- **第三人称**　在「第三人称」页开启「第三人称电影镜头」。镜头向转弯方向轻移，直行或停步后回中。默认关闭，横移幅度默认 5%，回中时间默认 0.70 秒。<br>
-  **Third person**　Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds.
+- **第三人称**　在「第三人称」页开启「第三人称电影镜头」。镜头向转弯方向轻移，直行或停步后回中。默认关闭，横移幅度默认 5%，回中时间默认 0.70 秒。拉远镜头后，横移和沉浸式镜头的位移、俯仰与侧倾都会减弱。6 米内强度不变，11 米时保留约 50%，20 米时保留约 11%。越肩视角不受影响。<br>
+  **Third person**　Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds. As you zoom out, cinematic panning and Immersive Camera movement, pitch and roll ease off. Both effects keep their full strength up to 6 m, then taper to about 50% at 11 m and 11% at 20 m. Shoulder view is unchanged.
 
-- **视角切换**　在「通用 → 视角切换」将越肩加入循环后，用游戏原有切换键依次切换第三人称、越肩和第一人称。三种视角共用切换时长，默认 1.20 秒。进入第一人称时绕到脸前，退出时先抬过头顶再后移。<br>
-  **Perspective switching**　In General → Perspective switching, include shoulder view in the cycle to use the game’s perspective key for third person, shoulder view and first person. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head.
+- **视角切换**　在「通用 → 视角切换」开启「将越肩视角加入视角切换循环」，即可用游戏原有切换键在三种视角间循环。从第一人称按一次回到第三人称，再按一次进入越肩。此开关与上坐骑自动切换相互独立。三种视角共用切换时长，默认 1.20 秒。进入第一人称时绕到脸前，退出时先抬过头顶再后移。<br>
+  **Perspective switching**　Under General → Perspective switching, enable Include shoulder view in the perspective cycle. From first person, press the perspective key once for third person and again for shoulder view. Automatic switching on mount works independently. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head.
 
 - **移动时切换**　在「通用 → 视角切换」可开启「移动时自动切换到越肩」。从第三人称起步会切入越肩，停稳后返回。手动选择的越肩会保留，第一人称不受影响。「战斗时不生效」默认开启，进战会恢复自动切换前的第三人称距离。<br>
   **Movement switching**　Under General → Perspective switching, enable Switch to shoulder view while moving. Start moving in third person to enter shoulder view and stop to return. Manual shoulder view and first person are unaffected. Pause in combat is on by default and restores the previous third-person distance when combat starts.
@@ -73,8 +73,11 @@ In standard third person, cinematic panning and Immersive Camera movement, pitch
 - **上坐骑时切换**　在「通用 → 视角切换」开启「上坐骑时自动切换到越肩」，从第一或第三人称上坐骑都会切入越肩。勾选「仅从第三人称自动切换」可保留第一人称。骑乘规则优先于移动规则，下坐骑时恢复原视角，手动切换过则保留手动选择。<br>
   **Mount switching**　Under General → Perspective switching, enable Switch to shoulder view on mount to switch from first or third person. Select Switch only from third person to keep first person when mounting. This rule takes priority over movement switching. Dismounting restores the previous view unless you switched manually.
 
-- **上坐骑时的距离**　同一开关下可独立开启「继承第三人称距离」。仅从第三人称自动切入骑乘越肩时，沿用上坐骑前的距离，受滚轮范围限制。滚轮缩放只对本次骑乘有效。修改基础距离或切换编辑对象即可结束继承。<br>
-  **Mounting distance**　Inherit third-person distance works independently under the same switch. It keeps your zoom within the wheel limits only when mounting automatically switches you from third person to shoulder view. Wheel changes last for this ride. Edit the base distance or switch profiles to use saved settings again.
+- **上坐骑时的距离**　在「上坐骑时自动切换到越肩」下开启「继承第三人称距离」。从第三人称自动切入骑乘越肩时，沿用上坐骑前的距离，受滚轮范围限制。继承期间滚轮调整不会覆盖坐骑设置。修改基础距离或切换编辑对象即可结束继承。<br>
+  **Mounting distance**　Under Switch to shoulder view on mount, enable Inherit third-person distance to keep your zoom within the wheel limits when mounting automatically switches you from third person. Scrolling then leaves the saved mount settings intact. Edit the base distance or switch profiles to stop inheriting.
+
+- **下坐骑时的距离**　同一位置可单独开启「第三人称继承骑乘越肩距离」，默认关闭。从第三人称自动切入骑乘越肩后，若用滚轮调整过距离，下坐骑时会沿用滚轮选定的基础距离。速度、飞行和碰撞造成的临时变化不计入。手动切换视角会取消继承。<br>
+  **Dismount distance**　Keep shoulder distance on dismount is a separate option under the same switch, off by default. If you entered shoulder view automatically from third person and adjusted zoom with the wheel, dismounting carries that base distance back to third person. Speed, flight and collision adjustments are excluded. Switching views manually cancels the transfer.
 
 - **越肩运动**　步行和骑乘分别记住滚轮距离、缩放范围和跟随滞后。两者都能随速度拉远镜头，拉远与收回时长可分别调整。骑乘还可调停步回正和转弯惯性。<br>
   **Shoulder movement**　On-foot and mounted cameras remember separate zoom distances, wheel limits and tracking lag. Both can pull back with speed, with independent pullback and return times. Mounts also support stop recovery and turn inertia.
@@ -85,8 +88,8 @@ In standard third person, cinematic panning and Immersive Camera movement, pitch
 - **骑乘自由观察**　在「骑乘越肩 → 运动 → 自由观察」关闭「左键观察后自动回正」，松开左键后保留观察角度，角色继续沿原方向移动。按住右键可重新转向。此项对所有坐骑生效。<br>
   **Mounted free look**　Under Mounted camera → Motion → Free look, turn off Recenter after left drag to keep the camera where you left it while continuing in your original direction. Hold the right button to steer again. This applies to all mounts.
 
-- **坐骑设置**　骑乘时在「骑乘越肩」顶栏选择「本坐骑」或「共用」，决定构图、运动、飞行和滚轮距离保存到哪里。编辑共用设置会保留专属设置，换乘或下坐骑后退出共用编辑。要移除当前坐骑的专属设置，点「删除专属」并确认。<br>
-  **Mount profiles**　While riding, choose This mount or Shared at the top of Mounted camera to set where framing, motion, flight and wheel zoom edits are saved. Shared editing preserves custom profiles and ends when you switch mounts or dismount. To remove the current mount’s profile, select Delete custom and confirm.
+- **坐骑设置**　骑乘时在「骑乘越肩」顶栏选择「本坐骑」或「共用」，决定构图、运动、飞行和滚轮距离保存到哪里。在「共用」下编辑会保留专属设置。骑着同一只坐骑切换地图后仍编辑「共用」，换乘或下坐骑后退出。要移除当前坐骑的专属设置，点「删除专属」并确认。<br>
+  **Mount profiles**　While riding, choose This mount or Shared at the top of Mounted camera to set where framing, motion, flight and wheel zoom edits are saved. Shared editing preserves custom profiles. It stays active across area changes on the same mount and ends when you change mounts or dismount. To remove the current mount’s profile, select Delete custom and confirm.
 
 - **大型坐骑**　骑乘肩位左右各可调 6 米，高度可向下 4 米或向上 6 米，基础距离范围为 0.25–20 米。直接调 Z 可扩展滚轮范围。游戏距离上限和墙面碰撞仍会限制实际距离。<br>
   **Large mounts**　Move up to 6 m left or right, 4 m down or 6 m up. Mounted base distance ranges from 0.25 to 20 m. Editing Z can extend wheel limits. Game zoom limits and wall collisions still apply.

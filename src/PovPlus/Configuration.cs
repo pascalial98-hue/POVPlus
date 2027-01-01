@@ -20,6 +20,7 @@ public class Configuration : IPluginConfiguration
     public bool ShoulderOnMount;
     public bool ShoulderMountThirdPersonOnly;
     public bool ShoulderMountInheritDistance;
+    public bool ShoulderMountReturnDistance;
     public bool MountedFreeLookAutoReturn = true;
     public bool ThirdPersonFramingEnabled;
     public float ThirdPersonLeadPercent = ThirdPersonFraming.DefaultPercent;

@@ -69,7 +69,7 @@ internal readonly struct SettingsTheme : IDisposable
         draw.PopClipRect();
     }
 
-    internal static void DrawHeaderGrip(float width, bool pinned)
+    internal static void DrawHeaderGrip(float width, bool pinned, string liveView)
     {
         var em = ImGui.GetFontSize();
         var origin = ImGui.GetCursorScreenPos();
@@ -82,9 +82,54 @@ internal readonly struct SettingsTheme : IDisposable
             ImGuiP.StartMouseMovingWindow(ImGuiP.GetCurrentWindow());
         var draw = ImGui.GetWindowDrawList();
         draw.PushClipRect(origin, origin + new Vector2(width, height), true);
-        draw.AddCircle(center, .48f * em, Gold, 24, .10f * em);
-        draw.AddCircle(center, .22f * em, Lens, 20, .08f * em);
-        draw.AddText(origin + new Vector2(1.6f * em, (height - em) / 2), Paper, "POV+ Enhanced");
+        var textY = origin.Y + (height - em) / 2;
+        var title = "POV+ Enhanced";
+        var labelX = origin.X + 1.6f * em;
+        var badgeX = origin.X + width;
+        if (liveView != null)
+        {
+            // Fit the live readout into the existing drag target. On the small
+            // live panel, shorten the branding before shortening the view name.
+            var name = SettingsUi.Text(liveView);
+            var prefix = SettingsUi.Text("当前视角");
+            var nameWidth = ImGui.CalcTextSize(name).X;
+            var prefixWidth = ImGui.CalcTextSize(prefix).X + .5f * em;
+            var available = badgeX - labelX - 1.5f * em;
+            if (nameWidth > available)
+            {
+                name = SettingsUi.Text(liveView switch
+                {
+                    "第一人称" => "第一", "第三人称" => "第三", "骑乘越肩" => "骑乘", _ => "步行"
+                });
+                nameWidth = ImGui.CalcTextSize(name).X;
+            }
+            if (nameWidth + ImGui.CalcTextSize(title).X > available) title = "POV+";
+            if (nameWidth + ImGui.CalcTextSize(title).X > available) title = "";
+            bool showPrefix = nameWidth + ImGui.CalcTextSize(title).X + prefixWidth <= available;
+            badgeX -= nameWidth + (showPrefix ? prefixWidth : 0) + em;
+            // At the smallest live panel size with a large font, the badge
+            // may need even the icon's space. Keep it inside the grip.
+            badgeX = Math.Max(origin.X, badgeX);
+            var badge = new Vector2(badgeX, origin.Y);
+            draw.AddRectFilled(badge, origin + new Vector2(width, height), Field, height * .5f);
+            var text = new Vector2(badgeX + .5f * em, textY);
+            if (showPrefix)
+            {
+                draw.AddText(text, Muted, prefix);
+                text.X += prefixWidth;
+            }
+            var fontSize = em * Math.Clamp((origin.X + width - text.X) / nameWidth, .5f, 1f);
+            text.Y += (em - fontSize) / 2;
+            draw.AddText(ImGui.GetFont(), fontSize, text, Lens, name);
+        }
+        if (badgeX >= labelX)
+        {
+            draw.AddCircle(center, .48f * em, Gold, 24, .10f * em);
+            draw.AddCircle(center, .22f * em, Lens, 20, .08f * em);
+            draw.AddText(new Vector2(labelX, textY), Paper, title);
+        }
         draw.PopClipRect();
+        if (liveView != null && ImGui.GetMousePos().X >= badgeX && ImGui.IsItemHovered())
+            SettingsUi.Tip(SettingsUi.Both(liveView) + "\n" + SettingsUi.Both("这里显示游戏中的实际视角。退出第一人称会先回到第三人称。在「通用」开启「将越肩视角加入视角切换循环」后，再按一次视角切换键即可进入越肩。"));
     }
 }

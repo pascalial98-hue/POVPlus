@@ -55,10 +55,16 @@ internal sealed class MountProfiles
     internal bool Riding { get; private set; }
     internal bool Pending => Riding && Id == 0;
     internal bool Dedicated => Id != 0 && Saved.TryGetValue(Id, out var saved) && saved != null;
-    internal bool EditingShared { get; private set; }
+    private ushort sharedEditMount;
+    internal bool EditingShared => Id != 0 && Id == sharedEditMount;
     internal ushort EditId => EditingShared ? (ushort)0 : Id;
 
     internal MountProfiles() => Current = Shared;
+
+    // While loading, both the riding flag and the mount ID can disappear.
+    // Use the isolated pending profile until a reliable selection is available.
+    internal void Track(bool riding, ushort id, bool suspended) =>
+        Select(riding || (suspended && Riding), suspended ? (ushort)0 : id);
 
     internal void Select(bool riding, ushort id)
     {
@@ -68,7 +74,8 @@ internal sealed class MountProfiles
         RememberChanges();
         Riding = riding;
         Id = id;
-        EditingShared = false;
+        // An unknown ID cannot confirm either a remount or a dismount.
+        if (!riding || (id != 0 && id != sharedEditMount)) sharedEditMount = 0;
         Refresh();
     }
 
@@ -78,7 +85,7 @@ internal sealed class MountProfiles
     {
         if (Id == 0 || EditingShared == shared) return;
         RememberChanges();
-        EditingShared = shared;
+        sharedEditMount = shared ? Id : (ushort)0;
         Refresh();
     }
 
