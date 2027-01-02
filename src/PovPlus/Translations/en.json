@@ -139,7 +139,7 @@
   "滑翔速度感": "Glide speed effects",
   "边缘径向模糊": "Radial edge blur",
   "滑翔微震": "Glide vibration",
-  "滑翔时随速度增强，设为 0% 可分别关闭。模糊保留画面中央，可能影响边缘的游戏界面。微震以上下为主，不改变飞行方向。无需开启滑翔广角。": "Both effects grow with glide speed. Set either to 0% to turn it off. Blur keeps the center clear but may soften the game HUD at the edges. Vibration is mostly vertical and does not change steering. Glide FOV is optional.",
+  "滑翔时，模糊沿实际飞行方向展开，画面中央保持清晰，边缘的游戏界面可能变模糊。微震以上下为主，不改变飞行方向。两项都随速度增强，设为 0% 可分别关闭，无需开启滑翔广角。": "Blur follows your flight path while gliding. The center stays clear, but the game HUD may soften at the edges. Vibration is mostly vertical and does not affect steering. Both effects scale with speed. Set either to 0% to turn it off. Glide FOV is optional.",
   "调整后单独保存": "Changes save to this mount",
   "专属设置": "Custom settings",
   "恢复共用": "Use shared",

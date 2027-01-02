@@ -26,6 +26,7 @@
     <Compile Include="..\src\PovPlus\ShoulderFlightFraming.cs" Link="ShoulderFlightFraming.cs" />
     <Compile Include="..\src\PovPlus\ShoulderWheelScope.cs" Link="ShoulderWheelScope.cs" />
     <Compile Include="..\src\PovPlus\ShoulderLens.cs" Link="ShoulderLens.cs" />
+    <Compile Include="..\src\PovPlus\GlideBlurFlow.cs" Link="GlideBlurFlow.cs" />
     <Compile Include="..\src\PovPlus\GlideEffects.cs" Link="GlideEffects.cs" />
     <Compile Include="..\src\PovPlus\CameraValueOverride.cs" Link="CameraValueOverride.cs" />
     <Compile Include="..\src\PovPlus\ShoulderMountAnchor.cs" Link="ShoulderMountAnchor.cs" />

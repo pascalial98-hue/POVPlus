@@ -6,9 +6,11 @@
 
 See your body and mount in first person and tune your camera for travel, combat and flight.
 
-You can now keep the zoom you chose while riding when you return to third person. The Live view badge in the settings header shows which camera is active in game. If you entered shoulder view automatically before a duty and return to the same area already mounted, shoulder view resumes.
+As you turn, climb or dive during a glide, streaks at the edges follow your flight path. Blur covers a wider area and produces longer streaks at high settings while the center stays clear.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **2.1.3**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+The update keeps your shared and per-mount settings. High blur settings can increase GPU load. If the effect feels too strong or your frame rate drops, lower **Mounted camera → Flight → Glide → Radial edge blur** or set it to 0% to turn it off.
+
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **[2.1.4](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.4.0)**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 

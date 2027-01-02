@@ -5,7 +5,8 @@ using System.Numerics;
 namespace PovPlus.Windows;
 
 internal readonly record struct PreviewFrame(Vector3 Eye, Vector3 Target, Vector3 Up, Quaternion Rotation,
-    float Fov, float Aspect, float Stride, Vector3 Travel, float Speed, float Glide, float Blur, float Bank, float Reticle = 0, float ReticleBank = 0);
+    float Fov, float Aspect, float Stride, Vector3 Travel, float Speed, float Glide, float Blur, float Bank, float Reticle = 0, float ReticleBank = 0,
+    Vector3 BlurFlow = default);
 
 // Only the route and the actor are scripted. Run the shoulder solvers in world metres,
 // then subtract the actor origin for both projections. No live camera or plugin handles.
@@ -34,7 +35,8 @@ internal sealed class PreviewSimulation
         float.Lerp(a.Fov, b.Fov, t), a.Aspect, float.Lerp(a.Stride, b.Stride, t),
         Vector3.Lerp(a.Travel, b.Travel, t), float.Lerp(a.Speed, b.Speed, t),
         float.Lerp(a.Glide, b.Glide, t), float.Lerp(a.Blur, b.Blur, t), float.Lerp(a.Bank, b.Bank, t),
-        float.Lerp(a.Reticle,b.Reticle,t), float.Lerp(a.ReticleBank,b.ReticleBank,t));
+        float.Lerp(a.Reticle,b.Reticle,t), float.Lerp(a.ReticleBank,b.ReticleBank,t),
+        Vector3.Lerp(a.BlurFlow, b.BlurFlow, t));
 
     // A thumbnail, the main monitor, and arbitrary past/future samples of a rig trail
     // can share the same session. Only calculate missing ticks, never rewind the filters.
@@ -180,7 +182,7 @@ internal sealed class PreviewSimulation
                 reticle.Update(film,m.ShoulderFlightReticle,motion.Travel.LengthSquared(),Dt);
                 reticle.TrackBank(bank,Dt);
                 glide.Update(fast, Dt, 0, fast ? .19f : .24f);
-                effects.Update(true, fast, motion.Travel.Length(), Dt, m.ShoulderGlideBlurPercent, m.ShoulderGlideVibrationPercent);
+                effects.Update(true, fast, motion.Travel, Dt, m.ShoulderGlideBlurPercent, m.ShoulderGlideVibrationPercent);
                 if (m.ShoulderGlideFovEnabled)
                 {
                     glideFov.Update(fast, Dt, fast ? m.ShoulderGlideEnterDelay : m.ShoulderGlideExitDelay,
@@ -220,8 +222,12 @@ internal sealed class PreviewSimulation
                 target += height * (right * jitter.X + Vector3.Cross(right, front) * jitter.Y);
                 up = Vector3.Transform(up, Quaternion.CreateFromAxisAngle(front, roll));
             }
+            var flow = effects.Blur > 0
+                ? GlideBlurFlow.Project(effects.BlurVelocity, Matrix4x4.CreateLookAt(eye, target, up)
+                    * Matrix4x4.CreatePerspectiveFieldOfView(fov, lens.Aspect, .01f, 1000))
+                : Vector3.UnitZ;
             return new(eye, target, up, model, fov, lens.Aspect, stride, travel, normalizedSpeed,
-                glide.Weight, effects.Blur, bank, reticle.Opacity, reticle.Bank);
+                glide.Weight, effects.Blur, bank, reticle.Opacity, reticle.Bank, flow);
         }
     }
 }

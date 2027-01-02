@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · 2.1.3** · [English only](README.en.md)
+**中文 / English · [2.1.4](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.4.0)** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服镜头插件。低头看见自己的身体和坐骑，分别为步行、战斗和飞行调整镜头。<br>
 A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
@@ -10,8 +10,11 @@ A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and
 适用于国服和 Dalamud API 15。编译基线为国服 2026.11.25.0000.0000 和 Dalamud 15.0.5.0。国际服尚未验证。<br>
 For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
 
-现在可以把骑乘越肩时用滚轮选定的距离带回第三人称。设置窗口顶栏的「当前视角」显示游戏里正在使用的视角。出副本回到原地图时，如果游戏已恢复骑乘，插件也会恢复进本前自动切入的越肩视角。<br>
-You can now keep the zoom you chose while riding when you return to third person. The Live view badge in the settings header shows which camera is active in game. If you entered shoulder view automatically before a duty and return to the same area already mounted, shoulder view resumes.
+滑翔转弯、爬升或俯冲时，画面边缘的拖影会跟随实际飞行方向。模糊范围更广，高强度下拖影更长，画面中央保持清晰。<br>
+As you turn, climb or dive during a glide, streaks at the edges follow your flight path. Blur covers a wider area and produces longer streaks at high settings while the center stays clear.
+
+更新会保留共用和各坐骑的强度设置。高强度可能增加显卡负担。如果效果太强或帧率下降，在「骑乘越肩 → 飞行 → 滑翔效果 → 边缘径向模糊」调低强度，设为 0% 即可关闭。<br>
+The update keeps your shared and per-mount settings. High blur settings can increase GPU load. If the effect feels too strong or your frame rate drops, lower **Mounted camera → Flight → Glide → Radial edge blur** or set it to 0% to turn it off.
 
 ## 沉浸式镜头 / Immersive Camera
 

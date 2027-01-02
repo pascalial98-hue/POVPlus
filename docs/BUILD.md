@@ -45,15 +45,14 @@ See [CN_SUBMISSION.md](CN_SUBMISSION.md) and [AI_USAGE.md](AI_USAGE.md) for the 
 
 脚本会检查英文翻译覆盖、编译 `src/PovPlus.csproj`、运行离线回归，并生成以下文件。
 
-- `artifacts/PovPlus-Enhanced-2.1.3.0.zip`：安装包。
-- `artifacts/PovPlus-Enhanced-2.1.3.0-source.zip`：完整对应源码、测试和构建说明。
-- `artifacts/SHA256SUMS.txt`：下载校验值。
-- `artifacts/POVPlus_Enhanced_XMA_Release_Kit.zip`：逐段中英对照的发布正文、单语备用正文、发布字段及预览图标。
+- `artifacts/PovPlus-Enhanced-2.1.4.0.zip`：安装包。
+- `artifacts/PovPlus-Enhanced-2.1.4.0-source.zip`：完整对应源码、测试和构建说明。
+- `artifacts/SHA256SUMS.txt` 包含安装包和源码包的 SHA-256 校验值。
 - 根目录 `PovPlus.Enhanced.zip` 和 `repo.json`：自定义仓库安装/更新入口。
 
 当前构建入口为 `src`，不是上游留下的 `SamplePlugin.sln`。源码由 Beta 程序集恢复，因此仍有未使用字段和不可达旧辅助代码的编译警告；本次不以大规模清理改变已验证行为。
 
-发布新版本时同时更新 `src/Properties/AssemblyInfo.cs`、`PovPlus.json`、说明与更新记录，重新验证游戏接口，再运行构建。发布源码、ZIP、校验文件及 Git 标签；不要分发 Dalamud 或游戏的依赖 DLL。游戏版本策略为 `ApplicableVersion: any`，API 级别及现有接口检查仍然保留。维护时应核对目标客户端的原生 hook；不要仅因签名仍能匹配就假定所有字段和调用约定均未变化。
+发布新版本时同时更新 `src/Properties/AssemblyInfo.cs`、`PovPlus.json`、说明与更新记录，重新验证游戏接口，再运行构建。创建 Git 标签，GitHub Release 仅附上本次构建的安装包、源码包和 `SHA256SUMS.txt`。不要分发 Dalamud 或游戏的依赖 DLL。游戏版本策略为 `ApplicableVersion: any`，API 级别及现有接口检查仍然保留。维护时应核对目标客户端的原生 hook，不要仅因签名仍能匹配就假定所有字段和调用约定均未变化。
 
 ## English
 
@@ -63,4 +62,4 @@ Run the PowerShell command above from the repository root. Supply `-DotNet` and 
 
 Build `src`, not the inherited `SamplePlugin.sln`. Recovered Beta source retains warnings for unused members and old unreachable helper code; broad cleanup is deliberately outside this release's scope.
 
-For a new release, update the assembly version, plugin manifest, documentation and changelog together. The manifest uses `ApplicableVersion: any` while retaining API requirements and existing interface checks. Revalidate native hooks against the target client when maintaining the plugin; a matching signature alone does not prove that field layouts and calling conventions are unchanged. Publish the corresponding source, binary package, checksums and Git tag. Do not bundle the game's or Dalamud's dependency DLLs.
+For a new release, update the assembly version, plugin manifest, documentation and changelog together. The manifest uses `ApplicableVersion: any` while retaining API requirements and existing interface checks. Revalidate native hooks against the target client when maintaining the plugin. A matching signature alone does not prove that field layouts and calling conventions are unchanged. Create the Git tag and attach only the installer ZIP, source ZIP and `SHA256SUMS.txt` from this build to the GitHub release. Do not bundle the game's or Dalamud's dependency DLLs.

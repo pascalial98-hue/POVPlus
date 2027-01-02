@@ -341,7 +341,7 @@ public partial class MainWindow
         {
             flight.ShoulderGlideBlurPercent = GlideEffects.DefaultBlur;
             flight.ShoulderGlideVibrationPercent = GlideEffects.DefaultVibration;
-        }, "滑翔时随速度增强，设为 0% 可分别关闭。模糊保留画面中央，可能影响边缘的游戏界面。微震以上下为主，不改变飞行方向。无需开启滑翔广角。");
+        }, "滑翔时，模糊沿实际飞行方向展开，画面中央保持清晰，边缘的游戏界面可能变模糊。微震以上下为主，不改变飞行方向。两项都随速度增强，设为 0% 可分别关闭，无需开启滑翔广角。");
         Card("滑翔时扩大视场角", () =>
         {
             Tune("滑翔额外视场角");

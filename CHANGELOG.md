@@ -1,5 +1,13 @@
 # Changelog / 更新记录
 
+## 2.1.4.0 — 2027-01-02
+
+- 滑翔转弯、爬升或俯冲时，画面边缘的拖影会跟随实际飞行方向。模糊范围更广，高强度下拖影更长，画面中央保持清晰。<br>
+  As you turn, climb or dive during a glide, streaks at the edges follow your flight path. Blur covers a wider area and produces longer streaks at high settings while the center stays clear.
+
+- 更新会保留共用和各坐骑的强度设置。高强度可能增加显卡负担。如果效果太强或帧率下降，在「骑乘越肩 → 飞行 → 滑翔效果 → 边缘径向模糊」调低强度，设为 0% 即可关闭。<br>
+  The update keeps your shared and per-mount settings. High blur settings can increase GPU load. If the effect feels too strong or your frame rate drops, lower **Mounted camera → Flight → Glide → Radial edge blur** or set it to 0% to turn it off.
+
 ## 2.1.3.0 — 2027-01-02
 
 - 在「通用 → 视角切换 → 上坐骑时自动切换到越肩」下新增「第三人称继承骑乘越肩距离」，默认关闭。开启后，从第三人称自动切入越肩并用滚轮调过距离，下坐骑就会沿用这个距离。没动过滚轮时仍恢复上坐骑前的距离。<br>

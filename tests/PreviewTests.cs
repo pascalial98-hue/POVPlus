@@ -100,6 +100,10 @@ internal static partial class Program
         mount.ShoulderGlideFovEnabled = false;
         Check(Near(View("glide", 4).Fov, .8f) && Near(View("glide", 4).Blur, .6f),
             "Edge effect remains independent of glide lens");
+        Check(View("glide", 2.9f).BlurFlow.X > .05f && View("glide", 5.8f).BlurFlow.X < -.05f
+            && View("glide", 3.9f).BlurFlow.Y < -.1f, "Preview streaks follow the turn and climb");
+        Check(View("glide", 8).Blur == 0 && View("glide", 8).BlurFlow == Vector3.UnitZ,
+            "The preview releases the glide direction after the fade");
 
         mount.ShoulderFlightFramingEnabled = true;
         var sample = View("film", 3.137f);

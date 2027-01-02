@@ -59,7 +59,7 @@ internal static partial class LensPreview
         if (shot.Flight)
         {
             shot.Fly(config, route, baseFov, pitch);
-            EdgeSamples(dl,camera,frame.Blur,v0,i0,baseIndex);
+            EdgeSamples(dl,camera,frame.Blur,frame.BlurFlow,v0,i0,baseIndex);
             shot.Reticle();
         }
         else shot.Walker(config, person);

@@ -79,6 +79,26 @@ internal sealed unsafe class ShoulderView : IDisposable
     private GlideEffects glideEffects;
     internal float GlideBlur => glideEffects.Blur > 0 && Active && riding && InWorld() && owner->mode == 1
         ? glideEffects.Blur * blend * perspective.ShoulderWeight : 0;
+    private bool glideProjectionUnavailable;
+    internal Vector3 GlideProjection
+    {
+        get
+        {
+            if (glideProjectionUnavailable) return Vector3.UnitZ;
+            try
+            {
+                var control = Control.Instance();
+                return control == null ? Vector3.UnitZ
+                    : GlideBlurFlow.Project(glideEffects.BlurVelocity, control->ViewProjectionMatrix);
+            }
+            catch (Exception ex)
+            {
+                glideProjectionUnavailable = true;
+                Service.Log.Warning(ex, "POV+ flight projection unavailable. Using centered glide blur.");
+                return Vector3.UnitZ;
+            }
+        }
+    }
     private uint? glideFrame;
     private readonly ShoulderMountAnchor mountAnchor = new();
     private readonly ShoulderWalkingHeight walkingHeight = new();
@@ -996,7 +1016,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                      motion ? mountedSettings.ShoulderFlightBankDegrees : 0, motion ? FlightWeatherStrength(airborne) : 0, cinematic))
             flightFraming.Reset();
 
-        glideEffects.Update(airborne, gliding, flight.Travel.Length(), dt,
+        glideEffects.Update(airborne, gliding, flight.Travel, dt,
             mountedSettings.ShoulderGlideBlurPercent, mountedSettings.ShoulderGlideVibrationPercent);
         reticle.Update(cinematicFlight, mountedSettings.ShoulderFlightReticle, flight.Travel.LengthSquared(), dt);
         if (cinematicFlight && mountedSettings.ShoulderFlightReticle != FlightReticleMode.Off)

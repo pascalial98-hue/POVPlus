@@ -288,7 +288,8 @@ public class Plugin : IDalamudPlugin, IDisposable
     private void DrawUi()
     {
         pluginTextInput = Dalamud.Bindings.ImGui.ImGui.GetIO().WantTextInput;
-        glideBlur.Draw(Shoulder?.GlideBlur ?? 0);
+        var blur = Shoulder?.GlideBlur ?? 0;
+        glideBlur.Draw(blur, blur >= .01f ? Shoulder.GlideProjection : default);
         if (Shoulder is { Active: true, FlightReticleOpacity: > 0 } shoulder)
             MainWindow.DrawFlightReticle(shoulder.FlightReticleOpacity, shoulder.FlightReticleBank);
         if (MainWindow.IsOpen && CalibrationActive) MainWindow.DrawCalibrationMarker();
