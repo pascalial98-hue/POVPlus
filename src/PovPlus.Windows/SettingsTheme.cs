@@ -12,6 +12,7 @@ internal readonly struct SettingsTheme : IDisposable
     internal const uint Paper = 0xffeee8de, Muted = 0xffdaccbc, Title = 0xffe4f1fa;
     internal const uint Gold = 0xff69ccf5, GoldHover = 0xff97e6fd, GoldPressed = 0xff53acda;
     internal const uint Lens = 0xffdfcd61;
+    internal const uint RowHover = 0x33dfcd61, RowAccent = 0xb0dfcd61;
     internal const uint Surface = 0xff28180d, Navigation = 0xff1d1107;
     internal const uint Edge = 0xff57402e, Track = 0xff7e624a, Field = 0xff46311d;
     internal const uint Hover = 0xff58422b, Selected = 0xff403933;

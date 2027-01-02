@@ -43,6 +43,15 @@ internal sealed class ShoulderPerspectiveBlend
         return true;
     }
 
+    // One continuous zoom can clear the shoulder interval before the camera
+    // has finished leaving first person. Keep the live route and its clock.
+    internal void ContinueOrbit(PovPerspective from, PovPerspective to)
+    {
+        if (destination == from && from != PovPerspective.FirstPerson && to != PovPerspective.FirstPerson)
+            destination = to;
+        else Reset();
+    }
+
     internal void Reset()
     {
         destination = null;

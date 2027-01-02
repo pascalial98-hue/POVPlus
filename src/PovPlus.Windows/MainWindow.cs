@@ -96,12 +96,16 @@ public partial class MainWindow : Window, IDisposable
         {
             Toggle("将越肩视角加入视角切换循环（启用越肩视角）", ref Config.ShoulderCycleEnabled);
             Toggle("混合视角模式", ref Config.HybridWheelEnabled,
-                "用鼠标滚轮或手柄缩放切换视角。未启用越肩时，只在第一人称和第三人称之间切换。启用越肩后，从第一人称拉远先进入越肩的最近位置，超过越肩最远距离后切到第三人称。拉近时顺序相反。");
+                "滚轮或手柄缩放可静音切换第一和第三人称。启用越肩后，从第一人称拉远会先进入越肩，超过越肩最远距离后平滑过渡到第三人称。拉近时顺序相反，过渡中可继续缩放和转动镜头。");
             ImGui.BeginDisabled(!Config.HybridWheelEnabled);
             {
                 ImGui.Indent(SettingsUi.Em);
                 Toggle("缩放切换防误触", ref Config.HybridWheelGuard,
                     "滚轮需在 0.35 秒内连续同向滚动两次，普通缩放也算第一次。手柄到达缩放边界后，需继续同向缩放 0.3 秒。手动按视角切换键仍会立即切换。");
+                ImGui.BeginDisabled(!Config.ShoulderCycleEnabled);
+                Toggle("连续拉近时停在越肩", ref Config.HybridStopAtShoulder,
+                    "连续拉近会停在越肩最近处。要进入第一人称，请暂停滚动超过 0.35 秒再拉近。手柄松开缩放键或让摇杆回中后再拉近。已开启的防误触仍生效。视角切换键不受影响。");
+                ImGui.EndDisabled();
                 ImGui.Unindent(SettingsUi.Em);
             }
             ImGui.EndDisabled();
@@ -137,6 +141,7 @@ public partial class MainWindow : Window, IDisposable
             Config.ShoulderCycleEnabled = Factory.ShoulderCycleEnabled;
             Config.HybridWheelEnabled = Factory.HybridWheelEnabled;
             Config.HybridWheelGuard = Factory.HybridWheelGuard;
+            Config.HybridStopAtShoulder = Factory.HybridStopAtShoulder;
             Config.ShowPerspectiveIndicator = Factory.ShowPerspectiveIndicator;
             Config.ShoulderOnMove = Factory.ShoulderOnMove;
             Config.PauseShoulderOnMoveInCombat = Factory.PauseShoulderOnMoveInCombat;

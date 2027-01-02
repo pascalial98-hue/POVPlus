@@ -10,7 +10,7 @@ public partial class MainWindow
     // Resolve the destination again on every edit. A mount swap replaces the current profile.
     private delegate ref float KnobTarget(Configuration c);
     private sealed record Knob(string Scene, string Card, string Key, KnobTarget Target,
-        float Low, float High, float Reset, string Format, float Scale)
+        float Low, float High, float Reset, string Format, float Scale, string StaticHelp = null, string SearchAliases = null)
     {
         internal readonly string Id = Scene + "/" + Key;
         internal bool Mounted => Scene is "mounted" or "rideMotion" or "film" or "bank" or "glide";
@@ -59,6 +59,12 @@ public partial class MainWindow
             new("rideMotion", "跟随与回正", "最大滞后距离", c => ref c.Mounts.Current.MountedShoulder.MaxLag, 0, ShoulderRig.MaxRidingLagDistance, RidingDefaults.MaxLag, "%.2f m", 1),
             new("motion", "移动跟随", "最大滞后距离", c => ref c.WalkingShoulder.MaxLag, 0, .8f, WalkingDefaults.MaxLag, "%.2f m", 1),
             new("rideMotion", "跟随与回正", "上下滞后权重", c => ref c.Mounts.Current.MountedShoulder.VerticalLagPercent, 0, 100, RidingDefaults.VerticalLagPercent, "%.0f%%", 1),
+            new("rideMotion", "跟随与回正", "骑乘垂直稳定", c => ref c.Mounts.Current.MountedShoulder.RiderStabilityPercent, 0, 100, RidingDefaults.RiderStabilityPercent, "%.0f%%", 1,
+                StaticHelp: "调高此项可减弱骑手坐姿起伏带来的镜头颠簸。设为 0% 关闭。坐骑实际升降、手动设置的镜头高度和飞行特效不受影响。",
+                SearchAliases: "坐骑颠簸 骑手起伏 上下晃动 防抖 稳定性"),
+            new("rideMotion", "跟随与回正", "骑乘左右稳定", c => ref c.Mounts.Current.MountedShoulder.RiderLateralStabilityPercent, 0, 100, RidingDefaults.RiderLateralStabilityPercent, "%.0f%%", 1,
+                StaticHelp: "以坐骑朝向为准，调高此项可减弱骑手左右摇摆带来的镜头晃动。设为 0% 关闭。主动转向、转弯惯性和手动设置的肩位不受影响。",
+                SearchAliases: "坐骑摇晃 骑手左右摇摆 左右晃动 横向稳定 水平稳定 防抖 稳定性"),
             new("motion", "移动跟随", "上下滞后权重", c => ref c.WalkingShoulder.VerticalLagPercent, 0, 100, WalkingDefaults.VerticalLagPercent, "%.0f%%", 1),
             new("rideMotion", "速度与距离", "速度产生的最大额外距离", c => ref c.Mounts.Current.MountedShoulder.SpeedZoomDistance, 0, ShoulderSpeedZoom.MaxDistance, RidingDefaults.SpeedZoomDistance, "%.2f m", 1),
             new("motion", "速度与距离", "速度产生的最大额外距离", c => ref c.WalkingShoulder.SpeedZoomDistance, 0, ShoulderSpeedZoom.MaxDistance, WalkingDefaults.SpeedZoomDistance, "%.2f m", 1),
@@ -121,6 +127,9 @@ public partial class MainWindow
     private void Tune(Knob k, bool favorite, string help = null, Action accessory = null)
     {
         float em = SettingsUi.Em, h = ImGui.GetFrameHeight();
+        // A setting with its own text-only hint must not inherit the card's unrelated animation.
+        var demo = favorite || k.StaticHelp != null ? null : hoverDemo;
+        help ??= k.StaticHelp;
         var dirtyScope = k.Mounted && Config.Mounts.Pending;
         var blocked = favorite && (dirtyScope || Inactive(k));
         var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
@@ -148,8 +157,9 @@ public partial class MainWindow
         var inline = !favorite && k.Scene == "immersive" && ImGui.GetContentRegionAvail().X > 22 * em;
         var numberWidth = inline ? ImGui.GetContentRegionAvail().X * .54f : 0;
         var capEnd = right - numberWidth - h - SettingsUi.Sm - (accessory == null ? 0 : h + SettingsUi.Xs);
-        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + Math.Max(2 * em, capEnd - ImGui.GetCursorScreenPos().X));
-        SettingsUi.Label(k.Key, favorite ? null : hoverDemo);
+        var labelEnd = capEnd - (k.StaticHelp != null ? 1.75f * em : 0);
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + Math.Max(2 * em, labelEnd - ImGui.GetCursorScreenPos().X));
+        SettingsUi.Label(k.Key, demo);
         ImGui.PopTextWrapPos();
         if (help != null && ImGui.GetItemRectMax().X + 1.5f * em < capEnd) SettingsUi.Help(help);
         else if (help != null && !SettingsUi.Bilingual) SettingsUi.Tip(SettingsUi.Both(help));
@@ -179,7 +189,7 @@ public partial class MainWindow
             var reset = Math.Clamp(k.Reset, lo, hi);
             ImGui.BeginDisabled(hi <= lo);
             if (SettingsUi.Number(k.Key, ref edited, lo * k.Scale, hi * k.Scale, reset * k.Scale, k.Format,
-                inline ? numberWidth : ImGui.GetContentRegionAvail().X, favorite ? null : hoverDemo))
+                inline ? numberWidth : ImGui.GetContentRegionAvail().X, demo))
             {
                 var next = edited == reset * k.Scale ? reset : Math.Clamp(edited / k.Scale, lo, hi);
                 if (k.Key == "基础距离")

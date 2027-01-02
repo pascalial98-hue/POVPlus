@@ -16,11 +16,18 @@ internal readonly record struct HybridZoom(PovPerspective From, float Before, fl
 
     internal readonly record struct Switch(PovPerspective To, float Distance = 0);
 
+    internal bool AtNearStop(float minimum, float nativeMin) =>
+        Selected <= minimum + Epsilon || Before <= nativeMin + Epsilon;
+
     // While waiting for confirmation, let third person approach the entry
     // distance, but never pull a manually close orbit back out to that edge.
     // Shoulder zoom already clamps its own base distance with dynamic offsets.
-    internal float HeldDistance(Switch step, float nativeMin, float nativeMax) =>
-        From == PovPerspective.ThirdPerson ? Math.Min(Before, Math.Clamp(step.Distance, nativeMin, nativeMax)) : Before;
+    internal float HeldDistance(Switch step, float nativeMin, float nativeMax, float shoulderMax)
+    {
+        if (From != PovPerspective.ThirdPerson) return Before;
+        var stop = step.To == PovPerspective.Shoulder ? shoulderMax : step.Distance;
+        return Math.Min(Before, Math.Clamp(stop, nativeMin, nativeMax));
+    }
 
     internal Switch? Resolve(bool includeShoulder, float after, float fov, float nativeMin,
         float nativeMax, (float Min, float Max) range)
@@ -50,18 +57,17 @@ internal readonly record struct HybridZoom(PovPerspective From, float Before, fl
         {
             float edge = includeShoulder ? Math.Clamp(range.Max, nativeMin, nativeMax) : closest;
             if (outward || after > edge + Epsilon) return null;
-            // A manual switch or another plugin may already have put the
-            // third-person orbit inside the shoulder interval. Never zoom out
-            // to the far stop while the player is pulling the camera in.
-            return includeShoulder ? new(PovPerspective.Shoulder, Math.Clamp(Before, range.Min, range.Max))
+            // Carry the whole native step across the seam. Snapping to the
+            // pre-input distance would swallow a notch (or a stick frame).
+            // Clamp only at the far end of the new view, never skip a view.
+            return includeShoulder ? new(PovPerspective.Shoulder, Math.Clamp(after, range.Min, range.Max))
                 : new(PovPerspective.FirstPerson, closest);
         }
 
         // Apply the native zoom delta to base distance. Speed, combat and flight
         // offsets do not consume any part of the configured wheel interval.
         float requested = Selected + delta;
-        if (!outward && (Selected <= range.Min + Epsilon || requested < range.Min - Epsilon ||
-            Before <= nativeMin + Epsilon))
+        if (!outward && (AtNearStop(range.Min, nativeMin) || requested < range.Min - Epsilon))
             return new(PovPerspective.FirstPerson, closest);
         if (outward && (Selected >= range.Max - Epsilon || requested > range.Max + Epsilon ||
             Before >= nativeMax - Epsilon))
@@ -75,11 +81,45 @@ internal readonly record struct HybridZoom(PovPerspective From, float Before, fl
     }
 }
 
+// Only an approach from farther out needs a fresh gesture. Starting at
+// the near stop is intentional, even when confirmation needs multiple inputs.
+internal struct ShoulderZoomStop
+{
+    private long? lastWheel;
+    private bool stickHeld;
+
+    internal void ReleasePad() => stickHeld = false;
+
+    internal void Approach(bool gamepad, long now)
+    {
+        if (gamepad) stickHeld = true;
+        else lastWheel = now;
+    }
+
+    internal bool BlocksFirstPerson(HybridZoom sample, HybridZoom.Switch? change, float after,
+        float minimum, float nativeMin, long now)
+    {
+        if (sample.From != PovPerspective.Shoulder) return false;
+        var enteringFirst = change?.To == PovPerspective.FirstPerson;
+        if (!enteringFirst && !(after < sample.Before)) return false;
+
+        // An overshooting notch and one landing exactly on the stop both
+        // belong to the approach. Keep extending the quiet window for each
+        // blocked notch. A stick only releases on neutral or zoom-button up.
+        var continuing = sample.Gamepad ? stickHeld :
+            lastWheel is { } last && now - last is >= 0 and <= ZoomGuard.WheelWindowMs;
+        if (!continuing && sample.AtNearStop(minimum, nativeMin)) return false;
+        Approach(sample.Gamepad, now);
+        return enteringFirst;
+    }
+}
+
 // Wheel notches are discrete and may start before the edge. A held stick
 // must spend its full dwell at a single edge, independent of frame rate.
 internal struct ZoomGuard
 {
-    private const int WheelWindowMs = 350, PadHoldMs = 300;
+    internal const int WheelWindowMs = 350;
+    private const int PadHoldMs = 300;
     private HybridZoom? previous;
     private PovPerspective? target;
     private bool shoulderEnabled, mounted;

@@ -37,7 +37,8 @@ public partial class MainWindow
     {
         Card("跟随头部旋转", () =>
         {
-            var stacked = ImGui.GetContentRegionAvail().X < 27 * SettingsUi.Em;
+            var rowWidth = ImGui.GetContentRegionAvail().X;
+            var stacked = rowWidth < 27 * SettingsUi.Em;
             if (!stacked)
             {
                 if (!ImGui.BeginTable("##axes", 4, ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.NoSavedSettings)) return;
@@ -47,9 +48,9 @@ public partial class MainWindow
                 ImGui.TableNextRow();
                 foreach (var key in new[] { "方向", "启用", "关联度", "平滑" }) { ImGui.TableNextColumn(); SettingsUi.Note(SettingsUi.Text(key)); SettingsUi.Translation(key); }
             }
-            Axis(stacked, "左右", "跟随左右转动", "左右关联度", "左右平滑", ref Config.YawEnabled, ref Config.HeadYawWeight, ref Config.Settings_YawSmoothing);
-            Axis(stacked, "上下", "跟随上下转动", "上下关联度", "上下平滑", ref Config.PitchEnabled, ref Config.HeadPitchWeight, ref Config.Settings_PitchSmoothing);
-            Axis(stacked, "侧倾", "跟随侧倾", "侧倾关联度", "侧倾平滑", ref Config.RollEnabled, ref Config.HeadRollWeight, ref Config.Settings_RollSmoothing);
+            Axis(stacked, rowWidth, "左右", "跟随左右转动", "左右关联度", "左右平滑", ref Config.YawEnabled, ref Config.HeadYawWeight, ref Config.Settings_YawSmoothing);
+            Axis(stacked, rowWidth, "上下", "跟随上下转动", "上下关联度", "上下平滑", ref Config.PitchEnabled, ref Config.HeadPitchWeight, ref Config.Settings_PitchSmoothing);
+            Axis(stacked, rowWidth, "侧倾", "跟随侧倾", "侧倾关联度", "侧倾平滑", ref Config.RollEnabled, ref Config.HeadRollWeight, ref Config.Settings_RollSmoothing);
             if (!stacked) ImGui.EndTable();
         }, () =>
         {
@@ -63,11 +64,12 @@ public partial class MainWindow
             Config.FirstPersonBodyRelativeLook, () => { Config.FirstPersonBodyRelativeLook = !Config.FirstPersonBodyRelativeLook; Config.Save(); }, "视角与限位跟随身体姿态", demo: DemoGroup.BodyPose);
     }
 
-    private void Axis(bool stacked, string label, string toggle, string weightKey, string smoothKey, ref bool active, ref float weight, ref float smooth)
+    private void Axis(bool stacked, float rowWidth, string label, string toggle, string weightKey, string smoothKey, ref bool active, ref float weight, ref float smooth)
     {
         if (stacked)
         {
             var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+            SettingsUi.HighlightRow(label, rowWidth);
             SettingsUi.Label(label, hoverDemo);
             SettingsUi.SameLineAt(right - SettingsUi.Em * 2.05f);
             if (SettingsUi.Pill("###" + toggle, active, toggle)) { active = !active; Config.Save(); }
@@ -79,7 +81,9 @@ public partial class MainWindow
             return;
         }
         ImGui.TableNextRow();
-        ImGui.TableNextColumn(); SettingsUi.Label(label, hoverDemo);
+        ImGui.TableNextColumn();
+        SettingsUi.HighlightRow(label, rowWidth, tableRow: true);
+        SettingsUi.Label(label, hoverDemo);
         ImGui.TableNextColumn();
         if (SettingsUi.Pill("###" + toggle, active, toggle)) { active = !active; Config.Save(); }
         ImGui.BeginDisabled(!active);

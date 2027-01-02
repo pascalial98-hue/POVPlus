@@ -18,6 +18,7 @@ public class Configuration : IPluginConfiguration
     public bool ShoulderCycleEnabled;
     public bool HybridWheelEnabled;
     public bool HybridWheelGuard;
+    public bool HybridStopAtShoulder;
     public bool ShoulderOnMove;
     public bool PauseShoulderOnMoveInCombat = true;
     public bool ShoulderOnMount;

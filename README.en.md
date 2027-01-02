@@ -6,17 +6,19 @@
 
 See your body and mount in first person and tune your camera for travel, combat and flight.
 
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **[2.1.5](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.5.0)**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **[2.1.6](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.6.0)**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
 
 ## Hybrid view and notifications
 
-Open `/pov` and go to **General → Perspective switching**. All three options are off by default.
+Open `/pov` and go to **General → Perspective switching**. The following options are off by default.
 
-- Turn on **Hybrid view mode** to zoom between first and third person with the mouse wheel or gamepad. With **Add shoulder view to the cycle (enable shoulder view)** also on, zooming out from first person takes you into shoulder view, then into third person past the far shoulder limit. Zoom in to reverse the order.
+- Turn on **Hybrid view mode** to zoom between first and third person with the mouse wheel or gamepad. With **Add shoulder view to the cycle (enable shoulder view)** also on, zooming out from first person takes you into shoulder view, then into third person past the far shoulder limit. Zoom in to reverse the order. Zoom switches are silent. You can keep zooming and turning as the framing blends between shoulder and third-person views.
 
 - With **Prevent accidental view changes while zooming** on, scroll twice in the same direction within 0.35 seconds. A normal zoom step counts as the first scroll. On a gamepad, keep zooming in the same direction for 0.3 seconds after reaching the limit. The perspective button still works immediately.
+
+- With hybrid and shoulder views enabled, turn on **Stop at shoulder view when zooming in** to pause at the closest shoulder distance. To enter first person, pause scrolling for more than 0.35 seconds, then zoom in again. On a gamepad, center the stick or release the zoom button before zooming in again. The zoom guard still applies if enabled.
 
 - Enable **Show view changes** independently to briefly display the new view at the top of the screen after each switch. This setting applies across all presets.
 
@@ -76,6 +78,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | Dismount distance | Keep shoulder distance on dismount is a separate option under the same switch, off by default. If you entered shoulder view automatically from third person and adjusted zoom with the wheel, dismounting carries that base distance back to third person. Speed, flight and collision adjustments are excluded. Switching views manually cancels the transfer. |
 | Shoulder movement | On-foot and mounted cameras remember separate zoom distances, wheel limits and tracking lag. Both can pull back with speed, with independent pullback and return times. Mounts also support stop recovery and turn inertia. |
 | Combat and free look | On-foot camera → Combat adds side, height and distance offsets with separate entry and exit times. In either shoulder view, hold the left mouse button to look around. The camera recenters on release by default. |
+| Mounted stabilization | Under **Mounted camera → Motion → Tracking & recovery**, adjust **Mounted vertical stabilization** for rider bounce and **Mounted lateral stabilization** for side-to-side sway. Both range from 0% to 100% and default to 0% (off). Select **This mount** in the top bar first to adjust just one mount. |
 | Mounted free look | Under Mounted camera → Motion → Free look, turn off Recenter after left drag to keep the camera where you left it while continuing in your original direction. Hold the right button to steer again. This applies to all mounts. |
 | Mount profiles | While riding, choose This mount or Shared at the top of Mounted camera to set where framing, motion, flight and wheel zoom edits are saved. Shared editing preserves custom profiles. It stays active across area changes on the same mount and ends when you change mounts or dismount. To remove the current mount’s profile, select Delete custom and confirm. |
 | Large mounts | Move up to 6 m left or right, 4 m down or 6 m up. Mounted base distance ranges from 0.25 to 20 m. Editing Z can extend wheel limits. Game zoom limits and wall collisions still apply. |

@@ -9,7 +9,9 @@ internal static partial class Program
             third = PovPerspective.ThirdPerson;
 
         TestZoomGuard();
+        TestShoulderZoomStop();
         TestGamepadZoom();
+        TestHybridFraming();
         TestPerspectiveIndicator();
 
         static HybridZoom.Switch? Step(PovPerspective view, float before, float after,
@@ -28,10 +30,13 @@ internal static partial class Program
         Check(Step(third, 17, 16) == null && Step(third, 4.5f, 4) == new HybridZoom.Switch(shoulder, 4) &&
               Step(shoulder, 2, 1.5f) == null && Step(shoulder, 1.5f, 1.5f)?.To == first,
             "Reverse path from a long orbit to the first-person boundary");
-        Check(Step(third, 10, 1.5f) == new HybridZoom.Switch(shoulder, 4),
-            "One large input cannot skip the shoulder interval");
-        Check(Step(third, 2.5f, 2) == new HybridZoom.Switch(shoulder, 2.5f),
-            "Starting in a close third person view never jumps outward to the far stop");
+        Check(Step(third, 10, 1.5f) == new HybridZoom.Switch(shoulder, 1.5f),
+            "One large input uses the whole interval but cannot skip the shoulder view");
+        Check(Step(third, 2.5f, 2) == new HybridZoom.Switch(shoulder, 2),
+            "Starting in a close third person view still consumes the inward notch");
+        Check(Step(third, 4.2f, 3.7f) == new HybridZoom.Switch(shoulder, 3.7f) &&
+              Step(shoulder, 3.7f, 4.2f) == new HybridZoom.Switch(third, 4.2f),
+            "Crossing and reversing the same notch keeps its full travel in both directions");
         Check(Step(third, 2, 2, fov: .72f)?.To == shoulder && Step(third, 2, 2, fov: .82f) == null,
             "Optical zoom direction at close range");
         Check(Step(third, 2.5f, 2.5f) == null && Step(shoulder, 4, 4, outward: true) == null,
@@ -100,6 +105,185 @@ internal static partial class Program
         Check(cycle.AllowToggle(120, true) && !cycle.Active, "Normal key cycle is still available after the wheel");
     }
 
+    private static void TestHybridFraming()
+    {
+        const float duration = 1.2f;
+        var fullPan = new Vector3(.46f, .12f, 0);
+        var fullSeat = new Vector3(.03f, 1.2f, -.1f);
+        var framing = new HybridFramingBlend();
+        Vector3 seat = default, pan = default;
+
+        void Frame(uint tick, double now, bool shoulder, Vector3 root, float yaw = 0, nint actor = 1)
+        {
+            seat = shoulder ? fullSeat : default;
+            pan = shoulder ? Vector3.Transform(fullPan, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw)) : default;
+            framing.Apply(tick, now, actor, root, shoulder, yaw, ref seat, ref pan);
+        }
+
+        foreach (var fps in new[] { 15, 30, 60, 120, 240 })
+        foreach (var inward in new[] { false, true })
+        {
+            framing = default;
+            Frame(0, 0, !inward, default);
+            framing.Start(1, 1, default, inward, duration);
+            var previous = 0f;
+            var frames = (uint)Math.Round(fps * duration);
+            for (uint i = 0; i <= frames; i++)
+            {
+                var t = (float)i / frames;
+                var root = new Vector3(t * 9, t * 5, -2 * t);
+                var yaw = FirstPersonMath.Wrap(3 + t * 2);
+                var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw);
+                var now = 100 + (double)i * duration / frames;
+                Frame(i + 1, now, inward, root, yaw);
+                var w = framing.Weight;
+                Check(w >= previous && w <= 1 && (i != 0 || w == 0), "Smooth zoom blend is monotone and begins at the source");
+                var expected = inward ? w : 1 - w;
+                Check(Vector3.Distance(seat, fullSeat * expected) < .0001f &&
+                      Vector3.Distance(pan, Vector3.Transform(fullPan, turn) * expected) < .0001f,
+                    "Riding height follows the root while the shoulder follows a live yaw across the seam");
+                if (i == 1 || i == frames)
+                    Check(w - previous < 11f / (frames * frames * frames), "Framing has flat takeoff and arrival");
+                if (i == frames / 2) Check(Near(w, .5f), "Both directions use the configured duration");
+                var previousPan = pan;
+                Frame(i + 1, now, inward, root, yaw);
+                Check(pan == previousPan && w == framing.Weight, "Duplicate pivot queries are idempotent");
+                previous = w;
+            }
+            Frame(frames + 2, 100 + duration + .001, inward, new(9, 5, -2));
+            Check(!framing.Active && framing.Weight == 1 && pan == (inward ? fullPan : default),
+                "The native target is fully released at the deadline");
+        }
+
+        framing = default;
+        framing.Start(1, 1, default, true, 1);
+        Frame(1, 0, true, default);
+        Frame(2, .4999, true, default);
+        var before = pan;
+        Frame(3, .5, true, default);
+        var visible = pan;
+        var oldSeat = seat;
+        framing.Start(4, 1, default, false, 1);
+        Frame(4, .5, false, default);
+        Check(pan == visible && seat == oldSeat, "Early reversal starts at the visible shoulder, including the mount");
+        Frame(5, .5001, false, default);
+        Check(Vector3.Distance((pan - visible) * 10000, (visible - before) * 10000) < .005f,
+            "A reversal preserves the framing velocity, without stopping first");
+        for (uint tick = 6; tick < 606; tick++)
+        {
+            var inward = (tick / 6) % 2 == 1;
+            if (tick % 6 == 0) framing.Start(tick, 1, default, inward, duration);
+            Frame(tick, 1 + tick / 60d, inward, default);
+            Check(pan.X >= 0 && pan.X <= fullPan.X && seat.Y >= 0 && seat.Y <= fullSeat.Y,
+                "Repeated zoom reversals do not build motion or drift outside the framing interval");
+        }
+        Frame(606, 12, false, new(100, 1, 1));
+        Check(!framing.Active && pan == Vector3.Zero, "Teleport discards the previous pivot");
+        framing.Start(607, 1, default, true, duration);
+        Frame(607, 13, true, default, actor: 2);
+        Check(!framing.Active && pan == fullPan, "Never inherit another actor's transition");
+        framing.Start(608, 2, default, false, 0);
+        Frame(608, 14, false, default, actor: 2);
+        Check(!framing.Active && framing.Weight == 1 && pan == Vector3.Zero, "Zero seconds keeps immediate switching");
+
+        framing = default;
+        framing.Start(1, 1, default, true, .02f);
+        Frame(1, 2, true, default);
+        Frame(4, 2.01, true, default);
+        Check(framing.Active && Near(framing.Weight, .5f), "Missed render callbacks use elapsed time");
+        framing.Start(5, 1, default, false, 3);
+        Frame(5, 2.01, false, default);
+        Frame(6, 2.43, false, default);
+        Check(pan.X > 0 && pan.X <= fullPan.X, "Changing duration during reversal cannot amplify momentum");
+
+        // Rolling all the way out in one gesture must not restart the head route.
+        var route = new ShoulderPerspectiveBlend();
+        var fp = new Vector3(0, 1.5f, 0);
+        route.Start(PovPerspective.FirstPerson, PovPerspective.Shoulder, 1, default, fp, fp + Vector3.UnitZ, 0, 1);
+        Vector3 Advance(double now)
+        {
+            var pivot = fp;
+            var eye = pivot - Vector3.UnitZ * 4;
+            route.Apply(now, default, null, ref eye, ref pivot);
+            return eye;
+        }
+        Advance(20);
+        var onRoute = Advance(20.5);
+        route.ContinueOrbit(PovPerspective.Shoulder, PovPerspective.ThirdPerson);
+        Check(route.ActiveFor(PovPerspective.ThirdPerson) && Advance(20.5) == onRoute,
+            "Entering third person partway through the first-person exit keeps the same visible pose");
+        route.ContinueOrbit(PovPerspective.ThirdPerson, PovPerspective.Shoulder);
+        Check(route.ActiveFor(PovPerspective.Shoulder) && Advance(21) == fp - Vector3.UnitZ * 4 && !route.Active,
+            "Even two external switches during one head route keep the original deadline");
+
+        var sample = new HybridZoom(PovPerspective.ThirdPerson, 4.04f, .78f, 0, false, 1, Gamepad: true);
+        var step = sample.Resolve(true, 3.97f, .78f, 1.5f, 20, (1.5f, 4))!.Value;
+        Check(Near(step.Distance, 3.97f) && Near(sample.HeldDistance(step, 1.5f, 20, 4), 4),
+            "Stick input crosses with full travel but the guard still waits at the actual limit");
+        var zoom = new ShoulderZoom();
+        zoom.Begin(3.97f, 2.2f, boundary: step.Distance);
+        Check(Near(zoom.Update(3.97f, 1.5f, 20, 1.5f, 4, 1), 3.97f) && zoom.BoundaryEntry &&
+              Near(zoom.Update(3.90f, 1.5f, 20, 1.5f, 4, 1), 3.90f) && !zoom.BoundaryEntry,
+            "No extra ease, swallowed stick tick or profile write on entry");
+    }
+
+    private static void TestShoulderZoomStop()
+    {
+        const PovPerspective first = PovPerspective.FirstPerson, shoulder = PovPerspective.Shoulder,
+            third = PovPerspective.ThirdPerson;
+        foreach (var pad in new[] { false, true })
+        {
+            var stop = new ShoulderZoomStop();
+            var guard = new ZoomGuard();
+            uint frame = 0;
+            PovPerspective? Step(long now, float before, float after, PovPerspective from = shoulder,
+                bool confirm = false, float max = 4, float offset = 0)
+            {
+                var input = new HybridZoom(from, before, .78f, before - offset, after > before, ++frame, pad);
+                var change = input.Resolve(true, after, .78f, 1.5f, 20, (1.5f, max));
+                if (stop.BlocksFirstPerson(input, change, after, 1.5f, 1.5f, now))
+                {
+                    guard = default;
+                    return null;
+                }
+                if (confirm && !guard.Record(input, true, false, now, change)) return null;
+                if (change?.To == shoulder && from == third) stop.Approach(pad, now);
+                return change?.To;
+            }
+
+            Check(Step(0, 1.5f, 1.5f) == first, "An intentional gesture starting at the near stop is allowed");
+            Check(Step(100, 16, 3.8f, third) == shoulder && Step(200, 3.8f, 1.5f) == null,
+                "An inward sweep enters shoulder and reaches its minimum");
+            for (int ms = 300; ms <= 2300; ms += 100)
+                Check(Step(ms, 1.5f, 1.5f, confirm: true) == null, "Holding inward cannot pre-confirm first person");
+            if (pad)
+            {
+                Check(Step(3000, 1.5f, 1.5f) == null, "Elapsed time alone does not release a held stick");
+                stop.ReleasePad();
+                guard.ReleasePad();
+            }
+            else
+            {
+                stop.ReleasePad();
+                Check(Step(2650, 1.5f, 1.5f) == null && Step(3000, 1.5f, 1.5f) == null,
+                    "Each blocked notch renews the inclusive 350 ms interval independently of the pad");
+            }
+            Check(Step(3351, 1.5f, 1.5f, confirm: true) == null &&
+                  (!pad || Step(3501, 1.5f, 1.5f, confirm: true) == null) &&
+                  Step(3651, 1.5f, 1.5f, confirm: true) == first, "Only the fresh gesture counts for confirmation");
+
+            stop = default;
+            Check(Step(4000, 18, 1.5f, third, max: 1.5f) == shoulder &&
+                  Step(4100, 1.5f, 1.5f, max: 1.5f) == null && Step(4200, 1.5f, 2, max: 1.5f) == third,
+                "Even fixed-distance mounts stop on entry and permit immediate outward reversal");
+            stop = default;
+            Check(Step(5000, 3.7f, 3, offset: 2) == null && Step(5100, 3.5f, 3, offset: 2) == null,
+                "A single overshoot from inside shoulder stops at the base minimum despite temporary pullback");
+            if (pad) stop.ReleasePad();
+            Check(Step(5451, 3.5f, 3, offset: 2) == first, "Releasing the gesture permits first person without confirmation");
+        }
+    }
+
     private static void TestZoomGuard()
     {
         const PovPerspective first = PovPerspective.FirstPerson, shoulder = PovPerspective.Shoulder,
@@ -137,7 +321,7 @@ internal static partial class Program
             var sample = new HybridZoom(view, before, .78f, before, outward, 12);
             var change = sample.Resolve(include, after, .78f, 1.5f, 20, (1.5f, 4));
             Check(change?.To == target && !guard.Record(sample, include, false, 2000) &&
-                Near(sample.HeldDistance(change.Value, 1.5f, 20), held), "Guard holds the first step at " + view);
+                Near(sample.HeldDistance(change.Value, 1.5f, 20, 4), held), "Guard holds the first step at " + view);
             Check(guard.Record(sample with { Frame = 13 }, include, false, 2200), "A second step confirms " + target);
         }
     }

@@ -202,7 +202,24 @@ public partial class MainWindow
             }
             Tune("最大滞后距离");
             Tune("上下滞后权重");
-        }, () => { p.Lag = d.Lag; p.MaxLag = d.MaxLag; p.VerticalLagPercent = d.VerticalLagPercent; if (riding) { p.RecoverySeconds = d.RecoverySeconds; p.TurnInertiaPercent = d.TurnInertiaPercent; } },
+            if (riding)
+            {
+                Tune("骑乘垂直稳定");
+                Tune("骑乘左右稳定");
+            }
+        }, () =>
+        {
+            p.Lag = d.Lag;
+            p.MaxLag = d.MaxLag;
+            p.VerticalLagPercent = d.VerticalLagPercent;
+            if (riding)
+            {
+                p.RecoverySeconds = d.RecoverySeconds;
+                p.TurnInertiaPercent = d.TurnInertiaPercent;
+                p.RiderStabilityPercent = d.RiderStabilityPercent;
+                p.RiderLateralStabilityPercent = d.RiderLateralStabilityPercent;
+            }
+        },
         "移动滞后保留前后与左右的跟随感。上下滞后影响跳跃和坐骑升降，设为零时镜头同步升降。", demo: DemoGroup.Motion);
         if (riding)
             Card("自由观察", () =>

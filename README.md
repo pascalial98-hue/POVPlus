@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · [2.1.5](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.5.0)** · [English only](README.en.md)
+**中文 / English · [2.1.6](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.6.0)** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服镜头插件。低头看见自己的身体和坐骑，分别为步行、战斗和飞行调整镜头。<br>
 A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
@@ -12,14 +12,17 @@ For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dala
 
 ## 混合视角与提示 / Hybrid view and notifications
 
-输入 `/pov`，打开「通用 → 视角切换」。以下三项默认关闭。<br>
-Open `/pov` and go to **General → Perspective switching**. All three options are off by default.
+输入 `/pov`，打开「通用 → 视角切换」。以下选项默认关闭。<br>
+Open `/pov` and go to **General → Perspective switching**. The following options are off by default.
 
-- 开启「混合视角模式」，用鼠标滚轮或手柄缩放即可在第一人称和第三人称之间切换。再开启「将越肩视角加入视角切换循环（启用越肩视角）」，从第一人称拉远会先进入越肩，超过越肩最远距离后切到第三人称。拉近时顺序相反。<br>
-  Turn on **Hybrid view mode** to zoom between first and third person with the mouse wheel or gamepad. With **Add shoulder view to the cycle (enable shoulder view)** also on, zooming out from first person takes you into shoulder view, then into third person past the far shoulder limit. Zoom in to reverse the order.
+- 开启「混合视角模式」，用鼠标滚轮或手柄缩放即可在第一人称和第三人称之间切换。再开启「将越肩视角加入视角切换循环（启用越肩视角）」，从第一人称拉远会先进入越肩，超过越肩最远距离后切到第三人称。拉近时顺序相反。缩放切换时没有提示音，越肩和第三人称之间会平滑调整构图，期间仍可缩放和转动镜头。<br>
+  Turn on **Hybrid view mode** to zoom between first and third person with the mouse wheel or gamepad. With **Add shoulder view to the cycle (enable shoulder view)** also on, zooming out from first person takes you into shoulder view, then into third person past the far shoulder limit. Zoom in to reverse the order. Zoom switches are silent. You can keep zooming and turning as the framing blends between shoulder and third-person views.
 
 - 开启「缩放切换防误触」后，滚轮需在 0.35 秒内同向滚动两次，正常缩放也算第一次。手柄需在到达边界后继续同向缩放 0.3 秒。手动按视角切换键仍会立即切换。<br>
   With **Prevent accidental view changes while zooming** on, scroll twice in the same direction within 0.35 seconds. A normal zoom step counts as the first scroll. On a gamepad, keep zooming in the same direction for 0.3 seconds after reaching the limit. The perspective button still works immediately.
+
+- 同时开启「混合视角模式」和越肩视角后，可独立开启「连续拉近时停在越肩」。连续拉近会停在越肩最近处。要进入第一人称，请暂停滚动超过 0.35 秒再拉近。手柄请先让摇杆回中或松开缩放键，再重新拉近。若已开启防误触，仍需满足上面的条件。<br>
+  With hybrid and shoulder views enabled, turn on **Stop at shoulder view when zooming in** to pause at the closest shoulder distance. To enter first person, pause scrolling for more than 0.35 seconds, then zoom in again. On a gamepad, center the stick or release the zoom button before zooming in again. The zoom guard still applies if enabled.
 
 - 「切换视角时显示提示」可独立开启。每次切换后，屏幕上方会短暂显示当前视角。此设置适用于所有预设。<br>
   Enable **Show view changes** independently to briefly display the new view at the top of the screen after each switch. This setting applies across all presets.
@@ -95,6 +98,9 @@ Open `/pov` and go to **General → Perspective switching**. All three options a
 
 - **战斗与自由观察**　「步行越肩 → 战斗」可叠加肩位、高度和距离，分别设置进战和脱战过渡。两种越肩视角都可按住左键自由观察，默认松开后回正。<br>
   **Combat and free look**　On-foot camera → Combat adds side, height and distance offsets with separate entry and exit times. In either shoulder view, hold the left mouse button to look around. The camera recenters on release by default.
+
+- **骑乘稳定**　在「骑乘越肩 → 运动 → 跟随与回正」分别调高「骑乘垂直稳定」和「骑乘左右稳定」，可减弱骑手上下颠簸和左右摇摆带来的镜头晃动。两项均可调 0%–100%，默认 0%（关闭）。只想调整一只坐骑时，先在顶栏选择「本坐骑」。<br>
+  **Mounted stabilization**　Under **Mounted camera → Motion → Tracking & recovery**, adjust **Mounted vertical stabilization** for rider bounce and **Mounted lateral stabilization** for side-to-side sway. Both range from 0% to 100% and default to 0% (off). Select **This mount** in the top bar first to adjust just one mount.
 
 - **骑乘自由观察**　在「骑乘越肩 → 运动 → 自由观察」关闭「左键观察后自动回正」，松开左键后保留观察角度，角色继续沿原方向移动。按住右键可重新转向。此项对所有坐骑生效。<br>
   **Mounted free look**　Under Mounted camera → Motion → Free look, turn off Recenter after left drag to keep the camera where you left it while continuing in your original direction. Hold the right button to steer again. This applies to all mounts.

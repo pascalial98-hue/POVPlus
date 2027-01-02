@@ -65,6 +65,54 @@ internal static partial class Program
         Check(Near(Distance(View("mounted")), 6), "Returning mount retains its own distance");
         cfg.Mounts.Select(false, 0);
 
+        // Remove the intentional shoulder offset and trailing distance to
+        // measure seat sway independently of the route's turns.
+        var originalRide = mount.MountedShoulder;
+        var rider = mount.MountedShoulder = originalRide with { Side = 0, Lag = 0 };
+        PreviewFrame[] RideSamples() => Enumerable.Range(0, 180).Select(i => View("rideMotion", 2 + i / 60f)).ToArray();
+        var bobbing = RideSamples();
+        var fixedRide = View("mounted", pitch: .35f);
+        var flying = View("film", 3.5f);
+        rider.RiderStabilityPercent = 100;
+        var vertical = RideSamples();
+        rider.RiderLateralStabilityPercent = 100;
+        var both = RideSamples();
+        Check(fixedRide == View("mounted", pitch: .35f) && flying == View("film", 3.5f),
+            "Rider demonstration leaves static framing and flight previews unchanged");
+        rider.RiderStabilityPercent = 0;
+        var lateral = RideSamples();
+        float before = 0, after = 0, sway = 0, remaining = 0;
+        for (int i = 0; i < bobbing.Length; ++i)
+        {
+            var raw = bobbing[i];
+            var stable = vertical[i];
+            before += MathF.Abs(raw.Target.Y - (2.12f + rider.Height));
+            after += MathF.Abs(stable.Target.Y - (2.12f + rider.Height));
+            Check(stable.Travel == raw.Travel && stable.Rotation == raw.Rotation &&
+                stable.Target.X == raw.Target.X && stable.Target.Z == raw.Target.Z &&
+                Close(stable.Eye - stable.Target, raw.Eye - raw.Target),
+                "Rider stabilization only affects preview pivot height, even on slopes");
+            var side = lateral[i];
+            var forward = Vector3.Transform(-Vector3.UnitZ, raw.Rotation);
+            var right = Vector3.Cross(forward, Vector3.UnitY);
+            sway += MathF.Abs(Vector3.Dot(raw.Target, right));
+            remaining += MathF.Abs(Vector3.Dot(side.Target, right));
+            Check(side.Travel == raw.Travel && side.Rotation == raw.Rotation && side.Target.Y == raw.Target.Y &&
+                MathF.Abs(Vector3.Dot(side.Target - raw.Target, forward)) < .001f &&
+                Close(side.Eye - side.Target, raw.Eye - raw.Target),
+                "Lateral preview correction follows the rider's yaw without affecting the orbit");
+            Check(Close(both[i].Target, new(side.Target.X, stable.Target.Y, side.Target.Z)),
+                "Rider height and side stabilization are independent");
+        }
+        Check(before / bobbing.Length > .03f && after < before * .5f,
+            "Riding motion preview demonstrates the reduction in saddle bounce");
+        Check(sway / bobbing.Length > .03f && remaining < sway * .5f,
+            "Riding motion preview demonstrates the reduction in lateral sway");
+        rider.RiderLateralStabilityPercent = 0;
+        Check(bobbing[90] == View("rideMotion", 3.5f),
+            "Restoring rider stability rebuilds the same preview without filter history");
+        mount.MountedShoulder = originalRide;
+
         walk.SpeedZoomEnabled = true;
         walk.SpeedZoomDistance = 1;
         walk.SpeedZoomEnterSeconds = .35f;

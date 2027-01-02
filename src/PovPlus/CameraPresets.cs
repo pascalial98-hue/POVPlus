@@ -47,7 +47,8 @@ internal static class CameraPresets
             nameof(Configuration.FirstPersonPreserveEars), nameof(Configuration.FirstPersonDetailHideRadius), nameof(Configuration.FirstPersonKeepNearObjects),
             nameof(Configuration.FirstPersonReduceSelfVfx), nameof(Configuration.FirstPersonVfxRadius), nameof(Configuration.FirstPersonVfxOpacity),
             nameof(Configuration.ShoulderCycleEnabled), nameof(Configuration.HybridWheelEnabled),
-            nameof(Configuration.HybridWheelGuard), nameof(Configuration.ShoulderOnMove),
+            nameof(Configuration.HybridWheelGuard), nameof(Configuration.HybridStopAtShoulder),
+            nameof(Configuration.ShoulderOnMove),
             nameof(Configuration.PauseShoulderOnMoveInCombat),
             nameof(Configuration.ShoulderOnMount), nameof(Configuration.ShoulderMountThirdPersonOnly),
             nameof(Configuration.ShoulderMountInheritDistance), nameof(Configuration.ShoulderMountReturnDistance),
@@ -166,6 +167,8 @@ internal static class CameraPresets
         config.FirstPersonSpeedFovDegrees = FirstPersonSpeedFov.Sanitize(config.FirstPersonSpeedFovDegrees);
         config.CameraNearPlane = NearPlanePatch.Sanitize(config.CameraNearPlane);
         config.PerspectiveTransitionSeconds = ShoulderPerspectiveBlend.SanitizeDuration(config.PerspectiveTransitionSeconds);
+        config.MountedShoulder.RiderStabilityPercent = ShoulderRig.Bound(config.MountedShoulder.RiderStabilityPercent, 0, 100, 0);
+        config.MountedShoulder.RiderLateralStabilityPercent = ShoulderRig.Bound(config.MountedShoulder.RiderLateralStabilityPercent, 0, 100, 0);
         config.ShoulderFlightWeatherPercent = ShoulderRig.Bound(config.ShoulderFlightWeatherPercent, 0, 100, 0);
         config.ShoulderGlideBlurPercent = ShoulderRig.Bound(config.ShoulderGlideBlurPercent, 0, 100, 0);
         config.ShoulderGlideVibrationPercent = ShoulderRig.Bound(config.ShoulderGlideVibrationPercent, 0, 100, 0);

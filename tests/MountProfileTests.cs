@@ -31,6 +31,8 @@ internal static partial class Program
         p.SpeedZoomExitSeconds = 2;
         p.Lag = .8f;
         p.TurnInertiaPercent = 72;
+        p.RiderStabilityPercent = 80;
+        p.RiderLateralStabilityPercent = 65;
         big.ShoulderFlightFramingEnabled = false;
         big.ShoulderFlightReticle = FlightReticleMode.MovingOnly;
         big.ShoulderFlightWeatherPercent = 80;
@@ -51,6 +53,10 @@ internal static partial class Program
         var bigBefore = big.Copy();
         profiles.Select(true, 7);
         Check(!profiles.Dedicated && profiles.Current == initial && p.Distance == 16, "Switching without dismount does not carry over any settings");
+        Check(profiles.Current.MountedShoulder.RiderStabilityPercent == 0 &&
+            profiles.Current.MountedShoulder.RiderLateralStabilityPercent == 0 &&
+            profiles.Saved[105].MountedShoulder.RiderLateralStabilityPercent == 65 &&
+            profiles.Saved[105].MountedShoulder.RiderStabilityPercent == 80, "Rider stabilization stays with the selected mount");
         profiles.Current.MountedShoulder.Distance = 2.25f;
         profiles.Select(false, 7);
         Check(profiles.Saved[7].MountedShoulder.Distance == 2.25f && profiles.Id == 0 && ReferenceEquals(shared, profiles.Current),

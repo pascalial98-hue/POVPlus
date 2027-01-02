@@ -121,6 +121,33 @@ internal static class SettingsUi
         ImGui.SetCursorScreenPos(new Vector2(screenX, cursor.Y));
     }
 
+    // Paint before the widgets. The gap between a label and its switch is
+    // deliberately not an ImGui item: it cannot steal clicks or help tooltips.
+    internal static void HighlightRow(string key, float labelWidth, bool tableRow = false)
+    {
+        var p = ImGui.GetCursorScreenPos();
+        var gap = tableRow ? 0 : ImGui.GetStyle().ItemSpacing.Y * .5f;
+        if (ImGui.GetMousePos().Y < p.Y - gap || !ImGui.IsWindowHovered()) return;
+        var height = ImGui.GetFrameHeight();
+        if (!tableRow)
+            height = Math.Max(height, ImGui.CalcTextSize(Text(key), false, Math.Max(Em, labelWidth)).Y
+                + ImGui.GetStyle().FramePadding.Y);
+        var start = p - new Vector2(Sm, gap);
+        var end = p + new Vector2((tableRow ? labelWidth : ImGui.GetContentRegionAvail().X) + Sm, height + gap);
+        // In a multi-column table the current clip rect only spans one cell.
+        if (!ImGui.IsMouseHoveringRect(start, end, clip: !tableRow)) return;
+        var fill = ImGui.GetColorU32(SettingsTheme.RowHover);
+        if (tableRow)
+        {
+            ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, fill);
+            return;
+        }
+        var draw = ImGui.GetWindowDrawList();
+        draw.AddRectFilled(start, end, fill, Xs);
+        draw.AddLine(new(start.X + 1, start.Y + Xs), new(start.X + 1, end.Y - Xs),
+            ImGui.GetColorU32(SettingsTheme.RowAccent), Math.Max(1, Em * .13f));
+    }
+
     internal static void Card(string title, Action body, Action reset = null, string help = null,
         bool? enabled = null, Action flip = null, string switchKey = null, string blocked = null, Action jump = null, Action headerAction = null, bool disclosure = false, HoverDemo demo = null)
     {
@@ -135,6 +162,7 @@ internal static class SettingsUi
             ImGui.TableNextRow(); ImGui.TableSetColumnIndex(0);
             ImGui.Dummy(new Vector2(0, Xs));
             var edge = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
+            if (flip != null && !disclosure && blocked == null) HighlightRow(title, ImGui.GetContentRegionAvail().X);
             ImGui.PushStyleColor(ImGuiCol.Text, SettingsTheme.Title);
             Label(title, demo);
             ImGui.PopStyleColor();
@@ -191,8 +219,9 @@ internal static class SettingsUi
         var start = ImGui.GetCursorPosX();
         var screen = ImGui.GetCursorScreenPos().X;
         var reserved = Math.Min(controlWidth, space * .59f);
-        var captionWidth = space - reserved - Sm;
-        ImGui.PushTextWrapPos(start + captionWidth - (help == null ? 0 : Em + Sm));
+        var captionWidth = space - reserved - Sm - (help == null ? 0 : Em + Sm);
+        HighlightRow(key, captionWidth);
+        ImGui.PushTextWrapPos(start + captionWidth);
         Label(key, demo);
         bool clicked = ImGui.IsItemClicked();
         ImGui.PopTextWrapPos();

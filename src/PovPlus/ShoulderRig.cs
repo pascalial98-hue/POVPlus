@@ -14,6 +14,7 @@ public sealed record ShoulderProfile
     public float SpeedZoomExitSeconds = ShoulderSpeedZoom.DefaultExitSeconds;
     public float Lag = ShoulderRig.DefaultLag, MaxLag = ShoulderRig.DefaultMaxLag;
     public float VerticalLagPercent;
+    public float RiderStabilityPercent, RiderLateralStabilityPercent;
     public float RecoverySeconds = ShoulderRig.DefaultRecovery, TurnInertiaPercent = ShoulderRig.DefaultTurnInertia;
 
     internal static ShoulderProfile Riding() => new()

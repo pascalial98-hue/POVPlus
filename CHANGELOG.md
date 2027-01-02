@@ -1,5 +1,19 @@
 # Changelog / 更新记录
 
+## 2.1.6.0 — 2027-01-02
+
+- 在「骑乘越肩 → 运动 → 跟随与回正」新增「骑乘垂直稳定」和「骑乘左右稳定」，分别减弱骑手起伏和左右摇摆造成的镜头晃动。两项默认均为 0%（关闭），可按坐骑分别保存。<br>
+  Under **Mounted camera → Motion → Tracking & recovery**, use **Mounted vertical stabilization** to reduce rider bounce and **Mounted lateral stabilization** to reduce sway. Both default to 0% (off) and can be saved per mount.
+
+- 混合视角模式下，用滚轮或手柄缩放切换视角时不再播放提示音。越肩与普通第三人称之间会平滑调整构图，过渡中可继续缩放、转动镜头或反向滚动。<br>
+  Switching views by wheel or gamepad zoom is now silent in **Hybrid view mode**. Framing blends smoothly between shoulder and standard third-person views while you keep zooming, turn the camera or reverse direction.
+
+- 在「通用 → 视角切换」同时开启混合视角模式和越肩视角后，可开启「连续拉近时停在越肩」（默认关闭）。到达越肩最近处后，暂停滚动超过 0.35 秒再拉近即可进入第一人称。使用手柄时，先让摇杆回中或松开缩放键再拉近。已开启的防误触仍然生效。<br>
+  Under **General → Perspective switching**, enable hybrid and shoulder views to use **Stop at shoulder view when zooming in** (off by default). At the closest shoulder distance, pause scrolling for more than 0.35 seconds before zooming in again to enter first person. On a gamepad, center the stick or release the zoom button first. The zoom guard still applies if enabled.
+
+- 鼠标悬停在设置开关上时，整行高亮，便于看清开关对应的选项。<br>
+  Hovering over a toggle highlights the full row so you can match it to its label.
+
 ## 2.1.5.0 — 2027-01-02
 
 输入 `/pov`，打开「通用 → 视角切换」。以下三项默认关闭。<br>

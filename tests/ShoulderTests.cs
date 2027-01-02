@@ -23,6 +23,7 @@ internal static partial class Program
         TestGlideTiming();
         TestGlideEffects();
         TestShoulderFlight();
+        TestMountStability();
         TestWalkingStairHeight();
         TestShoulderLandingRecovery();
         TestFlightSwayAndBank();

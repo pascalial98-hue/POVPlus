@@ -109,6 +109,9 @@ internal sealed unsafe class ShoulderView : IDisposable
     private readonly ShoulderMountAnchor mountAnchor = new();
     private readonly ShoulderWalkingHeight walkingHeight = new();
     private readonly ShoulderPerspectiveBlend perspective = new();
+    private HybridFramingBlend hybridFraming;
+    private Vector3 departingOrbit, departingShift, departingBank;
+    private float departingYaw;
     private uint? perspectiveRequestFrame;
     private nint perspectiveActor;
     private ShoulderFreeLook freeLook;
@@ -263,6 +266,15 @@ internal sealed unsafe class ShoulderView : IDisposable
     }
 
     private ZoomGuard zoomGuard;
+    private ShoulderZoomStop zoomStop;
+    private static bool StopAtShoulder => Config.HybridWheelEnabled && Config.ShoulderCycleEnabled && Config.HybridStopAtShoulder;
+
+    private void ResetZoomGesture()
+    {
+        zoomGuard = default;
+        zoomStop = default;
+    }
+
     private uint? lastZoomFrame;
     private bool readingHybridZoom;
 
@@ -274,7 +286,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         var framework = Framework.Instance();
         if (ui == null || !ui->CursorInputs.IsGameWindowFocused || framework == null || !ValidZoomBounds())
         {
-            zoomGuard = default;
+            ResetZoomGesture();
             return null;
         }
         var frame = framework->FrameCounter;
@@ -297,8 +309,12 @@ internal sealed unsafe class ShoulderView : IDisposable
                 // The game accepts any nonzero Y at the native stops. Don't
                 // let drift bypass our guard via its direct first/third switch.
                 blockNativeSwitch = axis != 0;
-                if (Plugin.P.UiCapturesMouse || ui->CursorInputs.MouseWheel != 0) zoomGuard = default;
-                else zoomGuard.ReleasePad();
+                if (Plugin.P.UiCapturesMouse || ui->CursorInputs.MouseWheel != 0) ResetZoomGesture();
+                else
+                {
+                    zoomGuard.ReleasePad();
+                    zoomStop.ReleasePad();
+                }
                 return null;
             }
             // Leave focused menus and Dalamud navigation in charge of the stick.
@@ -307,7 +323,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                 stage == null || stage->RaptureAtkUnitManager == null ||
                 stage->RaptureAtkUnitManager->FocusedAddon != null)
             {
-                zoomGuard = default;
+                ResetZoomGesture();
                 return null;
             }
             outward = direction;
@@ -320,14 +336,14 @@ internal sealed unsafe class ShoulderView : IDisposable
             bool zoomOut = input->GetInputStatus(InputCode.CAMERA_ZOOMOUT);
             if (Plugin.P.UiCapturesMouse || (zoomIn == zoomOut && MouseLookKeys.Modifiers != 0))
             {
-                zoomGuard = default;
+                ResetZoomGesture();
                 return null;
             }
             outward = zoomIn != zoomOut ? zoomOut : ui->UIFilteredCursorInputs.MouseWheel < 0;
         }
         if (!MouseLookKeys.Foreground)
         {
-            zoomGuard = default;
+            ResetZoomGesture();
             return null;
         }
         lastZoomFrame = frame;
@@ -346,13 +362,22 @@ internal sealed unsafe class ShoulderView : IDisposable
         var range = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance, mounted);
         var change = sample.Resolve(Config.ShoulderCycleEnabled, camera->Distance, camera->FoV,
             camera->MinDistance, camera->MaxDistance, range);
+        var now = Environment.TickCount64;
+        if (StopAtShoulder && zoomStop.BlocksFirstPerson(sample, change, camera->Distance,
+            range.Min, camera->MinDistance, now))
+        {
+            // Still let UpdateDistance consume the in-range part of this step.
+            // Rejected input cannot pre-confirm a subsequent first-person switch.
+            zoomGuard = default;
+            return false;
+        }
         if (change.HasValue && gate.Original(owner) == 0)
         {
             zoomGuard = default;
             return false;
         }
         bool confirmed = !Config.HybridWheelGuard ||
-            zoomGuard.Record(sample, Config.ShoulderCycleEnabled, mounted, Environment.TickCount64, change);
+            zoomGuard.Record(sample, Config.ShoulderCycleEnabled, mounted, now, change);
         if (change is not { } step) return false;
         if (!confirmed)
         {
@@ -360,7 +385,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             // At a native stop don't let unconfirmed input change optical zoom.
             if (sample.From != PovPerspective.Shoulder)
             {
-                camera->Distance = sample.HeldDistance(step, camera->MinDistance, camera->MaxDistance);
+                camera->Distance = sample.HeldDistance(step, camera->MinDistance, camera->MaxDistance, range.Max);
                 if (float.IsFinite(sample.BeforeFov)) camera->FoV = sample.BeforeFov;
             }
             return false;
@@ -369,7 +394,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         // The native update has consumed this input. The solved scene still
         // holds the visible source pose, even when reversing an unfinished blend.
         if (step.To != PovPerspective.FirstPerson && !CalibrationCamera.EnsureThirdPerson(camera)) return false;
-        var managed = BeginPerspective(sample.Frame, sample.From, step.To);
+        var managed = BeginPerspective(sample.Frame, sample.From, step.To, zooming: true);
         if (sample.From == PovPerspective.Shoulder)
             RestoreZoom(returnDistance: step.To == PovPerspective.ThirdPerson ? step.Distance : null);
         if (step.To == PovPerspective.FirstPerson && camera->ZoomMode != CameraZoomMode.FirstPerson)
@@ -383,11 +408,17 @@ internal sealed unsafe class ShoulderView : IDisposable
         }
         cycle.CompleteZoomSwitch(sample.Frame, step.To);
         if (step.To == PovPerspective.Shoulder)
+        {
             Attach(managed, step.Distance);
+            // BeginPerspective cleared the old guard. Carry only this inward
+            // gesture, even if a single input spanned the whole shoulder range.
+            if (StopAtShoulder && sample.From == PovPerspective.ThirdPerson)
+                zoomStop.Approach(sample.Gamepad, now);
+        }
         else if (step.To == PovPerspective.ThirdPerson && sample.From == PovPerspective.FirstPerson)
             camera->Distance = camera->InterpDistance = step.Distance;
-        var framework = Framework.Instance();
-        if (framework != null) PlaySwitchSound(framework);
+        // A wheel or stick gesture is continuous zoom. The optional HUD
+        // follows the new view independently, without a perspective chime.
         return true;
     }
 
@@ -413,7 +444,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                         processingWheel = true;
                     }
                 }
-                else zoomGuard = default;
+                else ResetZoomGesture();
             }
             catch (Exception ex) { Stop(ex); }
         }
@@ -550,7 +581,7 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     private void PlaySwitchSound(Framework* framework)
     {
-        if (playPerspectiveSound != null && framework->SoundManager != null)
+        if (!Config.HybridWheelEnabled && playPerspectiveSound != null && framework->SoundManager != null)
             playPerspectiveSound(framework->SoundManager, PerspectiveSoundId, 1);
     }
 
@@ -622,13 +653,31 @@ internal sealed unsafe class ShoulderView : IDisposable
     private PovPerspective CurrentPerspective() => owner->mode == 0 ? PovPerspective.FirstPerson :
         Active ? PovPerspective.Shoulder : PovPerspective.ThirdPerson;
 
-    private bool BeginPerspective(uint frame, PovPerspective from, PovPerspective to)
+    private bool BeginPerspective(uint frame, PovPerspective from, PovPerspective to, bool zooming = false)
     {
-        zoomGuard = default;
+        ResetZoomGesture();
         perspectiveRequestFrame = frame;
-        if (finishPerspective == null) return false;
         var player = Service.ObjectTable.LocalPlayer!;
+        if (perspectiveActor != player.Address) perspective.Reset();
         perspectiveActor = player.Address;
+        // Both external views share the native orbit unless the third-person
+        // pivot is bound to the head. Keep live zoom, aim and collision. If a
+        // first-person exit is in progress, finish it without a second takeoff.
+        if (zooming && !Config.Setting_FirstPersonOnly &&
+            from != PovPerspective.FirstPerson && to != PovPerspective.FirstPerson)
+        {
+            if (perspective.Active) perspective.ContinueOrbit(from, to);
+            departingBank = RenderBank;
+            departingOrbit = flightOrbitOffset;
+            departingShift = flightTranslation;
+            departingYaw = owner->currentHRotation;
+            hybridFraming.Start(frame, player.Address, player.Position, to == PovPerspective.Shoulder,
+                Config.PerspectiveTransitionSeconds);
+            return true;
+        }
+
+        hybridFraming = default;
+        if (finishPerspective == null) return false;
         var scene = &((CameraBase*)owner)->SceneCamera;
         var side = IsRiding() ? Config.Mounts.Current.MountedShoulder.Side : Config.ShoulderSide;
         var eye = (Vector3)scene->Position;
@@ -683,27 +732,36 @@ internal sealed unsafe class ShoulderView : IDisposable
         if (eye == null || lookAt == null) return;
         try
         {
-            if (flightFraming.Active && Active && riding && camera->mode == 1 && InWorld() &&
-                Service.ObjectTable.LocalPlayer!.Address == actor)
+            var enteringFlight = flightFraming.Active && Active && riding;
+            var leavingFlight = hybridFraming.Active && (departingOrbit != Vector3.Zero || departingShift != Vector3.Zero) && IsRiding();
+            if ((enteringFlight || leavingFlight) && camera->mode == 1 && InWorld() &&
+                Service.ObjectTable.LocalPlayer!.Address == (enteringFlight ? actor : perspectiveActor))
             {
-                if (flightFraming.TryOrbit(*eye, *lookAt, blend, out var orbitEye))
+                // Blend the render-only flight lead before both collision tests,
+                // including on the way back to an ordinary third-person orbit.
+                var turn = leavingFlight ? Quaternion.CreateFromAxisAngle(Vector3.UnitY, camera->currentHRotation - departingYaw)
+                    : Quaternion.Identity;
+                var swing = enteringFlight && flightFraming.TryOrbit(*eye, *lookAt, blend, out var orbitEye)
+                    ? orbitEye - *eye : Vector3.Zero;
+                var source = leavingFlight ? Vector3.Transform(departingOrbit, turn) : Vector3.Zero;
+                swing = ClearCameraPath(*eye, Vector3.Lerp(source, swing, hybridFraming.Weight));
+                var boom = *eye + swing - *lookAt;
+                var lengthToEye = boom.Length();
+                if (swing != Vector3.Zero && lengthToEye > 0.1f &&
+                    !BGCollisionModule.RaycastMaterialFilter(*lookAt, boom / lengthToEye, out _, lengthToEye))
+                    flightOrbitOffset = swing;
+
+                var origin = *eye + flightOrbitOffset;
+                var shift = Vector3.Zero;
+                if (enteringFlight && RenderSway && flight.Sway != Vector2.Zero)
                 {
-                    var swing = ClearCameraPath(*eye, orbitEye - *eye);
-                    var boom = *eye + swing - *lookAt;
-                    var lengthToEye = boom.Length();
-                    if (swing != Vector3.Zero && lengthToEye > 0.1f &&
-                        !BGCollisionModule.RaycastMaterialFilter(*lookAt, boom / lengthToEye, out _, lengthToEye))
-                        flightOrbitOffset = swing;
-                }
-                if (RenderSway && flight.Sway != Vector2.Zero)
-                {
-                    var origin = *eye + flightOrbitOffset;
                     var render = ((CameraBase*)camera)->SceneCamera.RenderCamera;
                     var baseFov = ((Camera*)camera)->MaxFoV;
                     var lens = render != null && mountedSettings.ShoulderGlideFovEnabled ? render->FoV : baseFov;
-                    var shift = ShoulderFlightFraming.Translation(flight.Sway, *lookAt - origin, baseFov, lens);
-                    flightTranslation = ClearCameraPath(origin, shift * blend);
+                    shift = ShoulderFlightFraming.Translation(flight.Sway, *lookAt - origin, baseFov, lens) * blend;
                 }
+                source = leavingFlight ? Vector3.Transform(departingShift, turn) : Vector3.Zero;
+                flightTranslation = ClearCameraPath(origin, Vector3.Lerp(source, shift, hybridFraming.Weight));
             }
             if (!applies) return;
             var destinationEye = *eye;
@@ -787,7 +845,7 @@ internal sealed unsafe class ShoulderView : IDisposable
         if (!ValidZoomBounds()) return;
         var profile = Profile;
         var desired = EffectiveDistance(profile);
-        var distanceOffset = combatOffset.Z + speedZoom.Offset + flightFraming.DistanceOffset;
+        var distanceOffset = (combatOffset.Z + speedZoom.Offset + flightFraming.DistanceOffset) * hybridFraming.Weight;
         if (!processingWheel)
         {
             var range = ShoulderZoom.Range(profile.MinDistance, profile.MaxDistance, riding);
@@ -1049,6 +1107,7 @@ internal sealed unsafe class ShoulderView : IDisposable
     {
         LivePerspective = null;
         if (!Config.HybridWheelEnabled || !Config.HybridWheelGuard) zoomGuard = default;
+        if (!StopAtShoulder) zoomStop = default;
         if (saveDistanceAt <= Environment.TickCount64) SaveDistance();
         if (Failed)
         {
@@ -1057,10 +1116,13 @@ internal sealed unsafe class ShoulderView : IDisposable
         }
         try
         {
+            if (!Config.HybridWheelEnabled || Config.Setting_FirstPersonOnly ||
+                (hybridFraming.Active && (!SameCamera() || owner->mode != 1)))
+                hybridFraming = default;
             bool checkWorld = ImmersiveCameraPolicy.ShouldWatchWorldReadiness(
                 cycle.Active, Config.ShoulderOnMount, Config.ShoulderOnMove, Config.ThirdPersonFramingEnabled,
                 Config.ImmersiveThirdPersonEnabled, Config.ImmersiveShoulderEnabled, immersiveRouter.IsActive);
-            if (checkWorld && !InWorld())
+            if ((checkWorld || hybridFraming.Active) && !InWorld())
             {
                 // The destination can replace both the local actor and the world
                 // camera. Keep only the mode selection while no player camera is ready.
@@ -1189,7 +1251,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             Config.Setting_FirstPersonOnly, cycle.Active, Config.ImmersiveThirdPersonEnabled, immersiveRouter.IsActive);
         if (!active && !cycle.Active && !thirdPersonImmersive)
             ResetImmersiveMotion();
-        if (!active && !thirdPersonFraming && !thirdPersonImmersive) return;
+        if (!active && !thirdPersonFraming && !thirdPersonImmersive && !hybridFraming.Active) return;
         try
         {
             if (!InWorld() || !float.IsFinite(position->X) || !float.IsFinite(position->Y) || !float.IsFinite(position->Z))
@@ -1216,8 +1278,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                 {
                     totalOffset += UpdateImmersiveOffset(camera, player, shoulder: false);
                 }
-                if (totalOffset != Vector3.Zero)
-                    *position += ClearCameraPath(*position, totalOffset);
+                ApplyPivot(camera, player, position, default, totalOffset, false);
                 return;
             }
             // The native camera reads its requested distance immediately after
@@ -1230,6 +1291,7 @@ internal sealed unsafe class ShoulderView : IDisposable
             var foot = Config.WalkingShoulder;
             var mounted = mountedSettings.MountedShoulder;
             float walkHeightCorrection = 0;
+            var seat = Vector3.Zero;
             if (framework != null)
             {
                 var root = player.Position;
@@ -1245,7 +1307,8 @@ internal sealed unsafe class ShoulderView : IDisposable
                 }
                 var head = riding ? ReadRiderHead(root) : null;
                 var anchor = mountAnchor.Resolve(framework->FrameCounter, framework->FrameDeltaTime,
-                    (nint)mount, riding, root, head, *position);
+                    (nint)mount, riding, root, head, *position, mounted.RiderStabilityPercent,
+                    mounted.RiderLateralStabilityPercent, player.Rotation);
                 if (Service.Condition[ConditionFlag.Swimming] || Service.Condition[ConditionFlag.Diving])
                     walkingHeight.Reset();
                 else if (riding || Service.Condition[ConditionFlag.Jumping] || Service.Condition[ConditionFlag.Jumping61])
@@ -1258,7 +1321,7 @@ internal sealed unsafe class ShoulderView : IDisposable
                         (nint)skeleton, root, skeleton == null ? root : (Vector3)skeleton->Transform.Position, position->Y,
                         ((GameObject*)actor)->CameraOffset.Y);
                 }
-                *position = Vector3.Lerp(*position, anchor, blend);
+                seat = (anchor - *position) * blend;
             }
             var framing = MountOffset;
             var offset = rig.Offset(camera->currentHRotation,
@@ -1284,10 +1347,27 @@ internal sealed unsafe class ShoulderView : IDisposable
             {
                 ResetImmersiveMotion();
             }
-            *position += ClearCameraPath(*position, offset * blend);
+            ApplyPivot(camera, player, position, seat, offset * blend, true);
         }
         catch (Exception ex) { Stop(ex); }
     }
+
+    private void ApplyPivot(GameCamera* camera, IPlayerCharacter player, Vector3* position,
+        Vector3 seat, Vector3 shift, bool shoulder)
+    {
+        if (Config.HybridWheelEnabled && !Config.Setting_FirstPersonOnly)
+        {
+            var framework = Framework.Instance();
+            if (framework != null)
+                hybridFraming.Apply(framework->FrameCounter, hybridFraming.Active ? PerspectiveTime() : 0,
+                    player.Address, player.Position, shoulder, camera->currentHRotation, ref seat, ref shift);
+        }
+        *position += seat;
+        if (shift != Vector3.Zero) *position += ClearCameraPath(*position, shift);
+    }
+
+    private Vector3 RenderBank => hybridFraming.Active
+        ? Vector3.Lerp(departingBank, flight.Bank * blend, hybridFraming.Weight) : flight.Bank * blend;
 
     internal BodyViewScope ThirdPersonView(GameCamera* camera, SceneCamera* scene)
     {
@@ -1307,12 +1387,18 @@ internal sealed unsafe class ShoulderView : IDisposable
                 return new BodyViewScope(scene, gait * weight);
             }
         }
-        var orbit = flightFraming.Active ? flightOrbitOffset * perspective.ShoulderWeight : Vector3.Zero;
-        var shift = RenderSway ? flightTranslation * perspective.ShoulderWeight : Vector3.Zero;
-        var vibration = glideEffects.Vibration * (blend * perspective.ShoulderWeight);
-        if ((flight.Bank == Vector3.Zero && orbit == Vector3.Zero && shift == Vector3.Zero && vibration == Vector2.Zero) || camera != owner || !Active || !riding ||
-            camera->mode != 1 || !InWorld() || Service.ObjectTable.LocalPlayer!.Address != actor) return default;
-        return new BodyViewScope(scene, flight.Bank * blend, orbit, shift, vibration);
+        var orbit = hybridFraming.Active || flightFraming.Active ? flightOrbitOffset * perspective.ShoulderWeight : Vector3.Zero;
+        var shift = hybridFraming.Active || RenderSway ? flightTranslation * perspective.ShoulderWeight : Vector3.Zero;
+        var vibration = glideEffects.Vibration * (blend * perspective.ShoulderWeight * hybridFraming.Weight);
+        var bank = RenderBank;
+        if ((bank == Vector3.Zero && orbit == Vector3.Zero && shift == Vector3.Zero && vibration == Vector2.Zero) ||
+            camera != owner || camera->mode != 1 || !InWorld()) return default;
+        if (hybridFraming.Active)
+        {
+            if (!IsRiding() || Service.ObjectTable.LocalPlayer!.Address != perspectiveActor) return default;
+        }
+        else if (!Active || !riding || Service.ObjectTable.LocalPlayer!.Address != actor) return default;
+        return new BodyViewScope(scene, bank, orbit, shift, vibration);
     }
 
     private float? ReadFlightBank()
@@ -1389,22 +1475,24 @@ internal sealed unsafe class ShoulderView : IDisposable
 
     internal void Suspend()
     {
-        zoomGuard = default;
+        ResetZoomGesture();
         LivePerspective = null;
         actionSignals.Update(false, false);
         thirdPerson.Reset();
         ResetImmersiveMotion();
         cycle.SuspendMountDetection();
+        hybridFraming = default;
         perspective.Reset();
         if (actor != 0) RestoreZoom(preserveExternal: true);
     }
 
     internal void Reset()
     {
-        zoomGuard = default;
+        ResetZoomGesture();
         LivePerspective = null;
         thirdPerson.Reset();
         ResetImmersiveMotion();
+        hybridFraming = default;
         perspective.Reset();
         RestoreZoom();
         cycle.Reset();

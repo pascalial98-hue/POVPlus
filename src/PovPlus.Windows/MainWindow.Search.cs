@@ -21,6 +21,7 @@ public partial class MainWindow
         ("general","视角切换","将越肩视角加入视角切换循环（启用越肩视角）","循环"),
         ("general","视角切换","混合视角模式","滚轮切换 鼠标滚轮 手柄缩放 拉近 拉远"),
         ("general","视角切换","缩放切换防误触","滚轮切换防误触 手柄缩放 混合视角 连续滚动 滚动两次"),
+        ("general","视角切换","连续拉近时停在越肩","混合视角 缩放防误触 越肩最近距离 滚轮 手柄 防止进入第一人称"),
         ("general","视角切换","切换视角时显示提示","视角提示 当前视角 屏幕上方"),
         ("immersive","生效视角","沉浸式镜头","抖动 步态"),
         ("immersive","生效视角","普通第三人称",""),
@@ -119,7 +120,7 @@ public partial class MainWindow
             foreach (var k in Bindings.All)
             {
                 if (k.Scene == "mounted" && k.Key == "基础距离" || k.Key == "飞行晃动强度") continue;
-                Result(k.Scene, k.Card, k.Key, null);
+                Result(k.Scene, k.Card, k.Key, k.SearchAliases);
             }
             if (count == 0) SettingsUi.Caption("未找到设置");
         }

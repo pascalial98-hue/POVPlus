@@ -46,6 +46,7 @@ internal sealed class PreviewSimulation
         private readonly bool mounted, air, stationary;
         private readonly PreviewFrame[] frames;
         private readonly ShoulderRig rig = new();
+        private readonly ShoulderMountAnchor? rider;
         private readonly ShoulderSpeedZoom speedZoom = new();
         private readonly ShoulderFlightMotion motion = new();
         private readonly ShoulderFlightFraming framing = new();
@@ -67,6 +68,7 @@ internal sealed class PreviewSimulation
             this.scene = scene;
             air = scene is "film" or "bank" or "glide";
             mounted = air || scene is "rideMotion" or "mounted";
+            if (scene == "rideMotion") rider = new ShoulderMountAnchor();
             stationary = scene is "walk" or "mounted";
             frames = new PreviewFrame[stationary ? 1 : Last + 1];
         }
@@ -97,6 +99,7 @@ internal sealed class PreviewSimulation
                 effects = default;
                 reticle = default;
                 rig.Reset();
+                rider?.Reset();
                 speedZoom.Reset();
                 motion.Reset();
                 framing.Reset();
@@ -151,6 +154,20 @@ internal sealed class PreviewSimulation
             var front = Vector3.Transform(-Vector3.UnitZ, orbit);
             var up = Vector3.Transform(Vector3.UnitY, orbit);
             var target = Vector3.UnitY * (mounted ? 2.12f : 1.55f);
+            if (rider != null)
+            {
+                // One left/right cycle spans two steps. The seat moves in the
+                // rider's axes, not the orbit's, while the route stays intact.
+                var pace = Ramp(speed, 0, 12);
+                var phase = walked * (MathF.Tau / 8.5f);
+                var bob = .16f * pace * MathF.Sin(phase);
+                var sway = .12f * pace * MathF.Sin(phase * .5f);
+                var lateral = Vector3.Transform(Vector3.UnitX, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -heading));
+                var pivot = travel + target;
+                var head = pivot + Vector3.UnitY * (.12f + bob) + lateral * sway;
+                target = rider.Resolve((uint)count, Dt, 1, true, travel, head, pivot,
+                    profile.RiderStabilityPercent, profile.RiderLateralStabilityPercent, -heading) - travel;
+            }
             float fov = lens.Fov;
             if (scene == "third")
             {
