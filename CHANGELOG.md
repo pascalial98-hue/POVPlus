@@ -1,5 +1,19 @@
 # Changelog / 更新记录
 
+## 2.1.5.0 — 2027-01-02
+
+输入 `/pov`，打开「通用 → 视角切换」。以下三项默认关闭。<br>
+Open `/pov` and go to **General → Perspective switching**. All three options are off by default.
+
+- 开启「混合视角模式」，用鼠标滚轮或手柄缩放即可在第一人称和第三人称之间切换。再开启「将越肩视角加入视角切换循环（启用越肩视角）」，从第一人称拉远会先进入越肩，超过越肩最远距离后切到第三人称。拉近时顺序相反。<br>
+  Turn on **Hybrid view mode** to zoom between first and third person with the mouse wheel or gamepad. With **Add shoulder view to the cycle (enable shoulder view)** also on, zooming out from first person takes you into shoulder view, then into third person past the far shoulder limit. Zoom in to reverse the order.
+
+- 开启「缩放切换防误触」后，滚轮需在 0.35 秒内同向滚动两次，正常缩放也算第一次。手柄需在到达边界后继续同向缩放 0.3 秒。手动按视角切换键仍会立即切换。<br>
+  With **Prevent accidental view changes while zooming** on, scroll twice in the same direction within 0.35 seconds. A normal zoom step counts as the first scroll. On a gamepad, keep zooming in the same direction for 0.3 seconds after reaching the limit. The perspective button still works immediately.
+
+- 「切换视角时显示提示」可独立开启。每次切换后，屏幕上方会短暂显示当前视角。此设置适用于所有预设。<br>
+  Enable **Show view changes** independently to briefly display the new view at the top of the screen after each switch. This setting applies across all presets.
+
 ## 2.1.4.0 — 2027-01-02
 
 - 滑翔转弯、爬升或俯冲时，画面边缘的拖影会跟随实际飞行方向。模糊范围更广，高强度下拖影更长，画面中央保持清晰。<br>

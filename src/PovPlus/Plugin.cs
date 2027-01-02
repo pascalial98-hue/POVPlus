@@ -30,6 +30,7 @@ public class Plugin : IDalamudPlugin, IDisposable
     internal ShoulderView? Shoulder { get; private set; }
     private readonly GlideEdgeBlur glideBlur = new();
     private readonly ShoulderCycle shoulderCycle = new();
+    private PerspectiveIndicator perspectiveIndicator;
     private bool shoulderUnavailable;
     internal bool ShoulderUnavailable => shoulderUnavailable || Shoulder?.Failed == true;
     private FirstPersonHeadVisibility? headVisibility;
@@ -44,6 +45,7 @@ public class Plugin : IDalamudPlugin, IDisposable
     internal string StationaryCameraStatus => stationaryCameraUnavailable || stationaryCamera?.Failed == true
         ? L.T("手柄等镜头转动的固定姿势保护不可用，请查看 Dalamud 日志。") : "";
     private bool mouseLookUnavailable, pluginTextInput;
+    internal bool UiCapturesMouse { get; private set; }
     internal bool MouseLookUiPaused => MainWindow.IsOpen || CalibrationActive || pluginTextInput;
     internal bool CalibrationActive => MainWindow.CalibrationActive;
     internal bool MouseLookActive => mouseLook?.Active == true;
@@ -149,6 +151,8 @@ public class Plugin : IDalamudPlugin, IDisposable
         TrackMount();
         UpdateCalibration();
         UpdateShoulder();
+        perspectiveIndicator.Observe(Configuration.ShowPerspectiveIndicator ? Shoulder?.LivePerspective : null,
+            Environment.TickCount64);
         glideBlur.ReleaseIfIdle(Shoulder?.GlideBlur ?? 0);
 		tickManager.TickUpdate();
         POVCameraFunctionality.RestoreFirstPersonEffectsIfInactive();
@@ -201,6 +205,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 
     private void CleanupRuntime()
     {
+        perspectiveIndicator = default;
         glideBlur.Release();
         MainWindow.EndCalibration(false);
         Shoulder?.Dispose();
@@ -229,6 +234,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 
     private void OnLogout(int type, int code)
     {
+        perspectiveIndicator = default;
         Configuration.Mounts.Select(false, 0);
         MainWindow.EndCalibration(false);
         Shoulder?.StopActionSignals();
@@ -237,6 +243,7 @@ public class Plugin : IDalamudPlugin, IDisposable
 
     private void OnTerritoryChanged(uint territory)
     {
+        perspectiveIndicator = default;
         MainWindow.EndCalibration(false);
         // The camera may have been disposed during the loading screen.
         shoulderCycle.SuspendMountDetection();
@@ -287,11 +294,15 @@ public class Plugin : IDalamudPlugin, IDisposable
 
     private void DrawUi()
     {
-        pluginTextInput = Dalamud.Bindings.ImGui.ImGui.GetIO().WantTextInput;
+        var io = Dalamud.Bindings.ImGui.ImGui.GetIO();
+        pluginTextInput = io.WantTextInput;
+        UiCapturesMouse = io.WantCaptureMouse;
         var blur = Shoulder?.GlideBlur ?? 0;
         glideBlur.Draw(blur, blur >= .01f ? Shoulder.GlideProjection : default);
         if (Shoulder is { Active: true, FlightReticleOpacity: > 0 } shoulder)
             MainWindow.DrawFlightReticle(shoulder.FlightReticleOpacity, shoulder.FlightReticleBank);
+        if (Configuration.ShowPerspectiveIndicator && perspectiveIndicator.View is { } view)
+            MainWindow.DrawPerspectiveIndicator(view, perspectiveIndicator.Opacity(Environment.TickCount64));
         if (MainWindow.IsOpen && CalibrationActive) MainWindow.DrawCalibrationMarker();
         WindowSystem.Draw();
     }
@@ -392,7 +403,7 @@ public class Plugin : IDalamudPlugin, IDisposable
                 Service.Log.Error(ex, "POV+ could not initialize the shoulder camera.");
             }
         }
-        Shoulder?.Update(MainWindow.IsOpen);
+        Shoulder?.Update(MainWindow.IsOpen || Configuration.ShowPerspectiveIndicator);
     }
 
     private unsafe bool RuntimeAvailable()

@@ -12,6 +12,13 @@ internal sealed class ShoulderZoom
     internal float LastWritten => lastWritten;
     internal bool Scrolled { get; private set; }
     private bool wheelUsed;
+    // Reaching a boundary from another view is not a profile edit.
+    private float? entryBaseline;
+    internal bool BoundaryEntry => entryBaseline.HasValue;
+    internal void ObserveProfile(float distance, bool hybridEnabled)
+    {
+        if (!hybridEnabled || entryBaseline != distance) entryBaseline = null;
+    }
 
     // Keep the native input and collision solvers working in physical distance,
     // including when the shoulder slider goes below the ordinary orbit minimum.
@@ -30,11 +37,12 @@ internal sealed class ShoulderZoom
         return (Math.Min(min, max), Math.Max(min, max));
     }
 
-    internal void Begin(float thirdPerson, float remembered, bool mounted = false)
+    internal void Begin(float thirdPerson, float remembered, bool mounted = false, float? boundary = null)
     {
         this.mounted = mounted;
         original = lastWritten = thirdPerson;
-        Selected = ShoulderRig.Bound(remembered, SliderMin, mounted ? MountedMax : SliderMax, ShoulderRig.DefaultDistance);
+        entryBaseline = boundary.HasValue ? remembered : null;
+        Selected = ShoulderRig.Bound(boundary ?? remembered, SliderMin, mounted ? MountedMax : SliderMax, ShoulderRig.DefaultDistance);
         Scrolled = wheelUsed = false;
     }
 
@@ -59,6 +67,7 @@ internal sealed class ShoulderZoom
                 // Convert actual wheel movement back into the unshifted profile.
                 var next = Math.Clamp(scrolled - offset, min, max);
                 Scrolled = MathF.Abs(next - Selected) > 0.00001f;
+                if (Scrolled) entryBaseline = null;
                 Selected = next;
                 target = scrolled;
             }

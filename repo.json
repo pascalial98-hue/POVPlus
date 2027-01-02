@@ -3,7 +3,7 @@
     "Author": "Tiraesias; Enhanced fork: pascalial98-hue",
     "Name": "POV+ Enhanced",
     "InternalName": "PovPlus",
-    "AssemblyVersion": "2.1.4.0",
+    "AssemblyVersion": "2.1.5.0",
     "Description": "第一人称可见身体，越肩可自由观察，支持镜头预设。\nSee your body in first person, look around in shoulder view, and save camera presets.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/pascalial98-hue/POVPlus",
@@ -21,19 +21,19 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "Punchline": "第一人称可见身体，越肩可自由观察，支持镜头预设。 / See your body in first person, look around in shoulder view, and save camera presets.",
-    "Changelog": "2.1.4.0\n滑翔模糊会跟随飞行方向，覆盖更广，高强度下拖影更长。保留各坐骑的设置。若帧率下降，可调低「边缘径向模糊」，设为 0% 关闭。\nGlide blur follows your flight path, covers a wider area and produces longer streaks at high settings. Per-mount settings are preserved. Lower Radial edge blur if frame rates drop, or set it to 0% to turn it off.",
+    "Changelog": "2.1.5.0\n在「通用 → 视角切换」开启「混合视角模式」，即可用滚轮或手柄缩放切换第一和第三人称。启用越肩后可切换三种视角。新增可选的缩放防误触和屏幕顶部视角提示，默认均关闭。\nEnable Hybrid view mode under General → Perspective switching to zoom between first and third person with the mouse wheel or gamepad. Enable shoulder view for all three views. An optional zoom guard and a brief on-screen view indicator are also available. All new options default to off.",
     "AcceptsFeedback": false,
     "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-icon-v1.png",
     "ImageUrls": [
       "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-store-preview-v2.png"
     ],
-    "TestingAssemblyVersion": "2.1.4.0",
+    "TestingAssemblyVersion": "2.1.5.0",
     "TestingDalamudApiLevel": 15,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/PovPlus.Enhanced.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1798882882
+    "LastUpdate": 1798888718
   }
 ]

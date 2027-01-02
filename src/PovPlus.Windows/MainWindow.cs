@@ -94,7 +94,19 @@ public partial class MainWindow : Window, IDisposable
         });
         Card("视角切换", () =>
         {
-            Toggle("将越肩视角加入视角切换循环", ref Config.ShoulderCycleEnabled);
+            Toggle("将越肩视角加入视角切换循环（启用越肩视角）", ref Config.ShoulderCycleEnabled);
+            Toggle("混合视角模式", ref Config.HybridWheelEnabled,
+                "用鼠标滚轮或手柄缩放切换视角。未启用越肩时，只在第一人称和第三人称之间切换。启用越肩后，从第一人称拉远先进入越肩的最近位置，超过越肩最远距离后切到第三人称。拉近时顺序相反。");
+            ImGui.BeginDisabled(!Config.HybridWheelEnabled);
+            {
+                ImGui.Indent(SettingsUi.Em);
+                Toggle("缩放切换防误触", ref Config.HybridWheelGuard,
+                    "滚轮需在 0.35 秒内连续同向滚动两次，普通缩放也算第一次。手柄到达缩放边界后，需继续同向缩放 0.3 秒。手动按视角切换键仍会立即切换。");
+                ImGui.Unindent(SettingsUi.Em);
+            }
+            ImGui.EndDisabled();
+            Toggle("切换视角时显示提示", ref Config.ShowPerspectiveIndicator,
+                "切换后，在屏幕上方短暂显示当前视角。此设置对所有预设生效。");
             Toggle("移动时自动切换到越肩", ref Config.ShoulderOnMove,
                 "从第三人称起步时自动切到越肩，停稳后回到第三人称。手动选择的越肩会一直保留。第一人称不受影响。若同时开启上坐骑自动切换，骑乘期间以坐骑设置为准。");
             ImGui.BeginDisabled(!Config.ShoulderOnMove);
@@ -123,6 +135,9 @@ public partial class MainWindow : Window, IDisposable
         }, () =>
         {
             Config.ShoulderCycleEnabled = Factory.ShoulderCycleEnabled;
+            Config.HybridWheelEnabled = Factory.HybridWheelEnabled;
+            Config.HybridWheelGuard = Factory.HybridWheelGuard;
+            Config.ShowPerspectiveIndicator = Factory.ShowPerspectiveIndicator;
             Config.ShoulderOnMove = Factory.ShoulderOnMove;
             Config.PauseShoulderOnMoveInCombat = Factory.PauseShoulderOnMoveInCombat;
             Config.ShoulderOnMount = Factory.ShoulderOnMount;
@@ -131,7 +146,7 @@ public partial class MainWindow : Window, IDisposable
             Config.ShoulderMountReturnDistance = Factory.ShoulderMountReturnDistance;
             Config.PerspectiveTransitionSeconds = Factory.PerspectiveTransitionSeconds;
         },
-        "开启越肩后，按游戏的视角切换键可依次切换第三人称、越肩和第一人称。");
+        "将越肩加入切换循环后，按键可依次切换第三人称、越肩和第一人称。开启混合视角模式后，也可用鼠标滚轮或手柄缩放切换视角。");
         InterfaceSettings();
     }
 

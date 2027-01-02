@@ -130,6 +130,6 @@ internal readonly struct SettingsTheme : IDisposable
         }
         draw.PopClipRect();
         if (liveView != null && ImGui.GetMousePos().X >= badgeX && ImGui.IsItemHovered())
-            SettingsUi.Tip(SettingsUi.Both(liveView) + "\n" + SettingsUi.Both("这里显示游戏中的实际视角。退出第一人称会先回到第三人称。在「通用」开启「将越肩视角加入视角切换循环」后，再按一次视角切换键即可进入越肩。"));
+            SettingsUi.Tip(SettingsUi.Both(liveView) + "\n" + SettingsUi.Both("按视角切换键退出第一人称会回到第三人称。在「通用 → 视角切换」开启「混合视角模式」，可用鼠标滚轮或手柄缩放切换第一和第三人称。同时启用越肩视角即可切换三种视角。"));
     }
 }

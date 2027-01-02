@@ -7,6 +7,7 @@ internal static partial class Program
     {
         TestPreview();
         TestShoulderZoom();
+        TestHybridZoom();
         TestMountProfiles();
         TestShoulderCombat();
         TestShoulderSpeedZoom();

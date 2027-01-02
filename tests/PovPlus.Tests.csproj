@@ -24,6 +24,8 @@
     <Compile Include="..\src\PovPlus\ShoulderFlightMotion.cs" Link="ShoulderFlightMotion.cs" />
     <Compile Include="..\src\PovPlus\FlightReticle.cs" Link="FlightReticle.cs" />
     <Compile Include="..\src\PovPlus\ShoulderFlightFraming.cs" Link="ShoulderFlightFraming.cs" />
+    <Compile Include="..\src\PovPlus\HybridZoom.cs" Link="HybridZoom.cs" />
+    <Compile Include="..\src\PovPlus\PerspectiveIndicator.cs" Link="PerspectiveIndicator.cs" />
     <Compile Include="..\src\PovPlus\ShoulderWheelScope.cs" Link="ShoulderWheelScope.cs" />
     <Compile Include="..\src\PovPlus\ShoulderLens.cs" Link="ShoulderLens.cs" />
     <Compile Include="..\src\PovPlus\GlideBlurFlow.cs" Link="GlideBlurFlow.cs" />

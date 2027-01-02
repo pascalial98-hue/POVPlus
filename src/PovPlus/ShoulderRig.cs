@@ -237,6 +237,20 @@ internal sealed class ShoulderCycle
     internal bool AllowToggle(uint frame, bool thirdPerson, bool includeShoulder = true)
     {
         if (lastFrame == frame) return allowNative;
+        ManualInput(frame);
+        Active = includeShoulder && thirdPerson && !Active;
+        return allowNative = !Active;
+    }
+
+    internal void CompleteZoomSwitch(uint frame, PovPerspective destination)
+    {
+        ManualInput(frame);
+        Active = destination == PovPerspective.Shoulder;
+        allowNative = false;
+    }
+
+    private void ManualInput(uint frame)
+    {
         lastFrame = frame;
         // The first deliberate toggle cancels the return for the entire ride,
         // even if the player later cycles back to shoulder view. Re-seed
@@ -245,8 +259,6 @@ internal sealed class ShoulderCycle
         ClearRide();
         MovementAutomatic = false;
         movement.ManualOverride();
-        Active = includeShoulder && thirdPerson && !Active;
-        return allowNative = !Active;
     }
 
     internal PovPerspective? MovementTarget(uint frame, nint player, Vector3 position, float dt,

@@ -2,7 +2,7 @@
 
 ![POV+ Enhanced](https://raw.githubusercontent.com/pascalial98-hue/POVPlus/main/docs/images/povplus-enhanced-preview-v2.png)
 
-**中文 / English · [2.1.4](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.4.0)** · [English only](README.en.md)
+**中文 / English · [2.1.5](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.5.0)** · [English only](README.en.md)
 
 基于 Tiraesias 的 POV+ Beta 制作的国服镜头插件。低头看见自己的身体和坐骑，分别为步行、战斗和飞行调整镜头。<br>
 A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and mount in first person and tune your camera for travel, combat and flight.
@@ -10,11 +10,19 @@ A camera plugin for FFXIV CN based on Tiraesias’s POV+ Beta. See your body and
 适用于国服和 Dalamud API 15。编译基线为国服 2026.11.25.0000.0000 和 Dalamud 15.0.5.0。国际服尚未验证。<br>
 For FFXIV CN and Dalamud API 15. Build baseline CN 2026.11.25.0000.0000 and Dalamud 15.0.5.0. International clients remain unverified.
 
-滑翔转弯、爬升或俯冲时，画面边缘的拖影会跟随实际飞行方向。模糊范围更广，高强度下拖影更长，画面中央保持清晰。<br>
-As you turn, climb or dive during a glide, streaks at the edges follow your flight path. Blur covers a wider area and produces longer streaks at high settings while the center stays clear.
+## 混合视角与提示 / Hybrid view and notifications
 
-更新会保留共用和各坐骑的强度设置。高强度可能增加显卡负担。如果效果太强或帧率下降，在「骑乘越肩 → 飞行 → 滑翔效果 → 边缘径向模糊」调低强度，设为 0% 即可关闭。<br>
-The update keeps your shared and per-mount settings. High blur settings can increase GPU load. If the effect feels too strong or your frame rate drops, lower **Mounted camera → Flight → Glide → Radial edge blur** or set it to 0% to turn it off.
+输入 `/pov`，打开「通用 → 视角切换」。以下三项默认关闭。<br>
+Open `/pov` and go to **General → Perspective switching**. All three options are off by default.
+
+- 开启「混合视角模式」，用鼠标滚轮或手柄缩放即可在第一人称和第三人称之间切换。再开启「将越肩视角加入视角切换循环（启用越肩视角）」，从第一人称拉远会先进入越肩，超过越肩最远距离后切到第三人称。拉近时顺序相反。<br>
+  Turn on **Hybrid view mode** to zoom between first and third person with the mouse wheel or gamepad. With **Add shoulder view to the cycle (enable shoulder view)** also on, zooming out from first person takes you into shoulder view, then into third person past the far shoulder limit. Zoom in to reverse the order.
+
+- 开启「缩放切换防误触」后，滚轮需在 0.35 秒内同向滚动两次，正常缩放也算第一次。手柄需在到达边界后继续同向缩放 0.3 秒。手动按视角切换键仍会立即切换。<br>
+  With **Prevent accidental view changes while zooming** on, scroll twice in the same direction within 0.35 seconds. A normal zoom step counts as the first scroll. On a gamepad, keep zooming in the same direction for 0.3 seconds after reaching the limit. The perspective button still works immediately.
+
+- 「切换视角时显示提示」可独立开启。每次切换后，屏幕上方会短暂显示当前视角。此设置适用于所有预设。<br>
+  Enable **Show view changes** independently to briefly display the new view at the top of the screen after each switch. This setting applies across all presets.
 
 ## 沉浸式镜头 / Immersive Camera
 
@@ -67,8 +75,8 @@ The update keeps your shared and per-mount settings. High blur settings can incr
 - **第三人称**　在「第三人称」页开启「第三人称电影镜头」。镜头向转弯方向轻移，直行或停步后回中。默认关闭，横移幅度默认 5%，回中时间默认 0.70 秒。拉远镜头后，横移和沉浸式镜头的位移、俯仰与侧倾都会减弱。6 米内强度不变，11 米时保留约 50%，20 米时保留约 11%。越肩视角不受影响。<br>
   **Third person**　Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds. As you zoom out, cinematic panning and Immersive Camera movement, pitch and roll ease off. Both effects keep their full strength up to 6 m, then taper to about 50% at 11 m and 11% at 20 m. Shoulder view is unchanged.
 
-- **视角切换**　在「通用 → 视角切换」开启「将越肩视角加入视角切换循环」，即可用游戏原有切换键在三种视角间循环。从第一人称按一次回到第三人称，再按一次进入越肩。此开关与上坐骑自动切换相互独立。三种视角共用切换时长，默认 1.20 秒。进入第一人称时绕到脸前，退出时先抬过头顶再后移。<br>
-  **Perspective switching**　Under General → Perspective switching, enable Include shoulder view in the perspective cycle. From first person, press the perspective key once for third person and again for shoulder view. Automatic switching on mount works independently. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head.
+- **视角切换**　在「通用 → 视角切换」开启「将越肩视角加入视角切换循环（启用越肩视角）」，即可用游戏原有切换键在三种视角间循环。从第一人称按一次回到第三人称，再按一次进入越肩。此开关与上坐骑自动切换相互独立。三种视角共用切换时长，默认 1.20 秒。进入第一人称时绕到脸前，退出时先抬过头顶再后移。<br>
+  **Perspective switching**　Under General → Perspective switching, turn on **Add shoulder view to the cycle (enable shoulder view)**. From first person, press the perspective key once for third person and again for shoulder view. Automatic switching on mount works independently. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head.
 
 - **移动时切换**　在「通用 → 视角切换」可开启「移动时自动切换到越肩」。从第三人称起步会切入越肩，停稳后返回。手动选择的越肩会保留，第一人称不受影响。「战斗时不生效」默认开启，进战会恢复自动切换前的第三人称距离。<br>
   **Movement switching**　Under General → Perspective switching, enable Switch to shoulder view while moving. Start moving in third person to enter shoulder view and stop to return. Manual shoulder view and first person are unaffected. Pause in combat is on by default and restores the previous third-person distance when combat starts.
@@ -103,8 +111,8 @@ The update keeps your shared and per-mount settings. High blur settings can incr
 - **晃动与侧倾**　可调飞行晃动、转弯侧倾和天气晃动。强风、暴雨和暴雪带来的阵风晃动在平飞时最明显。<br>
   **Sway & bank**　Adjust flight sway, banking and weather response. Gusts in gales, heavy rain and blizzards are easiest to see in level flight.
 
-- **滑翔效果**　在「骑乘越肩 → 飞行 → 滑翔效果」分别调整边缘径向模糊和微震。两项默认均为 35%，随速度增强，设为 0% 可单独关闭。模糊可能影响画面边缘的游戏界面。另可开启滑翔广角，增加 0–60° 视场角，分别设置进出延迟和过渡时间。<br>
-  **Glide**　Under Mounted camera → Flight → Glide, adjust radial edge blur and vibration independently. Both scale with speed and default to 35%. Set either to 0% to disable it. Blur may soften the HUD at screen edges. Optional glide FOV adds up to 60° with separate entry and exit delays and transition times.
+- **滑翔效果**　在「骑乘越肩 → 飞行 → 滑翔效果」分别调整边缘径向模糊和微震。两项默认均为 35%，随速度增强，设为 0% 可单独关闭。拖影会随飞行方向变化，可能影响画面边缘的游戏界面。若帧率下降，可调低模糊强度。另可开启滑翔广角，增加 0–60° 视场角，分别设置进出延迟和过渡时间。<br>
+  **Glide**　Under Mounted camera → Flight → Glide, adjust radial edge blur and vibration independently. Both scale with speed and default to 35%. Set either to 0% to disable it. Blur follows your flight path and may soften the HUD at screen edges. Lower the blur strength if your frame rate drops. Optional glide FOV adds up to 60° with separate entry and exit delays and transition times.
 
 - **预设**　点击顶栏书签图标管理预设，支持导入 JSON、导出单套或全部。预设包含视点校准、第一人称、第三人称、步行越肩和骑乘共用设置。切换或导入预设会保留坐骑专属设置。<br>
   **Presets**　Use the bookmark in the top bar to manage presets. Import JSON or export one preset or all of them. Presets include calibration, first-person and third-person options, on-foot and shared mounted settings. Switching or importing presets preserves individual mount profiles.

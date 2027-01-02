@@ -6,13 +6,19 @@
 
 See your body and mount in first person and tune your camera for travel, combat and flight.
 
-As you turn, climb or dive during a glide, streaks at the edges follow your flight path. Blur covers a wider area and produces longer streaks at high settings while the center stays clear.
-
-The update keeps your shared and per-mount settings. High blur settings can increase GPU load. If the effect feels too strong or your frame rate drops, lower **Mounted camera → Flight → Glide → Radial edge blur** or set it to 0% to turn it off.
-
-A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **[2.1.4](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.4.0)**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
+A community fork of [Tiraesias's POV+](https://github.com/TiraesiascenGraven/POVPlus) Beta for FFXIV CN / Dalamud. Version **[2.1.5](https://github.com/pascalial98-hue/POVPlus/releases/tag/v2.1.5.0)**. Original attribution, Git history and the AGPL-3.0-or-later license are retained.
 
 See [CN repository review notes](docs/CN_SUBMISSION.md), [standard build instructions](docs/BUILD.md) and [AI usage disclosure](docs/AI_USAGE.md) for submission details and the scope of AI-assisted development and artwork.
+
+## Hybrid view and notifications
+
+Open `/pov` and go to **General → Perspective switching**. All three options are off by default.
+
+- Turn on **Hybrid view mode** to zoom between first and third person with the mouse wheel or gamepad. With **Add shoulder view to the cycle (enable shoulder view)** also on, zooming out from first person takes you into shoulder view, then into third person past the far shoulder limit. Zoom in to reverse the order.
+
+- With **Prevent accidental view changes while zooming** on, scroll twice in the same direction within 0.35 seconds. A normal zoom step counts as the first scroll. On a gamepad, keep zooming in the same direction for 0.3 seconds after reaching the limit. The perspective button still works immediately.
+
+- Enable **Show view changes** independently to briefly display the new view at the top of the screen after each switch. This setting applies across all presets.
 
 ## Installation
 
@@ -63,7 +69,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | Mouse and gamepad | With mouse look active, hold the left button to look around. Right-drag, right-stick look and direct mouse look preserve sitting and dozing. Movement keys and the left stick still end the pose. |
 | Viewpoint and follow | Under First person → Viewpoint → View, add up to 30° of field of view during Peloton, Jog, Sprint or fast mounted travel. The increase scales with speed. Under Follow, adjust yaw, pitch and roll weights and smoothing independently. |
 | Third person | Enable Cinematic third person on the Third person tab to pan into turns and recenter when you straighten out or stop. It starts off, with a default shift of 5% of screen width and a return time of 0.70 seconds. As you zoom out, cinematic panning and Immersive Camera movement, pitch and roll ease off. Both effects keep their full strength up to 6 m, then taper to about 50% at 11 m and 11% at 20 m. Shoulder view is unchanged. |
-| Perspective switching | Under General → Perspective switching, enable Include shoulder view in the perspective cycle. From first person, press the perspective key once for third person and again for shoulder view. Automatic switching on mount works independently. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head. |
+| Perspective switching | Under General → Perspective switching, turn on **Add shoulder view to the cycle (enable shoulder view)**. From first person, press the perspective key once for third person and again for shoulder view. Automatic switching on mount works independently. All three transitions share one duration, initially 1.20 seconds. The camera approaches from in front of the face and exits over the head. |
 | Movement switching | Under General → Perspective switching, enable Switch to shoulder view while moving. Start moving in third person to enter shoulder view and stop to return. Manual shoulder view and first person are unaffected. Pause in combat is on by default and restores the previous third-person distance when combat starts. |
 | Mount switching | Under General → Perspective switching, enable Switch to shoulder view on mount to switch from first or third person. Select Switch only from third person to keep first person when mounting. This rule takes priority over movement switching. Dismounting restores the previous view unless you switched manually. |
 | Mounting distance | Under Switch to shoulder view on mount, enable Inherit third-person distance to keep your zoom within the wheel limits when mounting automatically switches you from third person. Scrolling then leaves the saved mount settings intact. Edit the base distance or switch profiles to stop inheriting. |
@@ -75,7 +81,7 @@ Manual packages are available in [Releases](https://github.com/pascalial98-hue/P
 | Large mounts | Move up to 6 m left or right, 4 m down or 6 m up. Mounted base distance ranges from 0.25 to 20 m. Editing Z can extend wheel limits. Game zoom limits and wall collisions still apply. |
 | Cinematic flight | Enable Mounted camera → Flight → Cinematic to look into turns and leave room below during dives. In Camera view, drag the gold line to place the rider in level flight and the blue handles to adjust lead room. The reticle banks with your mount and can show always, only while moving or never. |
 | Sway & bank | Adjust flight sway, banking and weather response. Gusts in gales, heavy rain and blizzards are easiest to see in level flight. |
-| Glide | Under Mounted camera → Flight → Glide, adjust radial edge blur and vibration independently. Both scale with speed and default to 35%. Set either to 0% to disable it. Blur may soften the HUD at screen edges. Optional glide FOV adds up to 60° with separate entry and exit delays and transition times. |
+| Glide | Under Mounted camera → Flight → Glide, adjust radial edge blur and vibration independently. Both scale with speed and default to 35%. Set either to 0% to disable it. Blur follows your flight path and may soften the HUD at screen edges. Lower the blur strength if your frame rate drops. Optional glide FOV adds up to 60° with separate entry and exit delays and transition times. |
 | Presets | Use the bookmark in the top bar to manage presets. Import JSON or export one preset or all of them. Presets include calibration, first-person and third-person options, on-foot and shared mounted settings. Switching or importing presets preserves individual mount profiles. |
 | GPose | In General → Advanced, enable Bind camera position in GPose. Select yourself to follow your posed character’s head or another character to use the game camera. This option starts off and is saved with presets. |
 | Language | New configurations use bilingual mode. Labels follow the Dalamud UI language, and hovering reveals bilingual help. Change the language under General → Interface. |
